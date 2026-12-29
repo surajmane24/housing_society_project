@@ -1460,3 +1460,59 @@ Plan check: Phase 1 fix round in plan ✅, B-113 and B-116 in the plan ✅, bran
 > 6. The repository is public: a weakness stands in files and commit messages by its **effect only**. No personal data, no secret.
 > 7. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, the data of his database). Start no test part without need, and only with 3 GB of memory free. Node 24 for commits. Stage files by name, no `git add -A`.
 > 8. Write a part "Gate G-2" in `docs/phases/P1-core/06-manager-review.md` (create the file when it does not exist), set step 7e in `fix-round-plan.md` and the rows in `docs/PROJECT_PLAN.md`, append your note to `HANDOFF.md`, commit (`P1: review — …`), push, wait for CI. Next is the **architect** when B-120 goes into batch 7 (a short design, only that), then the **developer** for batch 7; or the **developer** at once when it does not. A Critical, High or Major point goes back to the **developer**. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
+
+---
+## 2026-12-29 17:45 — manager → architect (gate G-2 closed)
+**Feature:** Phase 1 phase-end fix round, step 7e  **Stage result:** DONE, gate G-2 closed
+**Plan status set to:** step 7e "Done", next 7f (architect); batches 1 to 6 closed, 26 of 62 items; the round is not Done
+**Branch:** `phase/P1-phase-end-fix-round`  **Commit:** `P1: review — gate G-2 closed`  **Pushed:** yes  **CI:** the run of the newest commit; documents only
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.**
+
+### What I did
+- Closed the gate: 65 of 66 criteria met, AC-B114.5 partly, nothing Critical, High or Major open (`06-manager-review.md`).
+- Checked by reading code, tests and the log of CI 52429381688. I started nothing on this computer.
+- Placed B-118 to B-121 and a new B-122 (`fix-round-plan.md` section 3).
+- One correction to the security report: B-120 must hold for every role, not only for a Society Admin.
+
+### Self-verification
+- The 8 points of my prompt: done. Not repeated by me: "red before the repair", which rests on the reports.
+
+### Instructions for the architect
+1. One short section 16 in `02-design.md`: B-120 with B-119 and B-121, and four small answers. Nothing else.
+2. The figures are with the coordinator. The repository is public: effect only.
+
+### Open questions / blockers
+- None blocks. Product owner, at the end of the round: D-1 to D-45, D-41 first; none is approved. With batch 9 a ninth CI job name for B-088.
+
+Plan check: Phase 1 fix round in plan ✅, gate G-2 closed ✅, branch ✅, step 7e → Done, next: architect (7f).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `architect` |
+| **Feature** | Phase 1 phase-end fix round, **step 7f: short design for B-120**, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: gate G-2 is closed, the findings and the places are written down |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-45, none approved, D-41 first |
+
+**Copy-paste prompt:**
+> You are the **architect** for the **Phase 1 phase-end fix round, step 7f: a short design for B-120** (`docs/phases/P1-core/`). Gate G-2 is closed. Batch 7 waits for this design.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/06-manager-review.md` → `docs/phases/P1-core/fix-round-plan.md` (steps 7e to 8, section 3 "The open points of gate G-2", section 7a) → `docs/phases/P1-core/05-security-report.md` (part "Gate G-2, re-check", section 3) → `docs/phases/P1-core/02-design.md` (13.5, 13.7, 15.5, 15.6, 15.8) → `docs/decisions/ADR-019-…md` → the newest note in `docs/phases/P1-core/HANDOFF.md`. Ask the coordinator for the figures of SEC-G2-3 and BUG-8; read them only.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting. You change documents only.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), step 7e says "Done 2026-12-29", the newest CI run is green. If not, stop and report BLOCKED.
+> 4. Your task: one section 16 in `02-design.md`, about two pages. Do not open other parts of the design again.
+>    - **B-120, main point.** (a) A bound for the requests of one person that run at the same moment on one server, **for every role**, refused at once and before a database connection is taken. Reuse `PersonPlaces` of T-7.4. Say where it stands in the order of the filters, how it goes together with `FileTransferPlacesFilter`, and whether finding out who the caller is takes a connection already. (b) A bound for the changes of one society that wait for each other, so that several persons together cannot do it either. (c) Requests without a login: say whether they need something of their own or stay as they are, and why. (d) The figures, taken from what the screens of web and phone really send at the same moment (count it in the code; two tabs, two devices), and what a screen does and says when it is refused, in three languages (Hindi and Marathi are drafts).
+>    - **Conditions as numbered criteria AC-B120.x,** each testable in CI without a time limit that depends on a quick computer. At least: while one person of any role sends very many requests, another society is answered about as fast as before; no screen is refused in normal use; the place comes back after every end; two persons of one society; the WARN line names ids only.
+>    - **B-119:** does B-120 take enough of it away? If yes, say what stays and that it is accepted; if no, the smallest repair and its criterion.
+>    - **B-121:** one record in the hour or a counted action, with a criterion. Watch out: a new name in `action_attempt` needs a migration. Prefer a way without one. If one is needed it is V39, the later ones move up by one, and you correct every place that names them.
+>    - **Four small answers:** the words of B-118 in three languages (proposal of the tester: "No more address changes can be made today."); the plain words of B-122 for `TIMEOUT` (the message may have arrived and is not sent again); AC-B114.5 (advice of the Manager: correct the text, build nothing); a dated note at 15.5 and row 24 of 13.7: the count runs in the wrapper after the end of the transaction, and a new endpoint that invites people on a flat must stand inside it.
+>    - **Tasks for run 7a,** in order after T-7.4, with files and tests, and what changes for run 7b and batches 8 to 11 (if nothing, say so). A dated note in ADR-019 when a decision of it changes.
+> 5. New defaults go on from D-46. All are "Default applied, product owner to review"; D-1 to D-45 are not approved either. Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks.
+> 6. The repository is public: a weakness stands in files and commit messages by its **effect only**; no way and no figure of the measurements. No personal data, no secret.
+> 7. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, the data of his database). No test and no container is needed. Node 24 for commits. Stage files by name, no `git add -A`.
+> 8. Set step 7f, the criteria count (217 and yours; 106 to go and yours) and the rows of batches 7 to 9 in `fix-round-plan.md`, and B-114 and B-118 to B-122 in `docs/PROJECT_PLAN.md` with a line in the status log. Append your note to `HANDOFF.md`, commit (`P1: design — …`), push, wait for CI. Next is the **developer** for **batch 7, run 7a** (T-7.4 with AC-B107.1 to .7, then your tasks); run 7b (T-7.1 with V39, T-7.2, T-7.3) follows. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for run 7a.
+>
+> Report back: the decision for B-120 with its figures and what it costs a normal person, the answers to B-118, B-119, B-121, B-122 and AC-B114.5, the new criteria and defaults, the tasks of run 7a, whether V39 stays with T-7.1, the CI run, open questions, and the block.

@@ -29,8 +29,9 @@ Status values: `Pending` · `Running` · `Built` · `PASS` · `FAIL` · `Not run
 | 7b | architect | Decisions after gate G-2: SEC-G2-1, SEC-G2-2, BUG-4, BUG-5, D-7 against D-27, the lines of `change-email`, what changes for batches 7 to 11 | **Done 2026-12-28** (`02-design.md` section 15): all five are repaired inside the round, before the gate closes (decision of the coordinator; the architect agrees). **B-113 to B-117**, tasks T-6.8 to T-6.12, 24 criteria; new defaults D-41 to D-45, none approved (D-41 changes D-7 and D-27, D-44 changes D-18); dated notes in ADR-016 and ADR-019; no migration, the next one stays V39; nothing changes in the tasks of batches 7 to 11 |
 | 7c | developer | **Repairs after gate G-2:** T-6.8 (B-113), T-6.9 (B-114), T-6.10 (B-115), T-6.11 (B-116), T-6.12 (B-117), `02-design.md` section 15. No migration | **Built** 2026-12-29 (`03-dev-notes.md`, "Repairs after gate G-2", CI 52379850623). 22 of 24 met, 2 partly (AC-B114.5, AC-B115.3), none not met. Next: tester (step 7d) |
 | 7d | tester, then security-tester | **Re-check of the repaired points only:** the 24 criteria of section 15, AC-B112.1 again, the tests that got a new expectation; the security tester SEC-G2-1 and SEC-G2-2 on his own evidence. The points of section 7a are not run again | **Done 2026-12-29. Security tester: PASS WITH RISKS** (`05-security-report.md`, "Gate G-2, re-check"): SEC-G2-1 (B-113) and SEC-G2-2 (B-116) closed; no Critical, no High; new SEC-G2-3 (Medium, B-120) and SEC-G2-4 (Low, B-121); BUG-8 (B-119) is Low and can wait. **Next: manager (7e).** Tester: PASS WITH MINOR ISSUES (`04-test-report.md`, "Gate G-2, re-check of BUG-6"): BUG-6 closed, AC-B116.1 to .4 met; with the first part 23 of 24, AC-B114.5 partly; new Minor BUG-8 (B-119). BUG-6 repaired 2026-12-29 (`03-dev-notes.md`, "Rework after the re-check (BUG-6)", CI 52411896224). First tester part 2026-12-29: **FAIL** (`04-test-report.md`, "Gate G-2, re-check"): 21 of 24 met, AC-B114.5 partly, AC-B116.1 and .2 not met; BUG-6 (Major, B-116), BUG-7 (Minor, architect, B-118); AC-B112.1 met. Order from here: Manager closes G-2 |
-| 7e | manager | **Closes gate G-2:** no Critical or High, the two gate reports with their re-check parts, plan and registry in line; confirms the places of B-111 to B-117 and places B-118 to B-121 (proposal of the security tester: B-120 in batch 7 next to T-7.4) | Pending, next |
-| 8 | developer | Batches 7 to 11 | Pending |
+| 7e | manager | **Closes gate G-2** | **Done 2026-12-29: gate G-2 closed, batches 5 and 6 closed (16 items)** (`06-manager-review.md`). No Critical, High or Major is open. 65 of 66 criteria met, AC-B114.5 partly. Places of B-111 to B-117 confirmed; B-118 to B-122 placed (section 3) |
+| 7f | architect | **A short design, `02-design.md` section 16:** B-120 for batch 7, with B-119 and B-121; the words of B-118 and B-122; AC-B114.5; the text of 15.5 as built. Nothing else | Pending, **next** |
+| 8 | developer | Batches 7 to 11. **Batch 7 in two runs:** 7a (T-7.4, then the tasks of B-120, B-119, B-121), 7b (T-7.1 with V39, T-7.2, T-7.3). Batch 9 begins with the fourth part of the integration tests (section 3) | Pending |
 | 9 | tester, then security-tester | **Final run** (sections 7 and 7a) | Pending |
 | 10 | manager | Review of the round, pull request | Pending |
 
@@ -46,15 +47,15 @@ One developer run for each batch. Each item has its own commit (`P1: dev — B-0
 | 3 | Request limits (B-004, part 1) | B-004 | 1 | Yes | **Closed** |
 | 4 | Server and proxy (B-004, part 2) | B-004 part 2, B-030, B-073 | 2 | Yes | **Closed** |
 | | **Gate G-1** | | | | **Done** |
-| 5 | Nobody can be kept out | B-089, B-090, B-095, **B-111 (new, architect 2026-12-28)** | 3 + 1 | Done (V37; B-111 no migration) | **Built** (B-111 in step 6b), checked at G-2 |
-| 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098, **B-112 (new, architect 2026-12-28)**, **B-113 to B-117 (new, architect 2026-12-28 after gate G-2)** | 6 + 1 + 5 | Done (V38; B-112 to B-117 no migration) | **Built** (B-112 in step 6b), checked at G-2. **B-113 to B-117: Built** in step 7c; re-check in step 7d: good; BUG-6 (B-116) repaired and closed. **Security tester 2026-12-29: SEC-G2-1 and SEC-G2-2 closed** |
-| | **Gate G-2** | | | | **Security done** 2026-12-28: PASS WITH RISKS (`05-security-report.md`, part "Gate G-2"): no Critical, no High; SEC-G2-1 Medium, SEC-G2-2 Low; point 1 of 7a green on the started definition. **Architect done 2026-12-28** (`02-design.md` section 15): the findings are repaired before the gate closes. Next: developer (step 7c), re-check (7d), then the manager closes the gate (7e) |
-| 7 | Files | B-065, B-084, B-069, **B-107 (new, with SEC-G1-5)** | 3 + 1 | Done (V39) | Pending |
-| 8 | Exports and push tokens | B-082, B-083, B-085, B-044, **B-102 (new), B-106 (new)** | 4 + 2 | Done (V40) | Pending |
-| 9 | Notices and complaints | B-067, B-074, B-075, B-076, B-077, B-072, **B-105 (new)** | 6 + 1 | Done (V41) | Pending |
+| 5 | Nobody can be kept out | B-089, B-090, B-095, **B-111 (new, architect 2026-12-28)** | 3 + 1 | Done (V37; B-111 no migration) | **Closed** |
+| 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098, **B-112 (new, architect 2026-12-28)**, **B-113 to B-117 (new, architect 2026-12-28 after gate G-2)** | 6 + 1 + 5 | Done (V38; B-112 to B-117 no migration) | **Closed** (B-114 with AC-B114.5 partly) |
+| | **Gate G-2** | | | | **Done** 2026-12-29 |
+| 7 | Files | B-065, B-084, B-069, **B-107 (new, with SEC-G1-5)**, **B-120, B-119, B-121 (new, gate G-2)** | 3 + 1 + 3 | Done (V39); B-119 to B-121: step 7f | Pending |
+| 8 | Exports and push tokens | B-082, B-083, B-085, B-044, **B-102 (new), B-106 (new)**, **B-122 (new)** | 4 + 2 + 1 | Done (V40) | Pending |
+| 9 | Notices and complaints | B-067, B-074, B-075, B-076, B-077, B-072, **B-105 (new)**, **B-118 (new)** | 6 + 1 + 1 | Done (V41) | Pending |
 | 10 | Billing and expenses | B-048, B-055, B-057, B-050, B-049, B-059, B-052, B-060 | 8 | Done (no migration) | Pending |
 | 11 | Screens | B-043, B-022, B-087, B-024 (part), B-007 point O-4, **B-104 (new)** | 5 + 1 | Done (V42) | Pending |
-| | **Together** | B-004 is counted once | **45 + 5 + 2 + 5 = 57** | | **10 closed, 47 open** |
+| | **Together** | B-004 is counted once | **45 + 5 + 2 + 5 + 5 = 62** | | **26 closed, 36 open** |
 
 ### The findings of gate G-1: where they go (Manager, 2026-12-28)
 | Item | Severity | Place | Task | Why there |
@@ -87,6 +88,21 @@ That is 20 criteria more: 186 in all, 45 judged at G-1, **141 to go**.
 **Added by the architect 2026-12-28, before gate G-2** (the Manager confirms at the gate): B-111 with AC-B111.1 to .3 (`02-design.md` 14.1) and B-112 with AC-B112.1 to .4 (14.5), both Low. That is 7 criteria more: **193 in all,** 45 judged at G-1, **148 to go**; gate G-2 judges 35 + 7 = 42.
 
 **Added by the architect 2026-12-28, after gate G-2** (the Manager confirms when he closes the gate): the findings of the gate, repaired in step 7c before it closes. B-113 (SEC-G2-1, Medium) with AC-B113.1 to .7, B-114 (BUG-5 and the question D-7 against D-27, Minor) with AC-B114.1 to .5, B-115 (BUG-4, Minor) with AC-B115.1 to .5, B-116 (SEC-G2-2, Low) with AC-B116.1 to .4, B-117 (two remarks of the tester on the lines of `change-email`) with AC-B117.1 to .3; texts in `02-design.md` 15.1 to 15.6. That is 24 criteria more: **217 in all,** 45 judged at G-1, 42 at G-2, **130 to go, of which the re-check of step 7d judges 24** (and AC-B112.1 again, which was "partly").
+
+**After gate G-2 (Manager, 2026-12-29):** B-111 to B-117 are confirmed. **217 in all, 111 judged** (45 at G-1, 42 at G-2, 24 at the re-check), **106 to go,** and the ones the architect adds in step 7f. He writes the new number here.
+
+### The open points of gate G-2: where they go (Manager, 2026-12-29)
+| Item | Severity | Place | Why there |
+|---|---|---|---|
+| B-120 (SEC-G2-3) | Medium | **Batch 7, run 7a, right after T-7.4** | One person must not be able to slow other societies. T-7.4 builds the class it needs. **It must hold for every role** (`06-manager-review.md` section 3) |
+| B-119 (BUG-8) | Low | **Batch 7, run 7a** | The same crowd is the cause; the architect says what is left to build |
+| B-121 (SEC-G2-4) | Low | **Batch 7, run 7a** | Small, and `ActionLimiter` exists |
+| B-122 (the reason `TIMEOUT` without plain words) | Low | **Batch 8, with T-8.6** | With the lines of the operator commands |
+| B-118 (BUG-7) | Minor | **Batch 9, with T-9.6** | With the other limit texts |
+
+**Order in batch 7.** Run 7a first: it holds the two Medium points about load, and the virus scan of 7b makes every upload longer, so it is built on the new places. CI is green between the runs. V39 belongs to T-7.1. If 7a needs a migration, it takes V39, all later ones move up by one, and every place that names them is corrected.
+
+**The time of the CI jobs.** With the same tests `backend-integration-1` took 7:48 to 12:30 (seven runs, 2026-12-29), part 2 7:21 to 11:08, part 3 7:25 to 9:57. The limit is 13:00. The parts are level (368, 381, 397 seconds of tests), so moving a package does not help any more. **Batch 9 begins with a commit of its own that adds a fourth part;** proposal: complaints, expenses, notices and reports (about 285 seconds). Batch 10 then adds to parts 1 and 4. It comes earlier when a job goes above 12:00 in batch 7 or 8. The name goes to B-088.
 
 **AC-B004.9, closed as "partly met, the rest accepted"** (default D-37, product owner to review). The criterion asked for a measurement and a remedy if others are still refused. Both are there. What is left: 7 of 191 uploads of other people refused, all in the first 20 seconds of an attack; each next try was stored, nothing was lost and the server did not restart. The one stronger remedy costs about 145 MB more memory on every server and would not take the first seconds away. **The final run measures it again,** because batch 7 changes the uploads. It opens again, for the architect, when a refusal comes later than 30 seconds after the start of a scene, when the next try is refused too, when the server restarts, or when clearly more uploads are refused than with the state before batch 7 on the same computer.
 
@@ -163,9 +179,10 @@ Security at G-2: full look at the change of an address, on all three ways. **Re-
 | B-084 | An own text "please try again" when reading a picture takes too long, three languages | Test that forces the time limit |
 | B-069 | The files keep the order of the form | `NoticeFilesIT` and the same for expenses |
 
+| B-120, B-119, B-121 (new, 2026-12-29) | A bound for the requests of one person at the same moment and for the changes of one society that wait for each other, so that others are answered about as fast as before; records of refused changes get a limit | `02-design.md` section 16 (step 7f) |
 | B-107 (new, 2026-12-28) | T-7.4: a few files at the same time for each person, refused before the body is read; the test for SEC-G1-5. Default D-36 | AC-B107.1 to .7 |
 
-Residents still attach no PDF. Security at the final run: B-065, B-107.
+Residents still attach no PDF. Security at the final run: B-065, B-107, B-120.
 
 ### Batch 8: Exports and push tokens
 | Item | To do | Verified by |
@@ -175,6 +192,7 @@ Residents still attach no PDF. Security at the final run: B-065, B-107.
 | B-085 | The flat export goes through `ExportGate` | 31st export in an hour refused, one at a time |
 | B-044 | Push tokens are stored encrypted, the key is outside the database | The token is not readable in the database; old rows still work |
 | B-102 (new, 2026-12-28) | T-8.5: no two secrets equal, no published value | AC-B102.1 to .3 |
+| B-122 (new, 2026-12-29) | With T-8.6: the reason `TIMEOUT` in plain words in the lines of `change-email` | `SetupCommandWordsTest` |
 | B-106 (new, 2026-12-28) | T-8.6: the migration step checks before it changes, and says the truth afterwards | AC-B106.1 to .3 |
 
 ### Batch 9: Notices and complaints
@@ -186,6 +204,7 @@ Residents still attach no PDF. Security at the final run: B-065, B-107.
 | B-076 | Limit of steps that send a message, for a complaint and an hour. Default D-4 | Limit test; the step without a message still works |
 | B-077 | The texts of the two limits name no number | Three languages |
 | B-072 | "1 complaint is", "2 complaints are" in three languages; the text for a refused file names JPEG and PNG only | Template tests for 1 and 2 |
+| B-118 (new, 2026-12-29) | With T-9.6: the text of `account-mail` speaks of changes, not of codes | Three languages; words in `02-design.md` section 16 |
 | B-105 (new, 2026-12-28) | T-9.6: the limit text names the real time, three languages. Default D-35 | AC-B105.1, .2 |
 
 ### Batch 10: Billing and expenses
@@ -280,6 +299,8 @@ The points below were run only with a stand-in, only by hand by the developer, b
 | 4 | Slow uploads, slow reading of stored files and slow reading of an export, with a login, against the real application, with the places of B-107 | Security tester, final run |
 | 5 | Chrome behind the proxy: login, dues, a file up and down, an export, "System status" | Tester, final run |
 | 6 | AC-B004.9 measured again (section 3), and the load test | Tester, final run |
+| 7 | SEC-G2-3 again with the repair of B-120, on the started definition: one person of each role sends very many requests at the same moment; another society is answered about as fast as before (added 2026-12-29) | Security tester, final run |
+| 8 | Normal use of web and phone never meets the new bound of B-120: the screens with the most requests, two tabs, two devices of one person (added 2026-12-29; the phone by its tests) | Tester, final run |
 
 They need about 2.5 GB of free memory for the definition and nothing heavy next to it. A point that cannot be run is "not run" and comes back to the Manager.
 
@@ -301,7 +322,7 @@ They need about 2.5 GB of free memory for the definition and nothing heavy next 
 **Skipped tests in that run:** one is B-013. The other is `BillingAutoRunJobIT.notDueBeforeTheBillDay`, which skips itself from the 28th to the end of a month; the run was on the 28th. Compare "Tests run", not the number of skipped tests.
 
 ### 8.2 Closed by this round
-All items of section 3; the final run of section 7. State 2026-12-28: batches 1 to 4 closed at gate G-1 (10 items); 40 items, gate G-2 and the final run pending. After the reports of gate G-2: five more items (B-113 to B-117), repaired before the gate closes.
+All items of section 3; the final run of section 7. State 2026-12-28: batches 1 to 4 closed at gate G-1 (10 items); 40 items, gate G-2 and the final run pending. After the reports of gate G-2: five more items (B-113 to B-117), repaired before the gate closes. **State 2026-12-29: gate G-2 closed, batches 1 to 6 closed (26 items), 36 items and the final run open.**
 
 ### 8.3 Left after the round: only the product owner can do these. Not run, not passed
 | What | Needed before |
@@ -312,7 +333,7 @@ All items of section 3; the final run of section 7. State 2026-12-28: batches 1 
 | An e-mail address for every Society Admin | First real society |
 | Phone checks: F-001 AC-7.3 and 7.5, DC-1 to DC-5 and DC-7 to DC-17, iPhone check (DC-6 is with F-026); DC-10 also needs a Firebase project and an Apple membership | First mobile release |
 | README setup on a clean Windows computer in under 30 minutes (B-036). The new computer of the pause can be that computer, if it never had HSP: `pause-handover.md` section 2 | Phase 1 sign-off, or moved by him |
-| Required CI jobs (B-088), eight names: `backend`, `backend-integration-1`, `-2`, `-3`, `frontend`, `e2e-1`, `e2e-2`, `server`; public or private repository | Phase 1 sign-off |
+| Required CI jobs (B-088), eight names: `backend`, `backend-integration-1`, `-2`, `-3`, `frontend`, `e2e-1`, `e2e-2`, `server`; **`backend-integration-4` joins with batch 9**; public or private repository | Phase 1 sign-off |
 | Reading and approval of the Hindi and Marathi texts (F-025 Q19, B-024) | First real society |
 | Review of the defaults of F-006 (Q1 to Q13), F-007 (Q1 to Q19), F-008 (Q1 to Q25), F-009 (Q1 to Q32), F-012 (Q1 to Q23), F-025 (Q1 to Q17, Q19, N-1 to N-17) and section 5. First: F-025 Q9 with B-089 | Phase 1 sign-off |
 | F-012.1 (bank statement upload): planned or not | Before Phase 2 is planned |
