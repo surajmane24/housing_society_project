@@ -234,27 +234,23 @@ class OneTimeTesterIT extends OneTimeSupport {
 
     /** TC-1.3: what counts as a character. A title that the rules let through must also be saved: never a server error. */
     @Test
-    void aTitleWithEmoji_shortOneRecorded() throws Exception {
+    void aTitleWithEmoji_countedInCharacters() throws Exception {
         society("QH", 1, "500.00", TODAY, JAN, OFF);
         useCharges();
-        for (String title : List.of("Holi \uD83C\uDF89 party", "\uD83C\uDF89".repeat(30), "a".repeat(60), "abc")) {
+        List<String> good = List.of("Holi \uD83C\uDF89 party", "\uD83C\uDF89".repeat(30), "a".repeat(60), "abc", "\uD83C\uDF89".repeat(60), "\uD83C\uDF89".repeat(3), "लिफ्ट दुरुस्ती", "र".repeat(60));
+        for (String title : good) {
             charges.issue(admin, ChargesApi.fixed(title, "10.00", DUE));
         }
-        for (String title : List.of("a".repeat(61), "ab", "\uD83C\uDF89".repeat(31))) {
-            charges.preview(admin, ChargesApi.fixed(title, "10.00", DUE)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("title"));
+        // B-050: two characters of which one is an emoji are refused at the title by the preview already, never by the database
+        for (String title : List.of("a".repeat(61), "ab", "\uD83C\uDF89".repeat(61), "\uD83C\uDF89a", "\uD83C\uDF89\uD83C\uDF89", "कर", "र".repeat(61))) {
+            charges.preview(admin, ChargesApi.fixed(title, "10.00", DUE)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("title"))
+                    .andExpect(jsonPath("$.fieldErrors[0].messageKey").value("validation.size"));
         }
-        // F-006/BUG-2 (Minor), recorded: two characters but three UTF-16 units. The preview accepts the title, the database counts characters and
-        // refuses it, and the user gets a general conflict instead of an error on the field. After the fix: 400 with the field "title" on the preview.
-        String shortOne = ChargesApi.fixed("\uD83C\uDF89a", "10.00", DUE);
-        String token = charges.token(admin, shortOne);
-        charges.issue(admin, UUID.randomUUID().toString(), shortOne, token).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONFLICT"));
-        assertThat(count("one_time_charge")).as("nothing of it is saved").isEqualTo(4);
+        assertThat(count("one_time_charge")).isEqualTo(good.size());
+        assertThat(owner.queryForList("select title from one_time_charge where society_id = ?", String.class, societyId())).containsExactlyInAnyOrderElementsOf(good);
     }
 
-    /**
-     * TC-6.4, F-006/BUG-1 (Minor), recorded: the PDF names three categories with other words than the bill on the screen and BR-7
-     * ("Repairs and works", "Event or festival", "Fine / penalty"). After the fix: those words, followed by the next row.
-     */
+    /** TC-6.4, B-049 (AC-B049.1): the PDF names the category with the words of the screens (BR-7), read here from the English texts of web and phone. */
     @Test
     void categoryOnThePdf_recorded() throws Exception {
         society("QI", 1, "500.00", TODAY, JAN, OFF);

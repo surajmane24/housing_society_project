@@ -4,6 +4,7 @@ import com.hsp.billing.dto.OneTimeChargeForm;
 import com.hsp.billing.entity.AppliesTo;
 import com.hsp.billing.entity.ChargeMethod;
 import com.hsp.common.error.FieldViolation;
+import com.hsp.common.text.TextRules;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -12,7 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
-/** Pure checks of a one-time charge (F-006 design 3.3), with the same keys as the front-end. {@link #clean} first, then {@link #validate}. */
+/** Pure checks of a one-time charge (F-006 design 3.3), with the same keys as the front-end. {@link #clean} first, then {@link #validate}. Lengths are characters, as the database counts them (B-050). */
 public final class OneTimeChargeRules {
 
     public static final BigDecimal MIN = new BigDecimal("0.01");
@@ -30,9 +31,9 @@ public final class OneTimeChargeRules {
     }
 
     public static ChargeCommand clean(OneTimeChargeForm f) {
-        String description = f.description() == null || f.description().isBlank() ? null : f.description().strip();
+        String description = TextRules.strip(f.description());
         BigDecimal rate = f.rate() != null && f.rate().scale() < 2 ? f.rate().setScale(2, RoundingMode.UNNECESSARY) : f.rate();
-        return new ChargeCommand(f.title() == null ? null : f.title().strip(), f.category(), description, f.method(), rate, f.appliesTo(),
+        return new ChargeCommand(TextRules.strip(f.title()), f.category(), description == null || description.isEmpty() ? null : description, f.method(), rate, f.appliesTo(),
                 f.flatIds() == null ? List.of() : new ArrayList<>(f.flatIds()), f.dueDate());
     }
 
@@ -45,13 +46,13 @@ public final class OneTimeChargeRules {
         List<FieldViolation> v = new ArrayList<>();
         if (c.title() == null || c.title().isEmpty()) {
             v.add(required(prefix, "title"));
-        } else if (c.title().length() < TITLE_MIN || c.title().length() > TITLE_MAX) {
+        } else if (TextRules.length(c.title()) < TITLE_MIN || TextRules.length(c.title()) > TITLE_MAX) {
             v.add(FieldViolation.size(prefix + "title", TITLE_MIN, TITLE_MAX));
         }
         if (c.category() == null) {
             v.add(required(prefix, "category"));
         }
-        if (c.description() != null && c.description().length() > DESCRIPTION_MAX) {
+        if (c.description() != null && TextRules.length(c.description()) > DESCRIPTION_MAX) {
             v.add(FieldViolation.size(prefix + "description", 0, DESCRIPTION_MAX));
         }
         if (c.method() == null) {
