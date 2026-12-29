@@ -1408,3 +1408,55 @@ Plan check: Phase 1 fix round in plan ✅, B-116 in the plan ✅, branch ✅, st
 > 9. Write a part "Gate G-2, re-check" in `docs/phases/P1-core/05-security-report.md`, set step 7d in `fix-round-plan.md` and the rows of B-113, B-116 and B-119 in `docs/PROJECT_PLAN.md`, append your note to `HANDOFF.md`, commit (`P1: security — …`), push, wait for CI. A Critical or High finding goes back to the **developer**. Otherwise the **manager** is next: he closes gate G-2 (step 7e), confirms the places of B-111 to B-119, and the round goes on with batch 7 (**developer**). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
 >
 > Report back: verdict, SEC-G2-1 and SEC-G2-2 with your evidence and figures, your judgement of BUG-8, findings with severity, what was not run, CI run numbers and job times, open questions, what is left on disk, and the block.
+
+---
+## 2026-12-29 07:27 — security-tester → manager (gate G-2, re-check)
+**Feature:** Phase 1 phase-end fix round, step 7d (B-113, B-116)  **Stage result:** DONE, PASS WITH RISKS
+**Plan status set to:** step 7d "Done", next 7e (manager); gate G-2 is passed and not closed yet; the round is not Done
+**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** two tests, then this report and the plan  **Pushed:** yes  **CI:** the run of the newest commit; look at it before you close the gate
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.**
+
+### What I did
+- **SEC-G2-1 (B-113) and SEC-G2-2 (B-116): closed,** each tried with a test of mine and read (`05-security-report.md`, "Gate G-2, re-check"). Both tests are in the repository, red on the code before the repairs.
+- **BUG-8 (B-119): Low,** can wait for the architect.
+- **New, SEC-G2-3 (B-120), Medium:** many requests of one person at the same moment make the API slow for every society. Judged by the measure of SEC-G1-1: no stop, needs the login of a Society Admin for the strong effect, ends by itself. The general limits do not help.
+- **New, SEC-G2-4 (B-121), Low:** records of refused changes have no limit.
+
+### Self-verification
+- Points 1 to 9 of my prompt: done. Partly: the measurement of SEC-G2-3 ran with the real proxy in front of the application of the tests, not on the whole started definition.
+
+### Instructions for the manager
+1. Close gate G-2 (step 7e): nothing Critical or High is open.
+2. Place B-118 to B-121. My proposal: **B-120 in batch 7,** because T-7.4 builds the class it needs, with a few lines of design from the architect first; B-119 and B-121 with it or in Phase 2.
+
+### Open questions / blockers
+- None blocks. Architect: B-120 (the numbers and the place in the order of the filters), AC-B114.5, B-118, B-119, the reason `TIMEOUT` without plain words. Product owner at the end of the round: D-41 first, then D-42 to D-45; none is approved.
+
+Plan check: Phase 1 fix round in plan ✅, B-113 and B-116 in the plan ✅, branch ✅, step 7d → Done, next: manager (7e).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | Phase 1 phase-end fix round, **step 7e: close gate G-2**, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-45, none approved; of the new ones D-41 first |
+
+**Copy-paste prompt:**
+> You are the **manager** for the **Phase 1 phase-end fix round, step 7e: close gate G-2** (`docs/phases/P1-core/`). The tester and the security tester have finished the re-check of the repairs B-113 to B-117.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/pause-handover.md` (section 4) → `docs/phases/P1-core/fix-round-plan.md` (steps 7 to 7e, batches 7 to 11) → `docs/phases/P1-core/04-test-report.md` (the three parts "Gate G-2 …") → `docs/phases/P1-core/05-security-report.md` (parts "Gate G-2" and "Gate G-2, re-check") → `docs/phases/P1-core/02-design.md` (13.5 and section 15) → the newest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting. You change documents only.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), `fix-round-plan.md` step 7d says "Done 2026-12-29", the newest CI run is green in all eight jobs, `housing_society_1` has nothing the branch does not have. If not, stop and report BLOCKED.
+> 4. Your task:
+>    - Check the evidence for batches 5 and 6, the rework 6b and the repairs B-113 to B-117: 42 criteria of the gate and 24 of the re-check (23 met, AC-B114.5 partly), AC-B112.1 met now, SEC-G2-1 and SEC-G2-2 closed. Close the gate only when nothing Critical, High or Major is open.
+>    - Bring the plan, the rows of the backlog and `docs/FEATURE_REGISTRY.md` in line with it.
+>    - Confirm the places of B-111 to B-117 and place **B-118** (text), **B-119** (Low), **B-120** (Medium) and **B-121** (Low). Proposal of the security tester: B-120 in batch 7 next to T-7.4 (B-107), because T-7.4 builds the class it needs; it needs a short design of the architect first. The figures of B-119 and B-120 are with the coordinator, not in the repository.
+>    - Say what batch 7 consists of, in which order, and who is next.
+> 5. Do not approve any default for the product owner: D-1 to D-45 are "Default applied, product owner to review". Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks. They stay "not run".
+> 6. The repository is public: a weakness stands in files and commit messages by its **effect only**. No personal data, no secret.
+> 7. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, the data of his database). Start no test part without need, and only with 3 GB of memory free. Node 24 for commits. Stage files by name, no `git add -A`.
+> 8. Write a part "Gate G-2" in `docs/phases/P1-core/06-manager-review.md` (create the file when it does not exist), set step 7e in `fix-round-plan.md` and the rows in `docs/PROJECT_PLAN.md`, append your note to `HANDOFF.md`, commit (`P1: review — …`), push, wait for CI. Next is the **architect** when B-120 goes into batch 7 (a short design, only that), then the **developer** for batch 7; or the **developer** at once when it does not. A Critical, High or Major point goes back to the **developer**. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.

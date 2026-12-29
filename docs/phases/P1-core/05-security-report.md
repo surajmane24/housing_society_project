@@ -206,3 +206,74 @@ So on the whole started application, over HTTP/1.1 and HTTP/2, from more than tw
 
 ## ▶ START NEXT AGENT
 See the end of the note "security-tester → architect (gate G-2)" in `HANDOFF.md`.
+
+---
+# Part "Gate G-2, re-check": SEC-G2-1 (B-113) and SEC-G2-2 (B-116), step 7d
+**Date:** 2026-12-29 · **Round:** 2 · **Tested state:** `4f953e1d` (product code `c7d35546`) · **CI of the tested state:** 52420612036 and 52422192163, green in all eight jobs. The run with my two tests is in the note in `HANDOFF.md` or in the hand-back
+
+## Verdict: PASS WITH RISKS
+**SEC-G2-1 and SEC-G2-2 are closed.** No Critical, no High. New: one Medium (SEC-G2-3), one Low (SEC-G2-4). BUG-8 is Low and can wait. Next: the manager closes gate G-2.
+
+**The repository is public:** what is open stands here by its effect. The way and the figures are with the coordinator.
+
+**Not run, by nobody, and not counted as passed:** a real server, a real domain, a certificate of a public authority, a real mailbox, the device checks. **Not run by me:** the whole started server definition (section 3 used its real proxy in front of the application of the tests); a run with several callers on several networks. **D-41 and D-44: Default applied, product owner to review.** Not approved.
+
+## 1. Checklist, the two points and what they touch
+| # | Area | Result | Notes |
+|---|---|---|---|
+| 1 | Access control | Pass | No new address and no new right. The society comes from the login on both ways; the count and the record belong to the person who asked. The places of a society are its own (tried) |
+| 3 | Injection | Pass | The new SQL has parameters only (read) |
+| 4 | Input | Pass | No new field. A caller cannot choose the day, the place or the count |
+| 5 | Personal data | Pass | The refusal for a missing place comes before the new address is looked at. Records: the kind or the reason only |
+| 8 | Limits and abuse | **Pass with risks** | SEC-G2-1, SEC-G2-2 closed; SEC-G2-3, SEC-G2-4, BUG-8 below |
+| 11 | Record of actions | Pass | Every refusal of both kinds is recorded, with who and when |
+| 10 | Packages | Pass | `node-forge` 1.5.0 is the only change; the check of the packages is green in CI |
+| 2, 6, 7, 9 | Login, payments, files, headers | N/A | Not touched by B-113 and B-116 |
+
+## 2. The two findings
+**SEC-G2-1 (Medium): CLOSED.**
+- **Tried** (`FormerMailboxSecurityTesterIT`): messages that wait for the next day, and meanwhile a second Society Admin ends the access of one person, changes the number of another, sets the address of a third back, and changes a fourth until he is refused. On the day every former mailbox has exactly one mail, also the address in between. Another society changes an address at the same time and its mail goes out at once.
+- **Read:** a message that has its place is not asked again whether the person is active, linked or wants mails, and no later change takes its place. The only ways to change a stored address are the three with this rule; a new person and an invitation have no former mailbox. The place is asked for first, so a refusal is the same for every new address. The operator's command asks for none.
+- **Can anybody inside a society still bring about that a former mailbox is not told?** I found no way. What is left are the cases of `02-design.md` 15.4 (the mail server of the receiver, no mail server for 3 days, a server that is killed); none is in the hands of a member.
+- **Accepted before and unchanged (Low):** a Society Admin can use up the places of his own society; then changes are refused, loudly.
+
+**SEC-G2-2 (Low): CLOSED.**
+- **Tried** (`FlatPeopleSecurityTesterIT`): one Society Admin, all five screens at the same moment, 25 refused requests with one to three people: 40 looked at, 40 counted, 25 records, nothing for another society. Under far more requests in section 3 the count and the records agreed every time, also for two admins of two societies, and no count was lost.
+- **Read:** the five endpoints are the only callers, each inside `countingWhatWasLookedAt`; the count comes before the number is looked at; outside the wrapper it refuses. The answers at the limit do not depend on the number (test of the tester).
+
+**Both tests are red on the code before the repairs** (`c4c52b7e`) and green now.
+
+## 3. Findings
+| ID | Severity | Title | Effect | Recommended repair |
+|---|---|---|---|---|
+| **SEC-G2-3** (B-120) | **Medium** | Many requests of one person at the same moment make the API slow for every society | See below. Not new and not caused by B-113 or B-116 | One person gets only a few places for requests at the same moment, refused at once and before a database connection is taken: the class `PersonPlaces` that T-7.4 (B-107) builds anyway. And a bound for the changes of one society that wait for each other, so that several persons cannot do it together. Conditions: while one person sends very many requests, others are answered about as fast as before; no screen of web or phone is refused in normal use |
+| **SEC-G2-4** (B-121) | Low | Changes of an address that are refused for a missing place are recorded without a limit | Tried: each one leaves a record and counts nowhere, for a Society Admin and for a person with a valid new code. It works only while his society or the installation has no place. It fills the table of records slowly and hides nothing; nothing is learned by it | Record it once in the hour, as `ActionLimiter` does for a limit that is reached, or count it as an action |
+| **BUG-8** (B-119) | Low | A Society Admin can pass his limit of 50 under many requests at the same moment | Seen again. Every person is counted and recorded, afterwards he is stopped for the hour, and the answers about other societies stay neutral. So he learns about some hundred numbers at most, once in the hour, and leaves a record of every refusal | The repair of SEC-G2-3 takes the crowd away, and with it most of this. **It can wait for the architect** |
+
+**SEC-G2-3, judged by the measure of SEC-G1-1:**
+| Question | SEC-G1-1 (High, closed) | SEC-G2-3 |
+|---|---|---|
+| Which login? | None | The strong effect needs a Society Admin. With the login of a resident, or without a login, it is weak: about the slowness that the same number of ordinary requests makes |
+| Full stop or slowness? | Full stop of the API | Slowness, of seconds, in the worst case near half a minute. Everybody was still answered; no request ended with an error of the application |
+| What does it cost the caller? | Almost nothing, idle connections | A steady stream of many requests with his own login |
+| Does it end by itself? | When the caller stops | Yes, the next answer after the end was fast again |
+| Data | None | None |
+| Can he be found? | No | Yes, the requests carry his login; there is no warning of its own |
+
+**Cause, measured:** nearly all database connections of the server were held by requests that waited for each other in one society, while all others waited for a connection. The tester's suspicion is right.
+**Do the general limits help? No.** The proxy limits sizes, slow bodies and the places for files, not ordinary requests; the limits of D-30 are for a few heavy requests. Tried through the real `Caddyfile`: nothing was refused by a limit there.
+**Why Medium:** it crosses the border between societies, which speaks against Low. It is no stop, it needs a trusted role, it ends at once and its author can be found, which speaks against High. B-107 has the same severity: there a resident is enough, but only files stand still.
+**Place:** batch 7, next to T-7.4. In any case before a second society uses one server.
+
+## 4. Tests and runs
+**Added:** `account/FormerMailboxSecurityTesterIT` (1), `account/FlatPeopleSecurityTesterIT` (1), a few seconds without the start of a server, in `backend-integration-2`. They assert the protection only. **Not committed:** the measurements of section 3.
+**Runs here,** one part at a time and with at least 3.0 GB of memory free before each start: my two tests on both states, one probe for SEC-G2-4, three runs of the measurement (one through the proxy, two straight to the port).
+**Two faults of my own measurement, no findings:** a reader that did not take the end of an answer, and a first connection that did not try again. In the run through the proxy a part of the answers was 502, also for harmless requests: new connections from the container to this computer took longer than 5 seconds. That comes from the arrangement on this computer, so the figures come from the runs straight to the port.
+No test was deleted, disabled or weakened; no product code was changed.
+
+## 5. Observations
+1. The share of a society is computed from the number of active societies at that moment (read, not tried). While there is only one, it may book every place of three days; a second society that joins then waits for the next free day. Only the operator adds a society, and his command needs no place. For F-023.
+2. A place that is refused at the end of a request does not say anything about the new address, neither in the text nor by the order of the work.
+
+## ▶ START NEXT AGENT
+See the end of the note "security-tester → manager (gate G-2, re-check)" in `HANDOFF.md`.
