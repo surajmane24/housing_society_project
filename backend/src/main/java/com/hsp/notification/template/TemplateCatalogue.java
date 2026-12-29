@@ -35,6 +35,9 @@ import org.springframework.stereotype.Component;
  *
  * <p>B-097: {@code <key>.unnamed} is the variant for an address nobody confirmed. It must not use {@code {name}}, and a type that may go to such an address
  * needs one wherever its text names the person; else the server does not start.
+ *
+ * <p>B-072: {@code <key>.one} is the variant for one thing, of a type with {@link NotificationTypeDefinition#pluralBy()}. A language that has the text but not this
+ * variant uses the text, never the English variant.
  */
 @Component
 public class TemplateCatalogue {
@@ -67,6 +70,8 @@ public class TemplateCatalogue {
 
     /** The end of the key of a text that names no person. */
     public static final String UNNAMED = ".unnamed";
+    /** The end of the key of a text that speaks of one thing. */
+    static final String ONE = ".one";
     static final String NAME = "name";
     public static final List<String> LANGUAGES = List.of("en", "hi", "mr");
     static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z][A-Za-z0-9]{0,39})}");
@@ -160,7 +165,23 @@ public class TemplateCatalogue {
 
     /** With {@code unnamed} the variant that names no person, wherever there is one (B-097). */
     public Optional<Template> template(String type, Part part, String language, boolean unnamed) {
-        return template(type, part, language, unnamed, this::text);
+        return template(type, part, language, unnamed, false);
+    }
+
+    /** With {@code one} the variant for one thing, wherever there is one (B-072). */
+    Optional<Template> template(String type, Part part, String language, boolean unnamed, boolean one) {
+        return template(type, part, language, unnamed, one ? this::textForOne : this::text);
+    }
+
+    private String textForOne(String key, String language) {
+        String own = draftKeys.contains(key) ? "en" : language;
+        return storedForOne(key, own);
+    }
+
+    private String storedForOne(String key, String language) {
+        Properties texts = bundles.getOrDefault(language, bundles.get("en"));
+        String variant = (texts.containsKey(key) ? texts : bundles.get("en")).getProperty(key + ONE);
+        return variant != null ? variant : stored(key, language);
     }
 
     private static Optional<Template> template(String type, Part part, String language, boolean unnamed, BinaryOperator<String> texts) {
@@ -236,6 +257,13 @@ public class TemplateCatalogue {
                         unknown.removeAll(type.placeholders());
                         if (!unknown.isEmpty()) {
                             problems.add(type.code() + " " + part + " (" + language + ") uses Placeholders the type does not list: " + unknown);
+                        }
+                        if (type.pluralBy() != null) {
+                            Set<String> ofOne = new LinkedHashSet<>(placeholders(template(type.code(), part, language, false, this::storedForOne).orElseThrow()));
+                            ofOne.removeAll(type.placeholders());
+                            if (!ofOne.isEmpty()) {
+                                problems.add(type.code() + " " + part + " (" + language + ") uses Placeholders the type does not list in the text for one: " + ofOne);
+                            }
                         }
                         if (type.unconfirmedEmailAllowed()
                                 && placeholders(template(type.code(), part, language, true, this::stored).orElseThrow()).contains(NAME)) {

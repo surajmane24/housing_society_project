@@ -31,6 +31,7 @@ public final class NotificationTypeDefinition {
     private final boolean addressFromRequest;
     private final boolean anyStatus;
     private final boolean placeTakenByRequest;
+    private final String pluralBy;
 
     private NotificationTypeDefinition(Builder b) {
         this.code = b.code;
@@ -46,6 +47,7 @@ public final class NotificationTypeDefinition {
         this.addressFromRequest = b.addressFromRequest;
         this.anyStatus = b.anyStatus;
         this.placeTakenByRequest = b.placeTakenByRequest;
+        this.pluralBy = b.pluralBy;
     }
 
     public static Builder of(String code, String category) {
@@ -119,6 +121,11 @@ public final class NotificationTypeDefinition {
         return placeTakenByRequest;
     }
 
+    /** B-072: the Placeholder with the number of things the texts speak of, or null. When it is 1, the text {@code <key>.one} is used wherever there is one. */
+    public String pluralBy() {
+        return pluralBy;
+    }
+
     @Override
     public String toString() {
         return "NotificationType[" + code + "]";
@@ -138,6 +145,7 @@ public final class NotificationTypeDefinition {
         private boolean addressFromRequest;
         private boolean anyStatus;
         private boolean placeTakenByRequest;
+        private String pluralBy;
 
         private Builder(String code, String category) {
             if (code == null || !CODE.matcher(code).matches()) {
@@ -213,6 +221,12 @@ public final class NotificationTypeDefinition {
             return this;
         }
 
+        /** One thing has a text of its own, {@code <key>.one}: "1 complaint is", "2 complaints are" (B-072). English, Hindi and Marathi need no third form. */
+        public Builder pluralBy(String placeholder) {
+            this.pluralBy = Objects.requireNonNull(placeholder);
+            return this;
+        }
+
         /**
          * The e-mail goes to the address of the request ({@link NotificationRequest.Builder#toAddress}), which exists only in memory: such a type is
          * sent by {@code requestNow} only and never by the worker (F-025 design 5.7). E-mail only.
@@ -231,6 +245,9 @@ public final class NotificationTypeDefinition {
         public NotificationTypeDefinition build() {
             if (channels.isEmpty()) {
                 throw new IllegalArgumentException("Type " + code + " has no Channel");
+            }
+            if (pluralBy != null && !placeholders.contains(pluralBy)) {
+                throw new IllegalArgumentException("Type " + code + " counts by a Placeholder it does not list: " + pluralBy);
             }
             if ((addressFromRequest || anyStatus) && !channels.equals(EnumSet.of(Channel.EMAIL))) {
                 throw new IllegalArgumentException("Type " + code + " must be e-mail only");

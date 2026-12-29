@@ -51,7 +51,9 @@ class ComplaintPhotoUploadIT extends ComplaintApiSupport {
             int sent = 0;
             for (var reason : wrong.entrySet()) {
                 for (byte[] bytes : reason.getValue()) {
-                    refused(upload(who, bytes), 422, "FILE_REFUSED").andExpect(jsonPath("$.reason").value(reason.getKey()));
+                    refused(upload(who, bytes), 422, "FILE_REFUSED").andExpect(jsonPath("$.reason").value(reason.getKey()))
+                            // B-072 (AC-B072.4): a complaint takes no PDF, so the answer names none
+                            .andExpect(jsonPath("$.detail").value("Use a photo (JPEG or PNG) that opens without a problem."));
                     sent++;
                 }
             }

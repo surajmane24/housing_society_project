@@ -167,6 +167,15 @@ describe('errors of complaints', () => {
     expect(describeComplaintError(new TypeError('x'), t)).toBe(t('errors.UNKNOWN_ERROR'));
   });
 
+  it.each(['en', 'hi', 'mr'])('a full complaint names no number in %s (B-077)', (lang) => {
+    const own = createI18n(lang).t;
+    for (const code of ['COMPLAINT_COMMENT_LIMIT', 'COMPLAINT_PHOTO_LIMIT']) {
+      const words = describeComplaintError(error(409, code), own);
+      expect(words).not.toBe('server');
+      expect(words).not.toMatch(/\p{Nd}/u);
+    }
+  });
+
   it('knows which refusal means what', () => {
     expect(isComplaintsNotLinked(error(403, 'COMPLAINTS_NOT_LINKED'))).toBe(true);
     expect(isComplaintsNotLinked(error(403, 'FORBIDDEN'))).toBe(false);

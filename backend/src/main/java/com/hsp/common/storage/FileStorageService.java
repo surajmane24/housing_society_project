@@ -90,6 +90,14 @@ public class FileStorageService {
      *                      {@code FILE_SCAN_UNAVAILABLE}
      */
     public StoredFileInfo upload(FilePolicy policy, CurrentUser caller, byte[] bytes) {
+        try {
+            return keep(policy, caller, bytes);
+        } catch (FileRefusal e) {
+            throw e.at(policy);
+        }
+    }
+
+    private StoredFileInfo keep(FilePolicy policy, CurrentUser caller, byte[] bytes) {
         requireNoTransaction("upload");
         UUID society = SocietyContext.require();
         UUID member = caller.memberId();

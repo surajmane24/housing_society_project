@@ -34,6 +34,14 @@ public class FileRefusal extends HspException {
         }
     }
 
+    /** Names only the kinds this place accepts: a complaint takes photos and no PDF (B-072). A reason with a text of its own keeps it. */
+    FileRefusal at(FilePolicy policy) {
+        if (!policy.kinds().contains(FileKind.PDF) && reason != Reason.VIRUS && reason != Reason.TOOK_TOO_LONG) {
+            withDetail("error.FILE_REFUSED.photoOnly");
+        }
+        return this;
+    }
+
     public Reason reason() {
         return reason;
     }

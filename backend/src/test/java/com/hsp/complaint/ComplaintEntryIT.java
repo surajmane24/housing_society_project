@@ -170,7 +170,7 @@ class ComplaintEntryIT extends ComplaintApiSupport {
         db.update("update complaint set comment_count = 60, note_count = 39 where id = ?", id);
         comment(raiser, id, "The hundredth").andExpect(status().isCreated());
         for (ResultActions answer : List.of(comment(raiser, id, "One more"), entry(handler, id, "NOTE", "One more"), entry(handler, id, "REPLY", "One more"))) {
-            assertThat(ComplaintEntryIT.<String>read(refused(answer, 409, "COMPLAINT_COMMENT_LIMIT"), "$.detail")).isEqualTo("This complaint has reached 100 comments. Raise a new complaint if needed.");
+            assertThat(ComplaintEntryIT.<String>read(refused(answer, 409, "COMPLAINT_COMMENT_LIMIT"), "$.detail")).isEqualTo("This complaint cannot take more comments. Raise a new complaint if needed.");
         }
         assertThat(row(id)).containsEntry("comment_count", 61).containsEntry("note_count", 39);
     }

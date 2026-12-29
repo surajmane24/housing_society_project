@@ -88,7 +88,7 @@ public class TemplateRenderer {
 
     private String text(NotificationTypeDefinition type, Part part, String language, Map<String, Value> values, boolean unnamed, boolean allowLineBreaks,
             String joiner, Set<String> cleaned) {
-        Optional<com.hsp.notification.template.Template> template = templates.template(type.code(), part, language, unnamed);
+        Optional<com.hsp.notification.template.Template> template = templates.template(type.code(), part, language, unnamed, isOne(type, values));
         if (template.isEmpty()) {
             throw new TemplateException(type.code() + " has no Template for " + part);
         }
@@ -101,6 +101,10 @@ public class TemplateRenderer {
             }
         }
         return String.join(joiner, out);
+    }
+
+    private static boolean isOne(NotificationTypeDefinition type, Map<String, Value> values) {
+        return type.pluralBy() != null && values.get(type.pluralBy()) instanceof Value.Text count && count.text().equals("1");
     }
 
     /** The line with its Values, or null when an omitted Value leaves the line out. */
