@@ -35,6 +35,13 @@ class StartupSettingsGuardTest {
                 });
         env.setProperty("hsp.limits.flat-import.society", "30");
         env.setProperty("hsp.limits.flat-import.society-window", "1h");
+        env.setProperty("spring.datasource.hikari.maximum-pool-size", "20");
+        env.setProperty("hsp.limits.requests-at-a-time.running", "4");
+        env.setProperty("hsp.limits.requests-at-a-time.waiting", "46");
+        env.setProperty("hsp.limits.requests-at-a-time.wait", "5s");
+        env.setProperty("hsp.limits.society-waits.waiting", "3");
+        env.setProperty("hsp.limits.file-transfers.uploads-at-a-time", "3");
+        env.setProperty("hsp.limits.file-transfers.downloads-at-a-time", "8");
         env.setProperty("hsp.web.json-max-bytes", "65536");
         env.setProperty("hsp.web.json-large-max-bytes", "1048576");
         env.setProperty("hsp.web.json-max-string", "20000");
@@ -44,16 +51,32 @@ class StartupSettingsGuardTest {
     @ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({"hsp.limits.reads.person, 0, 1201, 1200", "hsp.limits.flat-import.person, -1, 101, 100", "hsp.limits.flat-import.society, 0, 301, 300",
             "hsp.limits.session-renewed-again.person, 0, 601, 600", "hsp.limits.reads.person-window, 59s, 25h, 24h", "hsp.limits.flat-import.society-window, 0s, 2d, 1m",
+            "hsp.limits.requests-at-a-time.running, 0, 9, 2", "hsp.limits.requests-at-a-time.waiting, -1, 101, 0",
+            "hsp.limits.requests-at-a-time.wait, 999ms, 11s, 10s", "hsp.limits.society-waits.waiting, 0, 6, 5", "hsp.limits.file-transfers.uploads-at-a-time, 0, 21, 1", "hsp.limits.file-transfers.downloads-at-a-time, 0, 21, 1",
             "hsp.web.json-max-bytes, 65535, 1048577, 65536", "hsp.web.json-large-max-bytes, 1048575, 5242881, 5242880", "hsp.web.json-max-string, 9999, 1000001, 10000"})
     void theRequestLimitsHaveRanges(String key, String tooSmall, String tooLarge, String border) {
         for (String bad : List.of(tooSmall, tooLarge, "many")) {
             MockEnvironment env = strict();
+            env.setProperty("spring.datasource.hikari.maximum-pool-size", "100"); // the figures of one person together: the next test
             env.setProperty(key, bad);
             assertThat(StartupSettingsGuard.problems(env)).as(key + "=" + bad).hasSize(1).first().asString().startsWith(key);
         }
         MockEnvironment env = strict();
         env.setProperty(key, border);
         assertThat(StartupSettingsGuard.problems(env)).as(key + "=" + border).isEmpty();
+    }
+
+    /** AC-B120.10: one person can never use most of the connections, whatever the figures are. */
+    @Test
+    void onePersonLeavesAQuarterOfTheConnections() {
+        assertThat(StartupSettingsGuard.problems(strict())).as("4 + 3 + 8 of 20").isEmpty();
+        for (String[] change : new String[][] {{"hsp.limits.requests-at-a-time.running", "5"}, {"hsp.limits.file-transfers.uploads-at-a-time", "4"},
+                {"hsp.limits.file-transfers.downloads-at-a-time", "9"}, {"spring.datasource.hikari.maximum-pool-size", "19"}}) {
+            MockEnvironment env = strict();
+            env.setProperty(change[0], change[1]);
+            assertThat(StartupSettingsGuard.problems(env)).as(change[0]).singleElement().asString().contains("hsp.limits.requests-at-a-time.running",
+                    "hsp.limits.file-transfers.uploads-at-a-time", "hsp.limits.file-transfers.downloads-at-a-time", "spring.datasource.hikari.maximum-pool-size");
+        }
     }
 
     private static MockEnvironment strict() {

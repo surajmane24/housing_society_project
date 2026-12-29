@@ -3,6 +3,7 @@ package com.hsp.auth.service;
 import com.hsp.auth.config.HspAuthProperties;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.KeyedHasher;
+import com.hsp.common.security.NetworkHasher;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
@@ -18,7 +19,7 @@ import org.springframework.stereotype.Component;
  * in clear (design section 4). Also the keyed MAC of renewal tokens and sessions (SEC-2), and the constant-time compare.
  */
 @Component
-public class HmacHasher implements KeyedHasher {
+public class HmacHasher implements KeyedHasher, NetworkHasher {
 
     private final SecretKeySpec key;
 
@@ -43,6 +44,7 @@ public class HmacHasher implements KeyedHasher {
     }
 
     /** The hash of the network address of a caller, the same everywhere: {@link #addressKey} decides what counts as one address. */
+    @Override
     public String networkHash(String remoteAddress) {
         return hash("address:" + addressKey(remoteAddress));
     }

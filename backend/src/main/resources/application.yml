@@ -170,6 +170,21 @@ hsp:
     heavy-picture:
       person: ${HSP_LIMIT_HEAVY_PICTURE:5}
       person-window: 1h
+    # B-120 (ADR-019, D-46): requests of one person at the same moment on this server, counted in memory before a database connection is taken: so many at work, so many
+    # more wait for their turn, each at most this long. One more is 429 at once. The same for one network address without a login. Together with the two figures of
+    # file-transfers at most three quarters of the pool of connections, or the server does not start
+    requests-at-a-time:
+      running: ${HSP_LIMIT_REQUESTS_RUNNING:4}
+      waiting: ${HSP_LIMIT_REQUESTS_WAITING:46}
+      wait: ${HSP_LIMIT_REQUESTS_WAIT:5s}
+    # B-120 (D-47): requests of one society that wait for each other's change; the next one is refused at once and has changed nothing
+    society-waits:
+      waiting: ${HSP_LIMIT_SOCIETY_WAITS:3}
+    # B-107 (ADR-019, D-36): files of one person at the same moment on this server, counted in memory: uploads and large bodies, and stored files to download. One more is
+    # 429 at once, before its body is read
+    file-transfers:
+      uploads-at-a-time: ${HSP_LIMIT_UPLOADS_AT_A_TIME:3}
+      downloads-at-a-time: ${HSP_LIMIT_DOWNLOADS_AT_A_TIME:8}
   web:
     # B-004: the largest body of a request without a file (413 above it, before it is read). A feature may set less for its paths
     json-max-bytes: ${HSP_WEB_JSON_MAX_BYTES:65536}

@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.hsp.auth.service.HmacHasher;
 import com.hsp.common.contact.MobileNumber;
+import com.hsp.common.limit.CallerPlaces;
+import com.hsp.common.limit.CallerPlaces.Caller;
+import com.hsp.common.limit.CallerPlaces.Kind;
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.MutableClock;
@@ -32,6 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -391,6 +395,93 @@ class ProxyLimitsIT extends AbstractIntegrationTest {
             othersAreAnsweredAtOnce();
         } finally {
             close(slow);
+        }
+    }
+
+    /** AC-B107.3: 40 slow files of one person take three places in the API and no more, and the file of another person is stored. */
+    @Test
+    void slowFilesOfOnePersonLeavePlacesForTheOthers(@Autowired CallerPlaces places) throws Exception {
+        LoggedIn one = login.active(Set.of(Role.COMMITTEE_MEMBER));
+        LoggedIn other = login.active(Set.of(Role.COMMITTEE_MEMBER));
+        Caller caller = Caller.person(one.person().getId(), one.sessionId());
+        List<Socket> slow = new ArrayList<>();
+        try {
+            for (int i = 0; i < 40; i++) {
+                Socket s = PROXY.open(TestProxy.API_HOST);
+                slow.add(s);
+                TestProxy.send(s, TestProxy.API_HOST, file(one, 1_000_000), new byte[] {'-'});
+                for (int n = 0; i < 3 && places.inUse(Kind.UPLOAD, caller) <= i; n++) { // the first three have their places before the fourth comes
+                    assertThat(n).isLessThan(1000);
+                    Thread.sleep(20);
+                }
+                assertThat(places.inUse(Kind.UPLOAD, caller)).isLessThanOrEqualTo(3);
+            }
+            for (Socket refused : slow.subList(3, 40)) { // the first three wait for their bodies
+                refused(TestProxy.read(refused));
+            }
+            assertThat(places.inUse(Kind.UPLOAD, caller)).isEqualTo(3);
+            byte[] picture = TestPhotos.jpeg(40, 30);
+            byte[] start = "--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".getBytes(StandardCharsets.US_ASCII);
+            byte[] end = "\r\n--x--\r\n".getBytes(StandardCharsets.US_ASCII);
+            byte[] body = java.nio.ByteBuffer.allocate(start.length + picture.length + end.length).put(start).put(picture).put(end).array();
+            assertThat(PROXY.tls(TestProxy.API_HOST, file(other, body.length), body).status()).isEqualTo(201);
+        } finally {
+            close(slow);
+        }
+        for (int i = 0; places.inUse(Kind.UPLOAD, caller) > 0; i++) {
+            assertThat(i).as("the places come back").isLessThan(1000);
+            Thread.sleep(50);
+        }
+    }
+
+    /**
+     * AC-B120.2, .4: a crowd without a login has all the places of its network address. A person with a login behind the same address, a caller from another address and
+     * the health check of the container, which asks from inside, are answered; so is the "who am I" that the proxy asks for a download of that person.
+     */
+    @Test
+    void aCrowdWithoutALoginTakesNoPlaceOfAPersonOrOfTheHealthCheck(@Autowired CallerPlaces places) throws Exception {
+        LoggedIn person = login.active(Set.of(Role.COMMITTEE_MEMBER));
+        Caller crowd = Caller.address(hasher.networkHash(PROXY.gateway()));
+        List<com.hsp.common.limit.PersonPlaces.Place> taken = java.util.Collections.synchronizedList(new ArrayList<>());
+        AtomicBoolean on = new AtomicBoolean(true);
+        List<Thread> waiting = new ArrayList<>();
+        try {
+            for (int i = 0; i < 4; i++) {
+                taken.add(places.take(Kind.ORDINARY, crowd));
+            }
+            for (int i = 0; i < 46; i++) { // whoever waited too long asks again
+                waiting.add(Thread.startVirtualThread(() -> {
+                    while (on.get()) {
+                        try {
+                            places.take(Kind.ORDINARY, crowd).close();
+                        } catch (com.hsp.common.error.HspException e) {
+                            // all places are taken, as they should be
+                        }
+                    }
+                }));
+            }
+            for (int round = 0; round < 3; round++) {
+                Answer refused = PROXY.tls(TestProxy.API_HOST, "GET /api/v1/me", new byte[0]);
+                for (int i = 0; refused.status() == 401 && i < 200; i++) { // one of the crowd was just asking again
+                    refused = PROXY.tls(TestProxy.API_HOST, "GET /api/v1/me", new byte[0]);
+                }
+                refused(refused);
+                assertThat((String) JsonPath.read(refused.body(), "$.limit")).isEqualTo("requests-at-a-time");
+                assertThat(PROXY.tls(TestProxy.API_HOST, "GET /api/v1/me\nAuthorization: " + person.bearer(), new byte[0]).status()).as("a login behind the same address").isEqualTo(200);
+                assertThat(PROXY.tls(TestProxy.API_HOST, "GET /api/v1/notices/" + java.util.UUID.randomUUID() + "/files/" + java.util.UUID.randomUUID() + "\nAuthorization: "
+                        + person.bearer(), new byte[0]).status()).as("a file behind the question of the proxy").isEqualTo(404);
+                assertThat(statusForTheOther("/api/v1/me", "")).as("another address").isEqualTo(401);
+                try (Socket inside = new Socket("127.0.0.1", PORT)) {
+                    TestProxy.send(inside, "127.0.0.1", "GET /actuator/health/readiness", new byte[0]);
+                    assertThat(TestProxy.read(inside).status()).as("the health check").isEqualTo(200);
+                }
+            }
+        } finally {
+            on.set(false);
+            taken.forEach(com.hsp.common.limit.PersonPlaces.Place::close);
+            for (Thread t : waiting) {
+                t.join();
+            }
         }
     }
 

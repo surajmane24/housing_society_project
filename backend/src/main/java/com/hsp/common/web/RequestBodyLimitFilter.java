@@ -84,7 +84,7 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
     }
 
     /** Only the type that Spring reads as an upload; any other {@code multipart/...} is a body like the rest. */
-    private static boolean isUpload(HttpServletRequest request) {
+    static boolean isUpload(HttpServletRequest request) {
         String type = request.getContentType();
         return type != null && type.regionMatches(true, 0, MediaType.MULTIPART_FORM_DATA_VALUE, 0, MediaType.MULTIPART_FORM_DATA_VALUE.length());
     }

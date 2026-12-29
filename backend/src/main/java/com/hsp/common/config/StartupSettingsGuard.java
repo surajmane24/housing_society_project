@@ -396,6 +396,7 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
     private static void checkRequestLimits(Environment env, boolean strict, List<String> out) {
         PERSON_LIMITS.forEach((name, usual) -> checkLimit(env, name, "person", usual, strict, out));
         SOCIETY_LIMITS.forEach((name, usual) -> checkLimit(env, name, "society", usual, strict, out));
+        checkPlaces(env, strict, out);
         long usualBody = checkRange(env, "hsp.web.json-max-bytes", 64 * 1024, 1024 * 1024, strict, out); // a notice in JSON escapes needs 60 KB
         long largeBody = checkRange(env, "hsp.web.json-large-max-bytes", 1024 * 1024, 5L * 1024 * 1024, strict, out); // 5,000 rows need about 560 KB
         if (!strict && usualBody > 0 && largeBody > 0 && largeBody < usualBody) {
@@ -403,6 +404,32 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         }
         checkRange(env, "hsp.web.json-max-string", 10_000, 1_000_000, strict, out); // the text of a notice: 5,000 characters, as emoji 10,000
     }
+
+    /** B-107, B-120: what one person may have at the same moment. All of it together must leave a quarter of the connections to everybody else. */
+    private static void checkPlaces(Environment env, boolean strict, List<String> out) {
+        String running = LIMITS + "requests-at-a-time.running";
+        String uploads = LIMITS + "file-transfers.uploads-at-a-time";
+        String downloads = LIMITS + "file-transfers.downloads-at-a-time";
+        long one = checkRange(env, running, 2, 8, strict, out);
+        long two = checkRange(env, uploads, 1, 20, strict, out);
+        long three = checkRange(env, downloads, 1, 20, strict, out);
+        checkRange(env, LIMITS + "society-waits.waiting", 1, 5, strict, out);
+        String waiting = LIMITS + "requests-at-a-time.waiting";
+        if (!"0".equals(blankToNull(read(env, waiting, out)))) { // nobody waits: allowed
+            checkRange(env, waiting, 0, 100, strict, out);
+        }
+        String wait = LIMITS + "requests-at-a-time.wait";
+        Duration longest = duration(env, wait, out);
+        if (longest != null && (longest.isNegative() || longest.isZero() || strict && (longest.compareTo(Duration.ofSeconds(1)) < 0 || longest.compareTo(Duration.ofSeconds(10)) > 0))) {
+            out.add(wait + " must be between 1 and 10 seconds");
+        }
+        Integer pool = wholeNumber(env, POOL);
+        if (strict && pool != null && one > 0 && two > 0 && three > 0 && 4 * (one + two + three) > 3L * pool) {
+            out.add(running + ", " + uploads + " and " + downloads + " together must be at most three quarters of " + POOL + " (HSP_DB_POOL_SIZE)");
+        }
+    }
+
+    private static final String POOL = "spring.datasource.hikari.maximum-pool-size";
 
     private static void checkLimit(Environment env, String name, String who, int usual, boolean strict, List<String> out) {
         checkRange(env, LIMITS + name + "." + who, 1, 10L * usual, strict, out);

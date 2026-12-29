@@ -356,7 +356,11 @@
     "RATE_LIMITED_EMAIL_CHANGE": "You started this change too often today. Please try again in {{wait}}.",
     "RATE_LIMITED_account-mail": "No more codes for an address change can be sent today. Nothing was changed. Please try again in {{wait}}.",
     "RATE_LIMITED_ADMIN_ACTIONS": "You changed too many people in one hour. Please try again in {{wait}}.",
-    "RATE_LIMITED_FAMILY_ADD": "You tried to add family members too often today. Please try again in {{wait}}."
+    "RATE_LIMITED_FAMILY_ADD": "You tried to add family members too often today. Please try again in {{wait}}.",
+    "RATE_LIMITED_file-transfers": "Too many files at the same time. Please wait until one is finished and try again.",
+    "RATE_LIMITED_requests-at-a-time": "Too many requests at the same time. Please wait a moment and try again.",
+    "RATE_LIMITED_society-busy": "Other changes of your society are being saved right now. Nothing was changed. Please try again in a moment.",
+    "SERVICE_UNAVAILABLE": "The server is busy. Please try again in a minute."
   },
   "people": {
     "title": "People",
