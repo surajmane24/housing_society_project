@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
-import com.hsp.common.testsupport.SocietyTurn;
+import com.hsp.common.testsupport.PressAgain;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.time.DateText;
 import com.hsp.common.time.BusinessTime;
@@ -112,7 +112,7 @@ class FormerMailboxTesterIT extends AccountTestBase {
             })).toList();
             try {
                 List<Callable<Integer>> calls = java.util.stream.IntStream.range(0, 8).<Callable<Integer>>mapToObj(i -> () ->
-                        SocietyTurn.untilItsTurn(() -> adminSets(admins.get(i), people.get(i), fresh("many")).andReturn().getResponse())).toList();
+                        PressAgain.status(() -> adminSets(admins.get(i), people.get(i), fresh("many")).andReturn().getResponse())).toList();
                 for (Future<Integer> f : callers.invokeAll(calls)) {
                     assertThat(f.get()).isEqualTo(200);
                 }

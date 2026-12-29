@@ -76,9 +76,9 @@ test('two tabs and a narrow window that load together are all answered', async (
     flatId,
     title: `The wall of ${FLAT} is wet`,
     description: 'Since the last rain.',
-    photoIds: await photos(5),
+    photoIds: await photos(3),
   });
-  for (let i = 0; i < 3; i++)
+  for (let i = 0; i < 4; i++)
     await act(meera, 'POST', `/my-complaints/${complaint.id}/comments`, {
       text: `Part ${i}`,
       photoIds: await photos(2),

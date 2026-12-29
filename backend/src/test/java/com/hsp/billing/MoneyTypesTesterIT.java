@@ -8,6 +8,7 @@ import com.hsp.billing.service.DuesReminderJob;
 import com.hsp.common.money.InrFormat;
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.OwnerJdbc;
+import com.hsp.common.testsupport.PressAgain;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.notification.NotificationTestSupport;
 import com.hsp.people.entity.Member;
@@ -28,6 +29,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
  * TESTER (F-010 slice E round, design 10.2 to 10.4): the money types end to end through the real endpoints and hooks. Amounts per
@@ -47,12 +49,17 @@ class MoneyTypesTesterIT extends ResidentWorldSupport {
         return admin.society().getId();
     }
 
+    /** More presses than may wait for the lock of the society press again (B-120). */
+    private MockHttpServletResponse press(String flatId, String key) throws Exception {
+        return PressAgain.answer(() -> api.post(admin, "/api/v1/flat-accounts/" + flatId + "/reminder", "{\"requestKey\":\"" + key + "\"}").andReturn().getResponse());
+    }
+
     private String remind(String flatId, String key) throws Exception {
-        return api.post(admin, "/api/v1/flat-accounts/" + flatId + "/reminder", "{\"requestKey\":\"" + key + "\"}").andReturn().getResponse().getContentAsString();
+        return press(flatId, key).getContentAsString();
     }
 
     private int code(String flatId, String key) throws Exception {
-        return api.post(admin, "/api/v1/flat-accounts/" + flatId + "/reminder", "{\"requestKey\":\"" + key + "\"}").andReturn().getResponse().getStatus();
+        return press(flatId, key).getStatus();
     }
 
     private String myDues(Member m) throws Exception {

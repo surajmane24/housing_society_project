@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.PressAgain;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestPeople;
@@ -372,7 +373,7 @@ class AdminLimitIT extends AccountTestBase {
         int people = people(admin);
         List<Integer> answers = new ArrayList<>();
         try (var pool = Executors.newFixedThreadPool(40)) {
-            for (Future<Integer> f : pool.invokeAll(java.util.stream.Stream.<Callable<Integer>>generate(() -> () -> several.send(today, ten).andReturn().getResponse().getStatus())
+            for (Future<Integer> f : pool.invokeAll(java.util.stream.Stream.<Callable<Integer>>generate(() -> () -> PressAgain.status(() -> several.send(today, ten).andReturn().getResponse()))
                     .limit(40).toList())) {
                 answers.add(f.get());
             }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.PressAgain;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.time.BusinessTime;
@@ -50,8 +51,8 @@ class FlatPeopleTesterIT extends AccountTestBase {
         }
 
         int tenancy(List<String> people) throws Exception {
-            return api.post(admin, "/api/v1/flats/" + flat + "/tenancy", "{\"tenants\":[" + String.join(",", people) + "],\"primaryIndex\":0,\"movedInOn\":\"" + BusinessTime.today(clock)
-                    + "\",\"flatVersion\":" + version + "}").andReturn().getResponse().getStatus();
+            return PressAgain.status(() -> api.post(admin, "/api/v1/flats/" + flat + "/tenancy", "{\"tenants\":[" + String.join(",", people) + "],\"primaryIndex\":0,\"movedInOn\":\"" + BusinessTime.today(clock)
+                    + "\",\"flatVersion\":" + version + "}").andReturn().getResponse());
         }
 
         int counted() {

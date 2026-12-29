@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.PressAgain;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.flat.FlatApi;
@@ -122,7 +123,7 @@ class AdminRefusalsTesterIT extends AccountTestBase {
         String used = login.active(admin.society(), Set.of(Role.OWNER)).person().getMobile().e164();
         Way owners = ways().get("family");
         try (var pool = Executors.newFixedThreadPool(8)) {
-            var all = pool.invokeAll(java.util.stream.Stream.generate(() -> (Callable<Integer>) () -> owners.send(person(used, fresh("nina"))).andReturn().getResponse().getStatus())
+            var all = pool.invokeAll(java.util.stream.Stream.generate(() -> (Callable<Integer>) () -> PressAgain.status(() -> owners.send(person(used, fresh("nina"))).andReturn().getResponse()))
                     .limit(24).toList());
             for (var one : all) {
                 assertThat(one.get()).isEqualTo(409);
