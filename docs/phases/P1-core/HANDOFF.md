@@ -2284,3 +2284,40 @@ Plan check: Phase 1 fix round in plan ✅, branch ✅, no scope added ✅, no st
 
 **Copy-paste prompt (after the merge and with your answers):**
 > Use the **manager** agent for the **sign-off of Phase 1**. The pull request of the fix round is merged. Read `CLAUDE.md`, `docs/PROJECT_PLAN.md` (section 3, phase-end checks), `docs/phases/P1-core/fix-round-plan.md` section 8.3 and `docs/phases/P1-core/06-manager-review.md`. My answers: defaults D-1 to D-53: …; B-036: …; B-088: …; repository public or private: …. Record them, say what still blocks the sign-off, and propose the first batch of Phase 2 (it begins with B-129 and B-125).
+
+---
+## 2026-12-30 — manager → product owner (sign-off of Phase 1, first check)
+**Feature:** Phase 1, sign-off  **Stage result:** NOT SIGNED OFF YET, two answers missing
+**Plan status set to:** Phase 1 not signed off; fix round merged (#30, `f392bfe4`)
+**Branch:** `phase/P1-sign-off` from `housing_society_1`. **No pull request yet:** the next answers go into the same branch
+
+### What I did
+- Recorded your answers of 2026-12-30: D-1 to D-53 approved; B-036 moved to after Phase 1 (not run, not passed); repository public for now.
+- Gave every phase-end check of Phase 1 a state with evidence (`06-manager-review.md`, part "Sign-off of Phase 1", section 2).
+- Put the 147 feature defaults on one page in plain words (`defaults-to-review.md`). **None is approved.**
+- Proposed the first batch of Phase 2 (`PROJECT_PLAN.md` section 3). Not decided, not started.
+
+### Open, waiting on the product owner
+1. **Blocks the sign-off:** B-088: require the ten CI jobs for `housing_society_1`, or say no. Names: `backend`, `backend-integration-1`, `backend-integration-2`, `backend-integration-3`, `backend-integration-4`, `frontend`, `e2e-1`, `e2e-2`, `e2e-3`, `server`.
+2. **Blocks the sign-off:** the feature defaults: "All as they are", or the exceptions.
+3. For Phase 2: which two to three features you still see as pending, F-012.1 yes or no, and whether the proposed batch is right.
+4. Before the first real society: who reads the Hindi and Marathi texts (B-024); the mail provider (Q18).
+
+### Not run, not to be read as passed
+The load test of 120 minutes for the present code (B-136), a real server, domain, certificate and mailbox, the phone checks, the timed setup (B-036).
+
+Plan check: Phase 1 sign-off in plan ✅, branch ✅, no scope added ✅ (F-027 is only proposed), no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner**, then `manager` |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ❌ No for the manager: waiting on your answers 1 and 2 |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | `defaults-to-review.md`, section 1 |
+| **Waiting on you** | B-088; the feature defaults; for Phase 2: the pending features and F-012.1 |
+
+**Copy-paste prompt (with your answers):**
+> Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, `docs/phases/P1-core/06-manager-review.md` (part "Sign-off of Phase 1") and the newest note in `docs/phases/P1-core/HANDOFF.md`. My answers: B-088: …; feature defaults: …; features still pending: …; F-012.1: …; first batch of Phase 2: …. Record them, check B-088 on GitHub, sign off Phase 1 if nothing blocks any more, wait for all ten CI jobs and open the pull request to `housing_society_1`.

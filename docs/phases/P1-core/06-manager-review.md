@@ -212,8 +212,10 @@ Accepted: a network of its own for the virus check, V41 also cleaning older remo
 | **B-140** (new, 4.2) | Low | Phase 2, first batch |
 | **B-138** (new) | Low | The architect ratifies the developer's notes in ADR-012, ADR-016 and ADR-017 |
 
-## 7. All defaults: Default applied, product owner to review
-**None is approved.** Look first at D-46, D-41, D-6, D-4, D-24 and D-37.
+## 7. All defaults (D-1 to D-53)
+**APPROVED by the product owner on 2026-12-30, all 53: "I accept all".** The next line and "None is approved" in the verdict above are the state before that answer.
+
+Before 2026-12-30: none was approved. Look first at D-46, D-41, D-6, D-4, D-24 and D-37.
 | # | In one sentence |
 |---|---|
 | D-1 | A resident sees the late fee of older bills he may not see as one row, "Earlier dues of the flat", with the amount only |
@@ -277,3 +279,68 @@ Accepted: a network of its own for the virus check, V41 also cleaning older remo
 
 ## ▶ START NEXT AGENT
 See the end of the note "manager → product owner (B-139 closed, pull request)" in `HANDOFF.md`.
+
+---
+# Part "Sign-off of Phase 1": first check
+**Date:** 2026-12-30 · **Mode:** phase sign-off (ADR-008) · **State:** `f392bfe4` on `housing_society_1` · **Branch:** `phase/P1-sign-off`
+
+## Verdict: NOT SIGNED OFF YET. Two answers of the product owner are missing
+Nothing technical blocks: no Critical or High finding and no Critical or Major defect is open, and all nine features are Done and merged. The plan asks for four things of the product owner before this sign-off. Two are settled, two are not:
+| # | Condition of the plan | State | Who can remove it |
+|---|---|---|---|
+| 1 | B-088: the ten CI jobs are required for a merge, or he refuses it | **OPEN, blocks.** Read from GitHub on 2026-12-30: the rule of `housing_society_1` asks for a pull request and forbids deleting and force-pushing; it names no job | Only the product owner, in the settings of the repository, or by saying no |
+| 2 | Review of the 147 feature defaults (F-006, F-007, F-008, F-009, F-012, F-025) | **OPEN, blocks.** One page: [`defaults-to-review.md`](defaults-to-review.md) | Only the product owner, with one sentence |
+| 3 | B-036: timed setup on a clean Windows computer | **Moved by him on 2026-12-30.** Not run, not passed, blocks no longer | |
+| 4 | Public or private repository | **Answered 2026-12-30:** public for now | |
+
+When both answers are there, the Manager records them on this branch, signs off and opens the pull request.
+
+## 1. Answers of the product owner, 2026-12-30
+| Question | Answer | Effect |
+|---|---|---|
+| Defaults D-1 to D-53 | "I accept all" | Approved, all 53. **The question named only these; no feature default is approved by it** |
+| B-036 | "this we will do after the phase 1 and there are some 2-3 feature are pendding after doing that" | Moved: after Phase 1, after the features that are still pending, to be named by him |
+| Public or private | He keeps it public for now, because GitHub restricts CI on private repositories | Decided. The rules for public texts stay: no personal data, no secrets, weaknesses by their effect only. **Proposal:** look at it again before the first real society |
+| B-088, F-012.1, feature defaults, the reader for B-024 | none yet | Open |
+
+## 2. Every phase-end check of Phase 1 (`PROJECT_PLAN.md` section 3)
+States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read documents, code and GitHub; I started no test and no server for this check.
+| # | Check | State | Evidence |
+|---|---|---|---|
+| 1 | All nine features Done and merged (F-011 and F-026 not needed) | **Met** | #19, #20, #22, #23, #24, #26, #27, #28, #29; plan table |
+| 2 | Fix round signed off and merged | **Met** | Part "Final sign-off"; #30 merged 2026-12-30, `f392bfe4` |
+| 3 | Browser end-to-end tests over F-004 to F-010, F-012, F-025 | **Met** | Final run of the tester: 136 of 136, twice; CI 52779747619 green in ten jobs. The run of the merge commit: section 4 |
+| 4 | Web screenshot checks | **Met** | Final run: 60 screens in three languages at two widths, 360 pictures. Found B-129 to B-131 and B-133 (Minor and Low, Phase 2) |
+| 5 | F-010 T-E0 and T-E0b merged before a real mail host; README line for a FAILED request; B-045, B-048 | **Met** | #22, #29; `fix-round-plan.md` 8.1; B-048 closed in batch 10 |
+| 6 | Inbox time of `NotificationTimingTesterIT` recorded (B-047) | **Met** | 3.2 s, limit 60 s (CI 52153391726) |
+| 7 | F-006: B-051 merged; B-048, B-049, B-050, B-054, B-055 done; B-052 decided | **Met** | #26, #27, batch 10; B-052 decided with D-1 and D-24 |
+| 8 | F-007: B-056 and B-051 merged before residents upload; README and ADR-017 name the memory; B-057 to B-059 done; B-060 decided | **Met** | #26 before #27; heap + 1,200 MB in both; batch 10; B-060 decided with D-2 |
+| 9 | F-008: B-054, B-061, B-063, B-066, B-068 merged; B-062, B-065, B-067, B-069 done; Q7 answered | **Met** | #26, #27, batches 2, 7 and 9; Q7 replaced by the approved D-6 |
+| 10 | F-009: merged; B-072, B-073, B-074 to B-077 done | **Met** | #27; batches 4 and 9. That a warning arrives in a real mailbox: row 18 |
+| 11 | Load test of 120 minutes with uploads to three addresses | **Met for the code of F-009** (26 December 2026). **For the present code: not run**, B-136 | F-009 sign-off; stopped after 11 minutes on 2026-12-30. Needed before other people reach a server, not for this sign-off (part "Final sign-off", 5.3) |
+| 12 | F-012: B-078 to B-087 done, the four `knownGap_` tests turned round, limits checked with POI 6.0.1, the proxy waits longer than 120 s, request limits | **Met** | #28, #29, batches 3, 4, 7, 8 and 11. Searched today: none of the four is left in the code. The one test of that name that remains belongs to F-002 (SEC-24) |
+| 13 | F-025: merged; B-010, B-017, B-045 and the limit part of B-014; B-089 to B-099 done | **Met** | #29; batches 1, 4, 5 and 6 |
+| 14 | B-004 with B-015, B-028, B-030, B-046, B-093 | **Met** in tests; on a real server **not run** | Batches 2 to 4, job `server`; row 18 |
+| 15 | B-013 (one switched-off test), with B-006 | **Moved to Phase 2, first batch,** by the product owner: D-12, approved 2026-12-30 | `PeopleTesterIT`, the only switched-off test |
+| 16 | Defaults of the features reviewed | **Open, blocks** | `defaults-to-review.md` |
+| 17 | B-088 set or refused | **Open, blocks** | Settings read on 2026-12-30 |
+| 18 | Mail provider (Q18), OC-1 to OC-8, a login from a real mailbox, a warning in a real mailbox (B-073), a real server with domain and certificate | **Not run** | The plan needs them before a server or the first real society, not for this sign-off |
+| 19 | Phone checks: F-001 AC-7.3 and 7.5, DC-1 to DC-5, DC-7 to DC-17, iPhone (B-007, B-041); DC-6 went to F-026 | **Not run** | The plan runs them after the web app is complete, before any mobile release (F-003 Q18, M2) |
+| 20 | Timed setup, AC-1.6 = AC-8.9 (B-036) | **Moved** by the product owner 2026-12-30. Not run, not passed | Section 1 |
+| 21 | Hindi and Marathi texts read (B-024, B-130, Q19) | **Open** | Pictures made; no reader named. Needed before the first real society |
+
+## 3. What does not block, and why
+- **Rows 11, 14, 18, 19 and 21** have their own place in the plan (before a server, before the first real society, before a mobile release). They stay "not run" or "open" and are not passed by a sign-off.
+- **Open Medium items** B-125, B-136 and B-137 do not block (ADR-008); each has a place.
+- **F-012.1** (bank statement upload) does not block this sign-off. It is needed before Phase 2 is planned for good.
+
+**I propose to move neither of the two open conditions.** Both cost the product owner little: B-088 is one setting, and the defaults are one sentence after reading one page. If he does not want required jobs now, "no" is an answer the plan allows. My advice is to set it, because the repository stays public and GitHub enforces the rule there. The defaults could be moved to "before the first real society" by him, because no real society exists; the price is rework in more finished features. That is his decision.
+
+## 4. CI of the merge commit
+Run 52787048789 on `housing_society_1` (`f392bfe4`): **green in all ten jobs** (looked up on GitHub, 2026-12-30).
+
+## 5. First batch of Phase 2
+A proposal, not decided and not started: `PROJECT_PLAN.md` section 3, Phase 2.
+
+## ▶ START NEXT AGENT
+See the end of the note "manager → product owner (sign-off of Phase 1, first check)" in `HANDOFF.md`.
