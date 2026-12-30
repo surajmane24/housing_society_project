@@ -42,6 +42,11 @@ class NoticeReadReceiptIT extends NoticeApiSupport {
         return db.queryForObject("select w.code || '-' || f.number from flat f join wing w on w.id = f.wing_id where f.id = ?", String.class, flat);
     }
 
+    /** The order of AC-B043.1, written out here: 2 before 10, so every run of digits is filled up to the same length. The wings of this test have codes by chance. */
+    private static String natural(String label) {
+        return java.util.regex.Pattern.compile("[0-9]+").matcher(label.toLowerCase(java.util.Locale.ROOT)).replaceAll(m -> "0".repeat(30 - m.group().length()) + m.group());
+    }
+
     private LoggedIn linked(LoggedIn of, String name, Role role, String relation, UUID flat) {
         LoggedIn p = person(of, name, role);
         link(p, flat, relation, null);
@@ -89,7 +94,7 @@ class NoticeReadReceiptIT extends NoticeApiSupport {
 
         Map<String, Object> asha = row(a, id, "asha");
         assertThat(asha.keySet()).as("no mobile number, no e-mail").containsExactlyInAnyOrder("memberId", "name", "flats", "relations", "readAt", "beforeLastUpdate");
-        assertThat(asha).containsEntry("flats", java.util.stream.Stream.of(label(first), label(second)).sorted(String.CASE_INSENSITIVE_ORDER).toList()).containsEntry("relations", List.of("OWNER"))
+        assertThat(asha).containsEntry("flats", java.util.stream.Stream.of(label(first), label(second)).sorted(java.util.Comparator.comparing(NoticeReadReceiptIT::natural)).toList()).containsEntry("relations", List.of("OWNER"))
                 .containsEntry("beforeLastUpdate", false);
         assertThat(Instant.parse((String) asha.get("readAt"))).isBetween(now.minusSeconds(1), now.plusSeconds(60));
         assertThat(row(a, id, "Binu")).containsEntry("relations", List.of("FAMILY_MEMBER"));

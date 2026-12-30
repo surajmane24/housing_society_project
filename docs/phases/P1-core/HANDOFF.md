@@ -1965,6 +1965,7 @@ Plan check: Phase 1 fix round in plan ✅, batch 11 Built ✅, branch ✅, step 
 - The part "Final run" of `04-test-report.md`: **PASS WITH MINOR ISSUES.** 121 of 121 criteria of batches 7 to 11 met. No Critical or Major defect.
 - All tests in CI; browser tests twice on a new database (136 of 136 each); V33 to V42 with much data and a restore; 360 pictures in three languages; the started server definition with Chrome behind the proxy and the real scan service; the load test for 15 minutes with exports; AC-B004.9 again.
 - New test `LateFeeReadersTesterIT` (B-048, B-052: every bill for every reader); it fails when either protection is taken away.
+- `NoticeReadReceiptIT` corrected: its expected order was older than AC-B043.1 and failed by chance in CI 52689035224 (report, section 1).
 - B-128 and B-132 tried on a running server: both Low; nobody is logged out when the database is down. B-129 raised to Minor.
 
 ### Self-verification

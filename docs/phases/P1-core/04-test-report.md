@@ -484,6 +484,8 @@ CI 52655121339 on the last commit is the full run. I compared its log with the s
 
 **`backend-integration-4`: why it swings, found.** The order of the classes is not the same on every computer of CI. I compared five runs: in the three slow ones (11:22, 11:39, 11:49) `ReportSpeedIT`, which leaves a society with 50,000 complaints, ran before `OperatorWarningsIT`, whose job goes through every society; it then took 159 to 169 seconds. In the two fast ones (6:37, 6:46) it ran after it, and `OperatorWarningsIT` took 37 to 38 seconds. That is about 2 of the 5 minutes; in the slow order the other large classes take about twice as long, too. **No new split is needed before the pull request:** the slow order stays 1:11 or more below the limit in all three runs. It is the smallest distance of all jobs, so the next feature that adds to part 4 should first move `com.hsp.report` to part 3, which also ends the dependence on the order. Backlog, section 10.
 
+- **CI 52689035224, on the first version of this report, was red in one test** (`NoticeReadReceiptIT.peopleAndFlats`; every other test passed). **Cause: an old expectation that nobody had changed with B-043.** The test gives a person two flats in wings with codes by chance and expected their labels in the order of the text; since B-043 HSP gives them in natural order, 4 before 322, and that is what AC-B043.1 asks for. For about one pair of codes in six the two orders differ, so the runs before were green by luck. The product is right. I corrected the expectation to the rule of AC-B043.1, written out in the test, and compared it with the rule of the product for 200,000 pairs of codes: no difference. Nothing was loosened. I searched the other tests for the same expectation and found none.
+
 **Browser tests twice (b):** on a new database of my own, the application as `hsp_app`: **136 of 136 and 136 of 136** (19.7 and 19.0 minutes), the second on the data the first left, with the usual preparation of the tests.
 
 ## 2. Inbox time (g, B-047)
@@ -511,7 +513,7 @@ An own database (PostgreSQL 16.16) at V33 was filled with invented data and upda
 - The first try on a copy of the database was **refused before anything changed**, because the copy had lost a right of the preparation (temporary tables): "NOT DONE. Nothing was changed." with the reason; after the command of the README it worked. That is AC-B106.1 on a case I had not planned. Somebody who restores a dump into a new database meets the same line, and it says what to do.
 
 ## 4. Older tests with a changed expectation
-I compared the test folders line by line with the state before batch 7 (`git diff 4622dbae..HEAD`). **Every changed expectation follows from a criterion.** No test was removed; the renamed ones ("recorded", "knownGap") now expect what the criterion says.
+I compared the test folders line by line with the state before batch 7 (`git diff 4622dbae..HEAD`). **Every changed expectation follows from a criterion.** One that should have been changed was not: `NoticeReadReceiptIT` (section 1), corrected by me with AC-B043.1. No test was removed; the renamed ones ("recorded", "knownGap") now expect what the criterion says.
 
 | Changed | Because of |
 |---|---|
