@@ -68,10 +68,10 @@ See the end of the note "manager → architect (gate G-2 closed)" in `HANDOFF.md
 # Part "Final sign-off": the whole round (step 10)
 **Date:** 2026-12-30 · **Mode:** C · **State:** `3b0f3247` (product code `8e7534b1`, build tool `7fb0e96f`, last changed test `90efffc9`)
 
-## Verdict: APPROVED ON ONE CONDITION. The pull request is not open yet
+## Verdict: APPROVED. The fix round is signed off
 No Critical or High finding and no Critical or Major defect is open (ADR-008). **60 of 62 items are closed (34 now), 2 stay open, none is sent back.**
 
-**Condition C-1: the test of B-139 is repaired, and CI is green in all ten jobs on that commit.** The CI run of this review, 52772912093 on `c12afc63`, was red in one unit test, although that commit changed documents only (section 4.1). **Sent back to the developer: B-139 only.** Until C-1 is met there is no pull request, also not when a later run happens to be green without the repair. Then the Manager opens it, and the product owner merges it.
+**Condition C-1 is met.** The first run of this review, 52772912093, was red in one unit test, so I held the pull request back and sent B-139 to the developer (section 4.1). It is repaired in `fe6915a3`; CI 52779747619 on that commit is green in all ten jobs. The pull request is opened when the run of the commit with this text is green too. The product owner merges it.
 
 **This is not the sign-off of Phase 1.** That one needs the points of the product owner (`fix-round-plan.md` 8.3).
 
@@ -151,6 +151,13 @@ I read code, tests and the results of CI. I started no test, no server and no me
 
 **Repair (developer):** take the time before the sending begins and measure every try from there: the second not before 60 ms, the third not before 180 ms. That is stricter than today and does not depend on the speed of the computer. No limit is lowered, nothing is skipped, and the run is not simply started again. Look for other tests that measure from the first event instead of the beginning.
 
+### 4.2 B-139 checked: CLOSED (2026-12-30, step 10b)
+- **The change:** `git diff bdcaeb96..fe6915a3` touches one test method and documents. No product code, no setting, nothing skipped.
+- **Stricter, read in the test:** the time is taken just before the sending begins. The second try may not come before 60 ms (was: 40 ms after the first), the third not before 180 ms (was: 160 ms after the first). HSP plans from a later moment, so a right product can never be too early.
+- **The proof of the developer fits the code:** with a late first try the old form is red and the new one green; when the product waits 15 ms too little, only the new form sees it. I did not repeat these tries; they rest on his notes ("Step 10a").
+
+**Five other tests with a related weakness: B-140, Low, first batch of Phase 2.** Three in `NotificationStopIT` (they came with B-115 of this round), one in `explore.spec.ts`, one in `auth.spec.ts`. They need a pause of 0.4 to 2 seconds at one certain place to go red. None measures from the wrong point like B-139, and no red run of theirs is known to me, so they do not hold the pull request. **When one goes red before that, it is repaired then; the run is not simply started again.**
+
 ## 5. Decisions
 ### 5.1 Points 1, 4 and 7 of section 7a: enough for this sign-off, not enough for a server
 **The gap is real.** Nobody can check the statement of the security tester afterwards, and I only have it at second hand. I do not write "passed with evidence" for these three points.
@@ -201,7 +208,8 @@ Accepted: a network of its own for the virus check, V41 also cleaning older remo
 | **B-135** (new, design 17.6) | Low | The tool `HeavyPictures`: before its next run |
 | **B-136** (new, design 17.6 and 5.1, 5.3) | Medium | The measurements, **before other people can reach a server** |
 | **B-137** (new, the rest of B-120 and B-107) | Medium | Phase 2, **before a second society uses one server.** The architect says Low, the security tester Medium; I take the higher one |
-| **B-139** (new, 4.1) | Minor | **Now, before the pull request:** developer |
+| **B-139** (new, 4.1) | Minor | **Closed** (4.2) |
+| **B-140** (new, 4.2) | Low | Phase 2, first batch |
 | **B-138** (new) | Low | The architect ratifies the developer's notes in ADR-012, ADR-016 and ADR-017 |
 
 ## 7. All defaults: Default applied, product owner to review
@@ -263,9 +271,9 @@ Accepted: a network of its own for the virus check, V41 also cleaning older remo
 | D-53 | The notification log does not show the time of the next try |
 
 ## 8. Plan update
-`fix-round-plan.md` step 10 done; `PROJECT_PLAN.md`: 34 items closed, B-123 to B-138 placed (B-139 now), milestone M1, the phase-end checks, a risk and the status log. README: the list "Before any server" is in line with the state, and the release notes of V34, V35, V41 and V42 are there.
+`fix-round-plan.md` step 10 done; `PROJECT_PLAN.md`: 34 items closed, B-123 to B-138 placed, B-139 closed, B-140 new, milestone M1, the phase-end checks, a risk and the status log. README: the list "Before any server" is in line with the state, and the release notes of V34, V35, V41 and V42 are there.
 
-**Next:** the developer repairs B-139; with CI green the Manager opens the pull request; the product owner reviews and merges it. Then his points of `fix-round-plan.md` 8.3, then the sign-off of Phase 1, then Phase 2.
+**Next:** the product owner reviews and merges the pull request. Then his points of `fix-round-plan.md` 8.3, then the sign-off of Phase 1, then Phase 2.
 
 ## ▶ START NEXT AGENT
-See the end of the note "manager → developer (B-139)" in `HANDOFF.md`.
+See the end of the note "manager → product owner (B-139 closed, pull request)" in `HANDOFF.md`.

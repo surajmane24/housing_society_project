@@ -2252,3 +2252,35 @@ Plan check: B-139 in plan ✅, branch ✅, no scope added ✅, no stack or contr
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **step 10b of the Phase 1 phase-end fix round**, branch `phase/P1-phase-end-fix-round`. Read `CLAUDE.md`, `docs/phases/P1-core/03-dev-notes.md` ("Step 10a"), `docs/phases/P1-core/06-manager-review.md` ("Final sign-off", 4.1) and the newest note in `docs/phases/P1-core/HANDOFF.md`. Check the repair of B-139 and its proof, close it or send it back, and decide on the four other tests that are listed. When all ten CI jobs of the last commit are green, open the one pull request to `housing_society_1`; the product owner reviews and merges it.
+
+---
+## 2026-12-30 — manager → product owner (B-139 closed, pull request)
+**Feature:** Phase 1 phase-end fix round, step 10b  **Stage result:** DONE, fix round signed off
+**Plan status set to:** fix round signed off; **Phase 1 not signed off**
+**Branch:** `phase/P1-phase-end-fix-round`
+
+### What I did
+- B-139 checked and closed: one test, stricter than before, no product code; CI 52779747619 green in all ten jobs (`06-manager-review.md`, 4.2).
+- Five other tests with a related weakness are B-140 (Low, first batch of Phase 2).
+- The pull request to `housing_society_1` is opened when the run of this commit is green. Its number is not in the documents, because another commit would start CI again.
+
+### Open, waiting on the product owner
+1. Review and merge the pull request.
+2. Before the sign-off of Phase 1: review the defaults D-1 to D-53, none is approved (first D-46, D-41, D-6, D-4, D-24, D-37); B-036; B-088 (ten job names); public or private repository.
+3. Before a server or a real society: the list in the README, "Before any server". The load test of 120 minutes is **not run** (B-136).
+
+Plan check: Phase 1 fix round in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge), then `manager` |
+| **Feature** | Phase 1, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round`; after the merge a new branch from `housing_society_1` |
+| **Ready to start?** | ✅ Yes for the review of the pull request. ❌ Not yet for the manager: the merge and your answers come first |
+| **Command** | After the merge: `/status` |
+| **Read first** | The pull request; `06-manager-review.md`, "Final sign-off", sections 5 and 7; `fix-round-plan.md` 8.3 |
+| **Waiting on you** | The merge; the defaults; B-036; B-088; public or private repository |
+
+**Copy-paste prompt (after the merge and with your answers):**
+> Use the **manager** agent for the **sign-off of Phase 1**. The pull request of the fix round is merged. Read `CLAUDE.md`, `docs/PROJECT_PLAN.md` (section 3, phase-end checks), `docs/phases/P1-core/fix-round-plan.md` section 8.3 and `docs/phases/P1-core/06-manager-review.md`. My answers: defaults D-1 to D-53: …; B-036: …; B-088: …; repository public or private: …. Record them, say what still blocks the sign-off, and propose the first batch of Phase 2 (it begins with B-129 and B-125).
