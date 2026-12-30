@@ -19,6 +19,7 @@ export function billPaymentColumns<T extends PaymentFields>(t: TFunction): Colum
     {
       key: 'payment',
       header: t('billing.bills.columns.payment'),
+      wrap: 'words',
       cell: (b) =>
         b.paymentStatus ? (
           <span data-testid={`payment-status-${b.billNumber}`}>{billPaymentLabel(t, b.paymentStatus, b.overdue)}</span>

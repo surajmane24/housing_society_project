@@ -1,8 +1,9 @@
+import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { billNumber, recordPayment, setUpBillingAndGenerate } from './billing-world';
 import { sql } from './db';
-import { expect, fitsTheWidth, logInAsAdmin, SCREENSHOTS_F004, shot, test } from './support';
+import { ADMIN, expect, fitsTheWidth, logInAsAdmin, SCREENSHOTS_F004, setLanguage, shot, test, text } from './support';
 
 /**
  * F-005 slice A to C, committee side: late-fee settings, dues, the account of a flat, a part payment with its receipt and PDF, the
@@ -25,6 +26,43 @@ test.beforeAll(() => {
   sql(readFileSync(path.resolve(import.meta.dirname, 'seed-billing.sql'), 'utf8'));
 });
 test.afterAll(reset);
+
+/** B-087 (AC-B087.2): in the narrow bill list no word of "Payment" is cut in two: one line for each word, in all three languages. */
+async function wordsOfThePaymentColumn(page: Page) {
+  // one bill is partly paid, one is unpaid and overdue: the longest texts of the column
+  const move = (days: number) =>
+    sql(`UPDATE bill SET bill_date = bill_date + ${days}, due_date = due_date + ${days} WHERE bill_number = '${billNumber(2)}';
+         UPDATE flat_due SET due_date = due_date + ${days} WHERE flat_id = (SELECT flat_id FROM bill WHERE bill_number = '${billNumber(2)}')`);
+  move(-40);
+  for (const code of ['hi', 'mr', 'en']) {
+    await setLanguage(page, ADMIN.digits.slice(2), code);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/bills');
+    const cells = page.locator('[data-testid^="payment-status-"]').filter({ visible: true });
+    await expect(cells).toHaveCount(4);
+    await expect(cells.filter({ hasText: text(code, 'payments.billStatus.OVERDUE') })).toHaveCount(1);
+    const cut = await cells.evaluateAll((found) =>
+      found.flatMap((cell) => {
+        const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+        const words: string[] = [];
+        while (walker.nextNode()) {
+          const node = walker.currentNode as Text;
+          for (const word of node.data.matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) words.push(word[0]);
+          }
+        }
+        return words;
+      }),
+    );
+    expect(cut, `words cut in two in ${code}`).toEqual([]);
+    expect(await fitsTheWidth(page), `bills in ${code} at 390 px`).toBe(true);
+    await shot(page, `S-24-bills-${code}`, SCREENSHOTS_F004);
+  }
+  move(40);
+}
 
 test('S-19, S-27 to S-31: late fee on, dues, a part payment, its receipt PDF, reminder, reverse', async ({
   page,
@@ -76,7 +114,10 @@ test('S-19, S-27 to S-31: late fee on, dues, a part payment, its receipt PDF, re
   await expect(page.getByRole('link', { name: /Open receipt/ })).toHaveCount(1);
   await shot(page, 'S-30-payments', SCREENSHOTS_F004);
 
+  await wordsOfThePaymentColumn(page);
+
   // AC-5.x: reverse it; the dues are open again
+  await page.goto('/payments');
   await page.getByRole('link', { name: /Open receipt/ }).click();
   await page.getByRole('button', { name: 'Reverse this payment' }).click();
   const dialog = page.getByRole('alertdialog');
