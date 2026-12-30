@@ -114,6 +114,9 @@ has "its cookie goes over HTTPS only" "Secure" "$(grep -i '^set-cookie: hsp_refr
 
 # ---- slow callers wait at the proxy (SEC-G1-1); the rest: ProxyIT, ProxyLimitsIT ----
 token=$(sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p' <<< "$login")
+# "System status" of the apps (B-104): with a login it says one word, without one nothing
+is "the system status answers a login" '{"status":"UP"} 200' "$(web -w ' %{http_code}' -H "Authorization: Bearer $token" "https://$BACK:18443/api/v1/status")"
+is "and nobody else" 401 "$(code_of "https://$BACK:18443/api/v1/status")"
 # 403 comes from the API: this person has not confirmed his invitation yet
 is "a file reaches the API by its own name" 403 "$(code_of -H "Authorization: Bearer $token" -F 'file=x;filename=a.pdf' "https://$BACK:18443/api/v1/notice-files")"
 is "a download too" 403 "$(code_of -H "Authorization: Bearer $token" "https://$BACK:18443/api/v1/expenses/$request/files/$request")"

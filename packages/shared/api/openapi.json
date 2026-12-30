@@ -6973,6 +6973,16 @@
         "required" : [ "requestKey" ],
         "type" : "object"
       },
+      "ServerStatus" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "UP" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
       "SkippedFlat" : {
         "properties" : {
           "flatId" : {
@@ -14674,6 +14684,24 @@
           }
         },
         "tags" : [ "society-controller" ]
+      }
+    },
+    "/api/v1/status" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ServerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "status-controller" ]
       }
     },
     "/api/v1/wings" : {
