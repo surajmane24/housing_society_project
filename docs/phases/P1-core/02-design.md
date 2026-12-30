@@ -4,6 +4,7 @@
 **After gate G-1 (2026-12-28):** section 13 holds the ratifications, the decisions for BUG-1 to BUG-3 and B-107, and what batches 5 to 11 must know about what batches 2 to 4 really built. Where a sentence above was wrong for the later batches it is corrected in its place and marked with the date.
 **Before gate G-2 (2026-12-28):** section 14. **After gate G-2 (2026-12-28):** section 15 holds the repairs for SEC-G2-1, SEC-G2-2, BUG-4 and BUG-5 (B-113 to B-117, tasks T-6.8 to T-6.12, 24 criteria) and changes D-7, D-18 and D-27.
 **After gate G-2 closed (2026-12-29):** section 16 holds the short design for B-120 with B-119 and B-121 (tasks T-7.5 to T-7.9, 16 criteria, defaults D-46 to D-53, no migration), the words of B-118 and B-122 and the corrected text of AC-B114.5.
+**After the final measurement (2026-12-30):** section 17 holds the cause of the late refusal of AC-B004.9, the corrected reason of D-37 and the corrected first condition of the plan. Nothing to build.
 
 How to read this file
 - Section 0 holds every decision of plan section 4, in one or two sentences each. Sections 1 to 8 follow the design template. Section 9 is the task list for each batch. Section 12 maps all 166 criteria.
@@ -661,7 +662,7 @@ Cause, read in the code: `DatabaseStart.migrate` checks the right to make tempor
 ### 13.6 One line each
 | Item | Decision |
 |---|---|
-| **AC-B004.9** (partly met) | **Acceptable; no further remedy.** 7 of 191 uploads of other people were refused, all in the first 20 seconds of an attack, each with "try again", and the next try was stored; nothing was lost, the server did not restart. The slow pictures are stopped by the limit of 5 an hour; the allowed large photos by one file of a person at a time and 60 uploads an hour. The only stronger remedy is a third place for pictures: about 145 MB more memory for every server, and the first seconds would stay. The criterion stays "partly met, the rest accepted"; the Manager closes it. The final run measures again, because batch 7 and B-107 change the uploads. **D-37** |
+| **AC-B004.9** (partly met) | **Acceptable; no further remedy.** *(Corrected 2026-12-30, section 17: "all in the first 20 seconds" was read off one run and is wrong. The limit counts for each person, so the time grows with the number of people: about 30 seconds with two, about 45 with three. The acceptance stays.)* 7 of 191 uploads of other people were refused, all in the first 20 seconds of an attack, each with "try again", and the next try was stored; nothing was lost, the server did not restart. The slow pictures are stopped by the limit of 5 an hour; the allowed large photos by one file of a person at a time and 60 uploads an hour. The only stronger remedy is a third place for pictures: about 145 MB more memory for every server, and the first seconds would stay. The criterion stays "partly met, the rest accepted"; the Manager closes it. The final run measures again, because batch 7 and B-107 change the uploads. **D-37** |
 | **SEC-G1-5** (Low) | The proxy keeps its lists. One test with B-107 (T-7.4) sends the three other spellings of a download address to the API and expects no file: if a later setting of the framework accepts them, the test is red. Nothing else |
 | **V34**, the check at the insert only | Nothing needed. The application role has no `DELETE` on `society_member` (V12), a membership is soft-deleted, and the person of a membership cannot be changed (`updatable = false`). Written into ADR-012 |
 | **B-101** (SEC-G1-2), **B-103** (SEC-G1-4) | No design question. Phase 2, as the security tester proposes; B-101 with the review of D-30 |
@@ -708,7 +709,7 @@ Cause, read in the code: `DatabaseStart.migrate` checks the right to make tempor
 | D-34 | B-104 (BUG-1) | What may "System status" ask, and who? | An address of its own, `GET /api/v1/status`, for a logged-in person with any role; it says only "UP". The addresses for the operator stay closed at the proxy |
 | D-35 | B-105 (BUG-2) | What does a person read when a limit lasts longer than a minute? | "Too many requests. Please try again in 9 minutes." (the real time). One text for all limits of B-004; Hindi and Marathi are drafts |
 | D-36 | B-107 | How many files may one person move at the same time, and when is it built? | 3 uploads and 8 downloads at a time for one person on one server; the next one is refused at once. Built in this round with batch 7, before a society uses a server |
-| D-37 | AC-B004.9 | Is a short refusal of other people during an attack with heavy pictures acceptable? | Yes: 7 of 191 uploads in the first 20 seconds, the next try works. No third picture place (about 145 MB more memory for every server) |
+| D-37 | AC-B004.9 | Is a short refusal of other people during an attack with heavy pictures acceptable? | Yes. **Reason corrected 2026-12-30 (section 17):** while several members upload heavy pictures together on purpose, somebody else reads "try again" now and then, and his next try works. With slow pictures that lasts about 15 seconds of an hour for each person who takes part (two people about 30 seconds, three about 45), with allowed large photos until their 60 uploads of the hour are used. Measured 2026-12-30: 7 of 192 uploads, never two in a row, no restart. Before, this line said "7 of 191 uploads in the first 20 seconds"; that was one run, not what the limit does. No third picture place (about 145 MB more memory for every server) |
 
 ### 13.9 New tasks and where the changes show
 These items have no criteria of the business analyst; the conditions of 13.2 to 13.6 take their place. The batch is my proposal, **the Manager places them**. The 166 criteria of section 12 are unchanged.
@@ -1174,6 +1175,79 @@ Run 7a, in this order, one commit each. First the fourth part of the integration
 - **Read in the code:** that the token carries the person and the session and that roles and society are read from the database for each request; the pool of 20; every place that waits for a lock, and which of them a whole society shares; that `BillingLock` tries for 3 seconds inside its transaction; the retry rule of both apps (no 4xx is asked again today) and that a 429 at a renewal does not log out; the hooks of the screens named in 16.4; the 10 people of a tenancy request; the allowed names of `action_attempt`.
 - **Not checked, for the developer:** whether any request holds two connections at once outside the five flat endpoints; whether a download gives its connection back before the file is streamed; whether the last step of the own change can end the change in the transaction that writes the record; the exact number of requests of each screen (AC-B120.7 counts it).
 - **Not run:** no test, no container, no server. **Not run, by nobody:** a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.
+
+## 17. After the final measurement (2026-12-30): AC-B004.9 and D-37
+**Author:** architect · **Read for it:** `04-test-report.md` (part "Final run", section 9, both rounds; gate G-1, section 4), `03-dev-notes.md` (batch 3, section 3), `fix-round-plan.md` section 3, sections 5.2, 13.5, 13.6, 13.8 and 16 of this file, ADR-017 (amendments A and C), and in the code `FileStorageService`, `ImageCleaner`, `UploadTurns`, `UploadTries`, `ActionLimiter`, `PersonPlaces`, `CallerPlaces`, `CallerPlacesFilter`, `StartupSettingsGuard`, `application.yml` and `tools/load-test/HeavyPictures.java`. **I wrote no product code, changed no test and no tool, and ran no test and no measurement.** Nothing here is built, and nothing here has to be built.
+**D-37 stays a default: "Default applied, product owner to review".** Its reason and the first condition of the plan are corrected (17.3, 17.4). No new default, no migration, no ADR: no decision of ADR-017 changes.
+
+### 17.1 What the tester measured
+`HeavyPictures`, seven scenes, another person uploads a phone photo every 4 seconds. On mains power 7 of his 192 uploads were refused (gate G-1: 7 of 191), every next try was stored, the server did not restart and stayed in its memory. One refusal came at second 32 (three people, slow pictures), on battery at second 33 in the same scene. The plan said that the item opens again when a refusal comes later than 30 seconds. So it opened.
+
+### 17.2 Why a refusal can come at that moment
+**What the code does (read, so proven):**
+1. A server works on two pictures at the same time (`ImageCleaner`, `hsp.storage.image.max-concurrent`). A picture waits up to **5 seconds** for one of the two places, in the order of arrival, and is then refused with 503. The person reads "Files cannot be saved right now. Please try again."
+2. A slow picture is ended at the time limit of **6 seconds** and holds its place until then. That is one second longer than anybody waits. So whoever comes in the first second after both places were taken is refused, and whoever comes later gets a place. That fits the refusals at seconds 1 and 19 that every run since gate G-1 shows: his rhythm of 4 seconds meets the rhythm of 6 seconds there.
+3. **The limit for slow pictures counts for each person** (`heavy-picture`: 5 in an hour, `ActionLimit.Scope.PERSON`), and a person has one file in work at a time (`UploadTurns`). So one person can keep **one** place busy for about 5 × 6 = 30 seconds of an hour, and is then shut out from pictures for the rest of that hour.
+4. From 1 to 3, by arithmetic: two people keep both places busy for about 30 seconds, **three people for about 45 seconds** (90 seconds of work on two places). In general about 15 seconds for each person who takes part. A refusal at second 32 with three people is inside this time.
+5. With three people one of their pictures is always waiting already. The other person stands behind it and gets the second place that becomes free, not the first. So he is refused a little more easily than with two people.
+6. Why gate G-1 saw "all in the first 20 seconds": in the scenes "20 at a time" each of the 20 requests of a person counted as one of his 60 uploads of the hour then, so the 60 were used within seconds and no person reached his fifth slow picture. Since batch 7 (B-107) a fourth upload of one person at the same moment is refused at once and before it is counted, and the tool ends a thread at its first 429. So three threads of each person go on, and each person now does reach his five slow pictures. **The scenes "20 at a time" measure three at a time since batch 7.** The server did not get worse by it: three people who send one picture at a time had the same 45 seconds at gate G-1; the tool has no such scene, so nobody saw it.
+
+| Statement | Proven or supposed |
+|---|---|
+| The limit counts for each person; 5 pictures of 6 seconds; two places; 5 seconds of waiting in the order of arrival | **Proven,** read in the code and its settings |
+| Two people about 30 seconds, three about 45, about 15 for each further person | **Follows by arithmetic** from the line above. Not measured as such: no run kept the second at which the crowd was shut out |
+| The scenes "20 at a time" are three at a time since batch 7 | **Proven in the code** (the place is refused before the count; the tool leaves at 429). **Not seen in a run:** the report does not hold the answers of the crowd |
+| The refusal at second 32 was the 503 of the picture places, and it came for the reason of points 4 and 5 | **Supposed.** The tool counts every answer that is not 201, and no line of the log was kept. It fits the figures, the scene and both runs, and I found nothing else on the way of an upload that would refuse him there. The same holds for seconds 1 and 19 (point 2) |
+| The tester: "the limit counts for each person, so three people reach it later" | The first half is proven. The second half is said more exactly in point 4: three people do not reach it later, they have more of it together |
+| The late refusals with large photos on battery (seconds 71 and 87) came from the battery | **Supposed,** as the tester says. A second explanation is as likely: by point 6 the 60 uploads of the hour now last most of a scene instead of some seconds, so on any computer where a large photo holds its place for about 5 seconds a refusal can come late. On mains power a large photo took two thirds of the time and nobody was refused |
+
+### 17.3 The decision
+**The acceptance of D-37 stays. No remedy is needed before the pull request.** The item closes as before: "partly met, the rest accepted". The reason is new, because the old one was wrong.
+
+**What was wrong, and it was my error in 13.6:** "all in the first 20 seconds" was read off the run of gate G-1, and "30 seconds" in the plan was taken from it. Neither was computed from what the limit does. 30 seconds fits two people only.
+
+**What a person notices.** While several members upload heavy pictures together and on purpose, somebody else who uploads a picture in that time waits 5 seconds now and then and reads "Files cannot be saved right now. Please try again." He tries again and the picture is stored. Measured: about one of his uploads in ten in the worst scene, never two in a row. Nothing is lost, nothing else of the app is slower, PDFs and every other screen go on.
+
+**Why that is acceptable:**
+- It is bounded by the limits and ends by itself: about 15 seconds of an hour for each person who takes part with slow pictures; with allowed large photos until their 60 uploads of the hour are used, as ADR-017 says under "What stays possible".
+- It needs members with a login who do it on purpose and together. Every upload is counted with the id of the member, and a person who reaches the limit for slow pictures gets a row in the record of actions. The committee can find them.
+- It is not worse than at gate G-1 (7 of 192 against 7 of 191) and batch 7 did not make it worse (point 6).
+- The tester calls it Minor. By ADR-008 only Critical and Major block. I agree with Minor.
+- The stronger remedy of 13.6, a third place, still costs about 145 MB on every server, and three people together would then do what two do today.
+
+### 17.4 The condition of the plan, changed after the measurement
+**I change the first condition after I know the result. That must be said openly, and it is the weak side of this note.** With the new lines neither run of 2026-12-30 opens the item. What speaks for the change: the new line is computed from three figures of the code (5 pictures, 6 seconds, 2 places) and not from second 32, and it would have been the same line on 2026-12-28 if I had computed it then.
+
+| # | The item opens again when (plan, 2026-12-28) | From 2026-12-30 |
+|---|---|---|
+| 1 | a refusal comes later than 30 seconds after the start of a scene | **Slow pictures:** a refusal comes later than **15 seconds for each person of the crowd, plus 5 seconds** (two people: 35 seconds, three: 50). **Large photos:** no line of time; lines 2 to 4 judge them |
+| 2 | the next try is refused too | Unchanged |
+| 3 | the server restarts | Unchanged; also when it leaves its memory limit |
+| 4 | clearly more uploads are refused than with the state before batch 7 on the same computer | "Clearly more" gets a figure: more than **twice** the run of 2026-12-30 on mains power on the same computer, that is more than 14 of all, or more than 6 in one scene. That run is the base from now on, because the scenes "20 at a time" changed with batch 7 (17.2, point 6) |
+
+**Why line 1 still catches a real worsening.** After that time every person of the crowd has used his five slow pictures and gets no place for a picture any more. A refusal later than that has only three explanations: the limit does not count, the time limit does not end a picture, or a place is not given back. Each is a defect, and each would open the item. The old line could not tell these from a limit that works with three people. The 5 seconds on top are the time one request may wait.
+**Why large photos get no line of time.** The limit for slow pictures does not count them; only the 60 uploads of the hour end them, and a scene of two minutes ends before that. Whether a refusal comes depends on how fast the computer stores a large photo, not on the second. A worsening there shows in lines 2 to 4: before the remedy of batch 3 the worst scene had 8 refusals, which line 4 catches.
+
+### 17.5 If the product owner does not accept D-37
+Nothing of this is built, and none of it is needed before the pull request. Sizes for the backlog:
+
+| | Remedy | What it gives | What it costs | Size |
+|---|---|---|---|---|
+| a | A smaller figure for slow pictures of one person in an hour (`hsp.limits.heavy-picture`, a setting of the server) | The time falls with it: with 2 instead of 5 about 6 seconds for each person instead of 15 | A member with an honest picture that is too slow is shut out from pictures sooner; such a picture is refused today too | No code; one line of the server's settings and of the README |
+| b | Wait for a picture place a little longer than a slow picture can hold it (today 5 seconds against 6) | By the reasoning of 17.2 the refusals with slow pictures of two people go away, and most of those with three. **Not measured** | Another person's upload waits up to that time; a waiting upload holds a thread and one of the person's three upload places longer. Large photos are not covered | Small: one figure with its range, one unit test, one run of `HeavyPictures`. About a quarter of a developer run, and the tester measures again |
+| c | A third picture place | By the reasoning of 17.2 nothing is left with two people; three people do what two do today. **Not measured** | About 145 MB more for every server; the load test of 120 minutes again | A setting, but a new memory figure for every server |
+
+My order, if one is wanted: a, then b. Not c.
+
+### 17.6 For the Manager (proposals, not decided by me)
+- Close AC-B004.9 as "partly met, the rest accepted" by D-37 as corrected, with the lines of 17.4 in section 3 of the plan.
+- **The tool, Low, for the backlog:** the scenes "20 at a time" are three at a time since batch 7, and a scene "three people, one at a time" is missing. One line in the README of the tool and one scene. I did not change the tool.
+- **The first real server:** how often somebody is refused with large photos depends on the speed of the server. It belongs to the points that stay "not run" until a real server exists.
+
+### 17.7 What I checked and what I did not
+- **Read in the code:** the order of an upload (the try is counted first, then the turn of the person, then the check for room for a picture, then the place); the two places and the 5 seconds; the 6 seconds; that the limit for slow pictures is one of a person and is recorded once in its hour; that a fourth upload at the same moment is refused before the try is counted; that the tool ends a thread at any 429 and counts every answer other than 201 as a refusal.
+- **Not checked:** the answer code and the log line of the refusal at second 32; the answers of the crowd in any run; how long a large photo holds a place on a real server.
+- **Not run:** no test, no measurement, no container, no server. The load test of 120 minutes stays "not run".
 
 ## ▶ START NEXT AGENT
 See the end of the newest note of the architect in `HANDOFF.md` ("architect → developer, batch 7, run 7a"). The block for batch 2 that stood here is out of date (section 13.7, row 12).

@@ -2043,3 +2043,54 @@ Plan check: Phase 1 fix round in plan ✅, branch ✅, step 9 tester half: AC-B0
 
 **Copy-paste prompt:**
 > Use the **architect** agent for **AC-B004.9 and default D-37** of the Phase 1 phase-end fix round (`docs/phases/P1-core/`), branch `phase/P1-phase-end-fix-round`. Read `CLAUDE.md`, `04-test-report.md` part "Final run" section 9 ("On mains power"), `fix-round-plan.md` section 3 (the four conditions) and `02-design.md` sections 13.6 and 13.8. Decide whether the acceptance of D-37 stays, although one refusal came at second 32, and correct its reason; or name a remedy. Write a dated note into `02-design.md`; no product code. D-37 stays "Default applied, product owner to review". Commit on the feature branch, push, wait for CI. Next is the Manager.
+
+---
+## 2026-12-30 — architect → manager, AC-B004.9 and D-37 after the final measurement
+**Feature:** Phase 1 phase-end fix round, AC-B004.9 and default D-37  **Stage result:** DONE (nothing to build)
+**Branch:** `phase/P1-phase-end-fix-round`
+
+### What I did
+- Read the measurement (`04-test-report.md`, "Final run", section 9, both rounds) and the code that gives out the places for pictures and for file transfers. New section 17 in `02-design.md`; D-37 corrected in 13.6 and 13.8; section 3, step 9 and the row of D-34 to D-37 in `fix-round-plan.md`; one line in the status log of `docs/PROJECT_PLAN.md`.
+- No product code, no test, no tool changed. No test and no measurement run. No ADR: no decision of ADR-017 changes. `ARCHITECTURE.md` is not touched: nothing that crosses features changed.
+
+### The cause
+- **Proven (read in the code):** two places for pictures; a picture waits up to 5 seconds for one; a slow picture holds its place for 6 seconds; the limit for slow pictures counts **for each person** (5 in an hour, one at a time). So two people can keep both places busy for about 30 seconds of an hour, three for about 45. A refusal at second 32 with three people is inside that time.
+- **Proven in the code, not seen in a run:** since batch 7 a fourth upload of one person at the same moment is refused before it is counted, and the tool ends a thread at its first 429. So the scenes "20 at a time" are three at a time now, and each person reaches his five slow pictures. At gate G-1 the 60 uploads of the hour were used up within seconds in those scenes; that is why "all in the first 20 seconds" looked true. The server did not get worse.
+- **Supposed:** that the one refusal at second 32 was the 503 of the picture places for this reason. The tool counts every answer that is not 201, and no log line was kept. Also supposed: the cause of the late refusals with large photos on battery (two explanations, section 17.2).
+
+### The decision
+- **The acceptance of D-37 stays. Nothing has to change before the pull request.** Minor; by ADR-008 it does not block.
+- The reason of D-37 is corrected: not "in the first 20 seconds", but "about 15 seconds of an hour for each person who takes part with slow pictures; with large photos until their 60 uploads are used".
+- **The first condition of the plan is changed after the result was known,** and the note says so. It is now computed from the limit: with slow pictures a refusal later than 15 seconds for each person of the crowd plus 5 (two people 35 seconds, three 50). Later than that the limit, the time limit or the giving back of a place is broken, and the item opens. "Clearly more" has a figure now: more than twice the run of 2026-12-30 on mains power.
+- **What a person notices:** while several members upload heavy pictures together on purpose, somebody else waits 5 seconds now and then and reads "Files cannot be saved right now. Please try again." The next try is stored. Nothing is lost.
+
+### For the Manager
+- Close AC-B004.9 as "partly met, the rest accepted" by D-37 as corrected, or send it back with what you want more. Three remedies with their sizes are in section 17.5 if the product owner does not accept D-37; none is built.
+- Two proposals for the backlog (17.6): the scenes of the tool (Low); the measurement on the first real server.
+- The load test of 120 minutes stays "not run"; I did not start it.
+- No default is approved (D-1 to D-53). D-37 stays "Default applied, product owner to review".
+
+### Verification against my task
+| Point | State |
+|---|---|
+| The cause from the code and the design, proven and supposed apart | ✅ `02-design.md` 17.2 |
+| Keep the acceptance with a corrected reason and a fitting condition, or name a remedy | ✅ kept, 17.3 and 17.4; remedies with sizes in 17.5 |
+| Said openly that the condition changes after the measurement, and why it still catches a worsening | ✅ 17.4 |
+| Whether anything is needed before the pull request | ✅ nothing, 17.3 |
+| D-37 corrected where it stands, still a default | ✅ 13.6, 13.8, plan section 3 and section 5 |
+| AC-B004.9 maps to a task and a measurement | ✅ T-3.8 (section 12), measured by `HeavyPictures`; no new task |
+
+Plan check: Phase 1 fix round in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | Phase 1 phase-end fix round, step 10, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` |
+| **Ready to start?** | ❌ Not yet. Step 9 is not closed in `fix-round-plan.md`. Nothing of this note is waited for |
+| **Command** | No slash command knows a phase folder. Use the prompt below when step 9 is closed |
+| **Waiting on you** | Nothing blocks from this note. To review: D-37 as corrected (`02-design.md` 13.8 and section 17); no default is approved |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **step 10** of the Phase 1 phase-end fix round (`docs/phases/P1-core/`), branch `phase/P1-phase-end-fix-round`. Read `CLAUDE.md`, `fix-round-plan.md` (sections 3, 5, 7 and 7a), `04-test-report.md` part "Final run", `02-design.md` section 17 and the newest notes in `HANDOFF.md`. For AC-B004.9: close it as "partly met, the rest accepted" by D-37 as corrected on 2026-12-30, or send it back; place the two proposals of design section 17.6 in the backlog. D-37 and every other default stay "Default applied, product owner to review". The load test of 120 minutes is "not run": accept that or plan the run. Start only when step 9 is closed in the plan.
