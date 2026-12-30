@@ -1896,12 +1896,12 @@ Plan check: Phase 1 fix round in plan ✅, batch 10 Built ✅, branch ✅, step 
 ## 2026-12-30 06:20 — developer → tester, final run
 **Feature:** Phase 1 phase-end fix round, step 8, batch 11  **Stage result:** DONE
 **Plan status set to:** batch 11 "Built", all batches built; next step 9
-**Branch:** `phase/P1-phase-end-fix-round`  **Last commit of the code:** `f6bd31da`; the commit with this note changes documents only  **Pushed:** yes
+**Branch:** `phase/P1-phase-end-fix-round`  **Last commit of the product code:** `f6bd31da`; after it documents and one repaired test (`StatusWithoutDatabaseIT`)  **Pushed:** yes
 
 ### What I did
 - B-043 (with V42), B-022, B-087, B-104, the pictures of B-024 and the test of B-007 O-4: 16 of 16 criteria met (`03-dev-notes.md`, "Batch 11", section 5). One migration, V42.
 - 128 pictures in Hindi and Marathi, each looked at; what is wrong in them is listed (section 8).
-- CI 52647358100 green in all ten jobs; times, and why a job was slower in batch 10, in section 10.
+- CI 52647358100 green in all ten jobs. The next run, documents only, was red once in a new test of mine; cause found and repaired (section 10). Times, and why a job was slower in batch 10, in section 10.
 
 ### Self-verification
 - Input items covered: 6 of 6. **B-024 stays open** (nobody has read the texts for the product owner). DC-1 to DC-17 open, not run.

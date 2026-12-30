@@ -1626,7 +1626,7 @@ No job is above the limit of 13:00. Parts 1 and 4 took longer than in the run be
 - **Backend, new:** `V42__natural_label_order.sql`, `common/paging/FlatLabelOrder`, `common/web/QueryValueGuard`, `common/web/StatusController`
 - **Backend, changed:** the entities `Wing`, `Flat`, `Bill`, `Payment`, `BillRunSkip`; the billing services of the lists in section 3; `FlatImportValidator`, `FlatQueryService`, `FlatResidenceLookup`, `HandlerComplaintViews`; `it-part-1.txt`
 - **Shared, web, phone:** `useHealth`, the contract; `DataTable`, `OpenDuesList`, `billPaymentColumns`, `ImportFlatsScreen`; `DuesListScreen` (phone)
-- **Tests, new:** `NaturalOrderIT`, `PaymentSearchIT`, `QueryValueWalkIT`, `StatusIT`, `renewalAfter429.test.ts`
+- **Tests, new:** `NaturalOrderIT`, `PaymentSearchIT`, `QueryValueWalkIT`, `StatusIT`, `StatusWithoutDatabaseIT`, `renewalAfter429.test.ts`
 - **Tool, new:** `web/e2e/language.pictures.ts` with `pnpm --filter @hsp/web e2e:pictures`; `infra/server/smoke.sh` asks the new address with and without a login
 - Registry updated: yes
 
@@ -1646,7 +1646,7 @@ No job is above the limit of 13:00. Parts 1 and 4 took longer than in the run be
 | AC-B007.1 | ✅ | `renewalAfter429.test.ts` |
 | AC-B007.2 | ✅ | DC-1 to DC-17 stay open and not run |
 | AC-B104.1 | ✅ | `smoke.sh` behind the proxy (the address); `auth.spec.ts` in the browser without the proxy (the page says "Connected"). **The page in a browser behind the proxy is point 5 of the final run** |
-| AC-B104.2 | ✅ | `StatusIT`: every role, no login, a wrong, an expired and an ended one, and the database down |
+| AC-B104.2 | ✅ | `StatusIT`: every role, no login, a wrong, an expired and an ended one. The database away: `StatusWithoutDatabaseIT` |
 | AC-B104.3 | ✅ | `smoke.sh`: still 404 |
 | AC-B104.4 | ✅ | `StarterStatus.test.tsx` on web and phone |
 
@@ -1683,7 +1683,7 @@ No job is above the limit of 13:00. Parts 1 and 4 took longer than in the run be
 | 8 | "Choose Files" and "dd-mm-yyyy" come from the browser in its own language | Import, date fields |
 
 ## 9. Known limitations and open points
-- **When the database is down, the check of the login fails first, and every address answers "not logged in" instead of a server error.** Effect: "System status" says "Not reachable", which is right; the answer tells nothing. Found with `StatusIT`; it was so before this batch. Not repaired, proposed as B-128.
+- **When the database is down, the check of the login fails first, and every address answers "not logged in" instead of a server error.** Effect: "System status" says "Not reachable", which is right; the answer tells nothing. The same can happen to one request in the first half second after the database is back. Found with `StatusWithoutDatabaseIT`; it was so before this batch. Not repaired, proposed as B-128.
 - **The end of a rental agreement** has no latest day, so a year of many digits may end in the general "conflict" answer. Read in the code, not tried; it is no field of the shared code of B-087.
 - Items 1 to 7 of section 8 are proposed as B-129 to B-131; the words need the reader of B-024.
 - The pictures show the web only. The Hindi and Marathi texts are drafts (D-14).
@@ -1691,7 +1691,8 @@ No job is above the limit of 13:00. Parts 1 and 4 took longer than in the run be
 ## 10. Results
 - **Local** (own copy): the test classes of this batch and the seven that follow a migration; the guard rules; all tests of shared (1,312), web (748) and phone (486), lint, type check, format; in the browser on a stack of its own `payments`, `auth` and `import-tester`. **Not a full run of the backend here**; that is CI.
 - Red on the way, each repaired by its cause: three times a mistake in the new test itself (a column that does not exist, two names for one number in a file, the expected answer when the database is down: section 9).
-- **CI, the full run: 52647358100** (`f6bd31da`, all product code of this batch), green in all ten jobs. 1,929 unit tests; 516 + 710 + 426 + 908 = 2,560 integration tests, none failed, 2 skipped as before; shared 1,312, web 748, phone 486; browser 54 + 42 + 40 = 136. The last commit has documents only.
+- **CI, the full run: 52647358100** (`f6bd31da`, all product code of this batch), green in all ten jobs. 1,929 unit tests; 516 + 710 + 426 + 908 = 2,560 integration tests, none failed, 2 skipped as before; shared 1,312, web 748, phone 486; browser 54 + 42 + 40 = 136. After it came documents and one repaired test (next point).
+- **Red once: 52649445480** (`0c239d54`, documents only), one test of this batch: `StatusIT.withoutTheDatabaseItIsAnErrorWithoutADetail`. **Cause, read in the log:** the test cut the connections to the database and asked again within a tenth of a second; the pool gives out a connection that was used in the last half second without a check, so the test could get a dead one. A mistake in the time of the test, not in the address. The first repair showed a second weakness of the same test: it shortened the wait of a running pool, which takes that over only after a while. Now the case has a class of its own, `StatusWithoutDatabaseIT`, with a short wait from its start. It asks twice while the database is away (just cut, and with no connection at all) and once after it is back; no answer is tried again. With the wait of a real server it was run once here too: refused after the wait, and right again by itself afterwards.
 
 | Job | Batch 10, last run (52634684959) | Batch 11 (52647358100) |
 |---|---|---|
