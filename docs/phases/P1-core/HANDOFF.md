@@ -2094,3 +2094,38 @@ Plan check: Phase 1 fix round in plan ✅, branch ✅, no scope added ✅, no st
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **step 10** of the Phase 1 phase-end fix round (`docs/phases/P1-core/`), branch `phase/P1-phase-end-fix-round`. Read `CLAUDE.md`, `fix-round-plan.md` (sections 3, 5, 7 and 7a), `04-test-report.md` part "Final run", `02-design.md` section 17 and the newest notes in `HANDOFF.md`. For AC-B004.9: close it as "partly met, the rest accepted" by D-37 as corrected on 2026-12-30, or send it back; place the two proposals of design section 17.6 in the backlog. D-37 and every other default stay "Default applied, product owner to review". The load test of 120 minutes is "not run": accept that or plan the run. Start only when step 9 is closed in the plan.
+
+---
+## 2026-12-30 — security-tester → manager (final run)
+**Feature:** Phase 1 phase-end fix round, step 9, security half  **Stage result:** PASS WITH RISKS
+**Branch:** `phase/P1-phase-end-fix-round`
+
+### What was done
+- The full checklist over Phase 1, points 1, 4 and 7 of section 7a on the started server definition, and the new pieces of batches 7 to 11. Report: `05-security-report.md`, part "Final run".
+- The security tester could not save the report. The coordinating session wrote it from the hand-back, after the product owner agreed. Step 9 is closed in `fix-round-plan.md`; B-134 is new in the backlog.
+- No product code and no test changed.
+
+### Result
+- No Critical, no High. Medium: B-125 and the known rest of B-120 (SEC-G2-3). Low: B-123, B-128, the rest of B-107, and new O-F-1 (B-134).
+
+### For the Manager
+- **Evidence:** the raw results of the load measurements were not saved. Decide whether points 1, 4 and 7 of section 7a count as closed on the tester's statement, or are measured once more with saved results.
+- Place B-123 to B-134 and the two proposals of `02-design.md` 17.6. The security tester proposes B-125 before the first real society.
+- AC-B004.9 and D-37: see the architect's note above. The load test of 120 minutes is not run.
+- For the architect, not blocking: a dated note on ADR-012 for the function that reads the notification keys, and the rights of the V42 function.
+- No default is approved (D-1 to D-53).
+
+Plan check: Phase 1 fix round in plan ✅, branch ✅, no scope added ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | Phase 1 phase-end fix round, step 10, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` |
+| **Ready to start?** | ✅ Yes, when all CI jobs of this commit are green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review: the defaults, first D-46, D-41, D-6, D-4, D-24 and D-37 |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **step 10** of the Phase 1 phase-end fix round (`docs/phases/P1-core/`), branch `phase/P1-phase-end-fix-round`. Read `CLAUDE.md`, `fix-round-plan.md`, the parts "Final run" of `04-test-report.md` and `05-security-report.md`, `02-design.md` section 17 and the newest notes in `HANDOFF.md`. Verify the round, close or send back every item, place the open backlog items, decide on the evidence for section 7a and on AC-B004.9, write `06-manager-review.md` and, on a sign-off, prepare one pull request to `housing_society_1`. The product owner merges it.

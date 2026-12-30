@@ -277,3 +277,70 @@ No test was deleted, disabled or weakened; no product code was changed.
 
 ## ▶ START NEXT AGENT
 See the end of the note "security-tester → manager (gate G-2, re-check)" in `HANDOFF.md`.
+
+---
+# Part "Final run": the whole of Phase 1, step 9
+
+**Tested state:** `90efffc9`, 2026-12-30, on mains power. **Tester:** security-tester, on a clean clone and on an own copy of the started server definition with two societies and one person for each role.
+**How this part was written:** the security tester could not save the report. The coordinating session wrote it down from the hand-back, after the product owner agreed. See section 6 for what that means for the evidence.
+
+## Verdict: PASS WITH RISKS
+No Critical and no High finding. By ADR-008 nothing here blocks the sign-off. One finding is new (O-F-1, Low).
+
+### Not run, and never counted as passed
+- A real server with its domain, public certificate and mailbox; IPv6; two servers behind one proxy.
+- The checks on real phones (DC-1 to DC-17).
+- The points of section 7a ran with the virus scan service switched off. The tester's half of the final run tried the real scan service apart from that.
+- No new security test was added to the code in this part.
+
+## 1. Checklist
+| # | Area | Result | Evidence |
+|---|---|---|---|
+| 1 | Access control, other flat, role or society | Pass | Queries are bound to society and flat; bills, payments, complaints, files, exports and messages of another society or role were refused; the application role reads no row of another society; row level security on the tables tried; the role is no superuser and cannot bypass it; tests for each role in CI, `RlsInventoryIT` |
+| 2 | Login and sessions | Pass | One-time code, short-lived access token, rotation of the refresh token, revocation, limits |
+| 3 | Injection | Pass | Bound parameters; `QueryValueGuard`; escaping in exports (ADR-010) |
+| 4 | Input checks, mass assignment | Pass | Role, society, paid amount and status cannot be set by the caller; totals are computed on the server |
+| 5 | Personal data and secrets | Pass | Notification keys are stored encrypted (B-044); secrets of the server are checked at the start (B-102); none found in code, history or pictures |
+| 6 | Payments | N/A | Phase 2 |
+| 7 | Uploads | Pass | Limits for type and size; private storage; residents attach no PDF; a PDF is stored only after a clean scan (B-065); login comes first; places for each person (B-107) |
+| 8 | Limits for requests | Pass | See section 2; the rest is in section 4 |
+| 9 | Headers, CORS, storage on the phone | Pass | Safe headers, exact origins, tokens in the secure store; the technical addresses are not reachable through the proxy |
+| 10 | Dependencies | Pass | The package checks report nothing; `minimatch` 11.0.31. The container images are not checked, see O-F-1 |
+| 11 | Audit trail | Pass | Stated by the security tester; no detail was handed back |
+
+## 2. The points of section 7a, on the started server definition
+| Point | Result | Effect seen |
+|---|---|---|
+| 1 | Holds | The other society was answered every time; the API did not stop |
+| 4 | Holds | With slow transfers under a login the residents were still served fast; an upload without a login is refused before its content is read |
+| 7 | Holds | A burst of one person is capped with a clear "too many at the same time"; the other society was always answered. It is a bounded slowdown, never a stop |
+
+## 3. The new pieces of batches 7 to 11, tried live
+- **System status:** without a login refused; with a login one word only.
+- **`QueryValueGuard`:** an unfit value gives 400 with the name of the field and does not repeat the value; normal values pass.
+- **V42:** the function for the natural order belongs to the owner role, runs with the rights of the caller and may be used by the application role. Row level security is on for the five tables it touches.
+- **B-044:** the functions for the notification keys may be used by the application role only, and that role cannot read the table of the keys.
+
+## 4. Findings
+| ID | Severity | Finding | Place |
+|---|---|---|---|
+| B-125 | Medium | Nobody is warned when the virus signatures are old or the scan is away for long | Warn the operator, before the first real society |
+| SEC-G2-3 / B-120, the rest | Medium | Several callers together can still slow the server. Known, accepted as a default (`02-design.md` 16.6, D-46), not approved by the product owner | Phase 2 |
+| B-123 | Low | The number of scans at the same moment has no limit for the whole server | Phase 2 |
+| B-128 | Low | While the database is down the API answers "not logged in" instead of a server error. Nobody is logged out, but monitoring may misread it, and places for requests may stay counted for a while after the recovery | Backlog |
+| B-107, the rest | Low | The places for files are counted for each person, not for each society | Phase 2 |
+| **O-F-1 (B-134), new** | Low | CI does not check the container images of the server definition for known weaknesses, and Dependabot does not watch them | Phase 2 |
+
+**B-124** (two texts still say that PDFs are not checked) is a wrong text, not a weakness.
+
+## 5. Points for others
+- **Product owner, D-24 (Low, information):** the sum "Earlier dues of the flat" shows no number, date or title. Where the interest rule and its rate are printed on a bill, a new resident can still roughly estimate the earlier unpaid amount.
+- **Architect:** a dated note on ADR-012 for the function that reads the notification keys, and the rights of the V42 function.
+
+## 6. Limits of the evidence
+- **The raw results of the load measurements were not saved,** only the scripts. The results of section 2 rest on the security tester's statement and cannot be checked afterwards. The figures are left out here on purpose.
+- The coordinating session confirmed itself: the clean clone, the clean package checks in the CI logs, and that the test copy of the server was taken down.
+- The Manager decides whether this is enough for section 7a, or whether the points are measured once more with saved results.
+
+## ▶ START NEXT AGENT
+See the end of the note "security-tester → manager (final run)" in `HANDOFF.md`.
