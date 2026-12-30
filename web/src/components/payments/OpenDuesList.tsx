@@ -65,6 +65,7 @@ export function OpenDuesList({
     {
       key: 'status',
       header: t('payments.account.columns.status'),
+      wrap: 'words',
       stackOnSmall,
       cell: (d) =>
         d.overdue ? (

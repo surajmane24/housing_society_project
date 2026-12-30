@@ -3,7 +3,18 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { billNumber, recordPayment, setUpBillingAndGenerate } from './billing-world';
 import { sql } from './db';
-import { ADMIN, expect, fitsTheWidth, logInAsAdmin, SCREENSHOTS_F004, setLanguage, shot, test, text } from './support';
+import {
+  ADMIN,
+  cutWords,
+  expect,
+  fitsTheWidth,
+  logInAsAdmin,
+  SCREENSHOTS_F004,
+  setLanguage,
+  shot,
+  test,
+  text,
+} from './support';
 
 /**
  * F-005 slice A to C, committee side: late-fee settings, dues, the account of a flat, a part payment with its receipt and PDF, the
@@ -41,25 +52,15 @@ async function wordsOfThePaymentColumn(page: Page) {
     const cells = page.locator('[data-testid^="payment-status-"]').filter({ visible: true });
     await expect(cells).toHaveCount(4);
     await expect(cells.filter({ hasText: text(code, 'payments.billStatus.OVERDUE') })).toHaveCount(1);
-    const cut = await cells.evaluateAll((found) =>
-      found.flatMap((cell) => {
-        const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
-        const words: string[] = [];
-        while (walker.nextNode()) {
-          const node = walker.currentNode as Text;
-          for (const word of node.data.matchAll(/\S+/g)) {
-            const range = document.createRange();
-            range.setStart(node, word.index);
-            range.setEnd(node, word.index + word[0].length);
-            if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) words.push(word[0]);
-          }
-        }
-        return words;
-      }),
-    );
-    expect(cut, `words cut in two in ${code}`).toEqual([]);
+    expect(await cutWords(cells), `words cut in two in ${code}`).toEqual([]);
     expect(await fitsTheWidth(page), `bills in ${code} at 390 px`).toBe(true);
     await shot(page, `S-24-bills-${code}`, SCREENSHOTS_F004);
+    // B-043 (AC-B043.3): the status of an open due that is not late, in the same way
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/dues/${sql(`SELECT flat_id FROM bill WHERE bill_number = '${billNumber(1)}'`)}`);
+    const status = page.getByTestId('open-dues').locator('tbody td:last-child');
+    await expect(status).toHaveText([text(code, 'payments.billStatus.PARTLY_PAID')]);
+    expect(await cutWords(status), `the status of a due in ${code}`).toEqual([]);
   }
   move(40);
 }
