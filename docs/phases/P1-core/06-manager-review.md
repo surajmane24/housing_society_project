@@ -301,7 +301,8 @@ When both answers are there, the Manager records them on this branch, signs off 
 | Defaults D-1 to D-53 | "I accept all" | Approved, all 53. **The question named only these; no feature default is approved by it** |
 | B-036 | "this we will do after the phase 1 and there are some 2-3 feature are pendding after doing that" | Moved: after Phase 1, after the features that are still pending, to be named by him |
 | Public or private | He keeps it public for now, because GitHub restricts CI on private repositories | Decided. The rules for public texts stay: no personal data, no secrets, weaknesses by their effect only. **Proposal:** look at it again before the first real society |
-| B-088, F-012.1, feature defaults, the reader for B-024 | none yet | Open |
+| F-012.1 (bank statement upload) | "yes for now will focus on the F-012.1" | Planned, the next feature; row in `PROJECT_PLAN.md`, Phase 2 |
+| B-088, feature defaults, the reader for B-024 | none yet | Open |
 
 ## 2. Every phase-end check of Phase 1 (`PROJECT_PLAN.md` section 3)
 States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read documents, code and GitHub; I started no test and no server for this check.
@@ -332,7 +333,7 @@ States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read 
 ## 3. What does not block, and why
 - **Rows 11, 14, 18, 19 and 21** have their own place in the plan (before a server, before the first real society, before a mobile release). They stay "not run" or "open" and are not passed by a sign-off.
 - **Open Medium items** B-125, B-136 and B-137 do not block (ADR-008); each has a place.
-- **F-012.1** (bank statement upload) does not block this sign-off. It is needed before Phase 2 is planned for good.
+- **F-012.1** (bank statement upload) does not block this sign-off: it is the first feature of Phase 2.
 
 **I propose to move neither of the two open conditions.** Both cost the product owner little: B-088 is one setting, and the defaults are one sentence after reading one page. If he does not want required jobs now, "no" is an answer the plan allows. My advice is to set it, because the repository stays public and GitHub enforces the rule there. The defaults could be moved to "before the first real society" by him, because no real society exists; the price is rework in more finished features. That is his decision.
 
@@ -340,7 +341,7 @@ States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read 
 Run 52787048789 on `housing_society_1` (`f392bfe4`): **green in all ten jobs** (looked up on GitHub, 2026-12-30).
 
 ## 5. First batch of Phase 2
-A proposal, not decided and not started: `PROJECT_PLAN.md` section 3, Phase 2.
+F-012.1 first (decided by the product owner); the rest is a proposal. Nothing is started: `PROJECT_PLAN.md` section 3, Phase 2.
 
 ## ▶ START NEXT AGENT
 See the end of the note "manager → product owner (sign-off of Phase 1, first check)" in `HANDOFF.md`.

@@ -279,7 +279,7 @@ Security at the final run: B-048 and B-052 with an owner with and without a date
 | D-41 to D-45 | B-113, B-114, B-115, B-116, B-117 | Added by the architect 2026-12-28 after gate G-2; question and default of each in `02-design.md` section 15.9. None is approved. **Look first at D-41** (it changes D-7 and D-27): a login address is changed only when the message to the former mailbox has its place on today or one of the next two days; otherwise nothing is changed and the person reads when to try again; the operator's command needs no place. **D-42:** such a message is tried for 3 days from the change, 9 times; a place of the day belongs to a message, not to a try. **D-43:** a stop of the server waits up to 15 seconds for e-mails that are being sent; the container gets 60 seconds instead of 40. **D-44** (changes D-18): on the flat screens one action counts for each new person. **D-45:** the lines of `change-email` |
 | D-46 to D-53 | B-120, B-119, B-121, B-118, B-122, AC-B114.5 | Added by the architect 2026-12-29 in step 7f; question and default of each in `02-design.md` section 16.10. None is approved. **Look first at D-46:** one person has 4 requests at work on a server and 46 that wait up to 5 seconds, for every role, and the same holds for one network address without a login; what remains possible (several persons of several societies together, many addresses without a login, two servers) is accepted as Low. **D-47:** 3 changes of one society may wait for each other; the next reads "try again in a moment". **D-48:** a refused read is asked again by the app, a change never. **D-49:** the rest of B-119 is accepted. **D-50:** B-121. **D-51, D-52:** words. **D-53:** the notification log need not show the time of the next try |
 
-**Held back, no safe default:** mail provider and sender domain (F-025 Q18), F-012.1, required CI jobs (B-088). Public or private repository: answered 2026-12-30, public for now (section 8.3).
+**Held back, no safe default:** mail provider and sender domain (F-025 Q18), required CI jobs (B-088). F-012.1: answered 2026-12-30, planned as the next feature. Public or private repository: answered 2026-12-30, public for now (section 8.3).
 
 ## 6. Not in this round
 | Items | Where |
@@ -358,7 +358,7 @@ State 2026-12-30, after his first answers. The check of every phase-end conditio
 | Public or private repository | **Answered 2026-12-30: public for now,** because GitHub restricts CI on private repositories. Proposal: look at it again before the first real society |
 | Reading and approval of the Hindi and Marathi texts (F-025 Q19, B-024) | First real society |
 | Review of the defaults of F-006 (Q1 to Q13), F-007 (Q1 to Q19), F-008 (Q1 to Q25), F-009 (Q1 to Q32), F-012 (Q1 to Q23), F-025 (Q1 to Q17, Q19, N-1 to N-17). **Not answered.** One page for it: [`defaults-to-review.md`](defaults-to-review.md). Section 5 (D-1 to D-53) is approved since 2026-12-30 | Phase 1 sign-off |
-| F-012.1 (bank statement upload): planned or not | Before Phase 2 is planned |
+| F-012.1 (bank statement upload): planned or not | **Answered 2026-12-30: planned, the next feature** (`PROJECT_PLAN.md` section 3, Phase 2) |
 | Limit of the late fee, asked from the auditor of the society (F-005 Q9) | Late fee switched on |
 
 None of these stops the round.

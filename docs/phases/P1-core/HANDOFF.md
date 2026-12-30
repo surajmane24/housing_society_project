@@ -2321,3 +2321,42 @@ Plan check: Phase 1 sign-off in plan ✅, branch ✅, no scope added ✅ (F-027 
 
 **Copy-paste prompt (with your answers):**
 > Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, `docs/phases/P1-core/06-manager-review.md` (part "Sign-off of Phase 1") and the newest note in `docs/phases/P1-core/HANDOFF.md`. My answers: B-088: …; feature defaults: …; features still pending: …; F-012.1: …; first batch of Phase 2: …. Record them, check B-088 on GitHub, sign off Phase 1 if nothing blocks any more, wait for all ten CI jobs and open the pull request to `housing_society_1`.
+
+---
+## 2026-12-30 — manager → product owner (F-012.1 is the next feature)
+**Feature:** Phase 1, sign-off, and the start of Phase 2  **Stage result:** Phase 1 NOT SIGNED OFF YET, two answers missing
+**Plan status set to:** F-012.1 planned, "Requirements done"
+**Branch:** `phase/P1-sign-off`. This note replaces the point about F-012.1 in the note before it
+
+### What I did
+- Recorded your decision of 2026-12-30: "yes for now will focus on the F-012.1". Row in the plan, question of 2026-12-26 closed. F-011 and F-026 follow later, without order or date.
+- Changed the first batch of Phase 2: F-012.1 with B-129 as its first developer task; then the configurable permissions with B-125 (proposed).
+- Did not touch the branch of F-012.1.
+
+### F-012.1: next stage and entry conditions
+1. Its branch `feature/F-012.1-bank-statement-payments` holds `01-requirements.md` (12 stories, 77 ACs) of 2026-12-26. It is 261 commits behind `housing_society_1`.
+2. **Next stage: a short update by the business analyst, then the architect.** Merge `origin/housing_society_1` first. In `PROJECT_PLAN.md` the version of `housing_society_1` counts: the branch still places F-012.1 in Phase 1 and before F-025.
+3. What the update must look at: section 0.2 (F-012 is Done) and Q10 (F-025 is Done, the feature is in Phase 2) are out of date; the limits of the fix round apply to a new upload (files at a time B-107, changes of one society that wait D-47, requests at a time D-46); what was learned with B-062 (long locks) and B-075 (fingerprints of short texts).
+4. Conditions: F-012 Done ✅. Phase 1 signed off ❌, unless you let the design begin earlier. **Two real bank statements made anonymous ❌** (its Q12): not needed for the design, needed before the matching is built. Never put a real statement into the repository.
+5. Its defaults Q1 to Q13 are not approved. Look first at Q1: nothing is recorded without a person pressing a button.
+
+### Open, waiting on the product owner
+1. **Blocks the sign-off of Phase 1:** B-088 (require the ten CI jobs, or say no).
+2. **Blocks the sign-off of Phase 1:** the 147 feature defaults (`defaults-to-review.md`).
+3. For F-012.1: may the update and the design begin before the sign-off of Phase 1? And the two sample statements.
+
+Plan check: F-012.1 in plan ✅, deps ✅, branch ✅, no scope added without your word ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner**, then `manager` (sign-off of Phase 1), then `business-analyst` for F-012.1 |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ❌ No: waiting on your answers 1 and 2 |
+| **Command** | No slash command knows a phase folder. Use the prompt below. After the sign-off and the merge: `/next-step F-012.1` |
+| **Read first** | `defaults-to-review.md`, section 1 |
+| **Waiting on you** | B-088; the feature defaults; for F-012.1 two sample statements, made anonymous |
+
+**Copy-paste prompt (with your answers):**
+> Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, `docs/phases/P1-core/06-manager-review.md` (part "Sign-off of Phase 1") and the newest note in `docs/phases/P1-core/HANDOFF.md`. My answers: B-088: …; feature defaults: …; may the design of F-012.1 begin before the sign-off: …. Record them, check B-088 on GitHub, sign off Phase 1 if nothing blocks any more, wait for all ten CI jobs and open the pull request to `housing_society_1`. After my merge the next feature is F-012.1.
