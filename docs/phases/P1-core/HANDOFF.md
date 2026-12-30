@@ -2171,3 +2171,40 @@ Plan check: Phase 1 fix round in plan ✅, branch ✅, no scope added ✅, no st
 
 **Copy-paste prompt (after the merge and with your answers):**
 > Use the **manager** agent for the **sign-off of Phase 1**. The pull request of the fix round is merged. Read `CLAUDE.md`, `docs/PROJECT_PLAN.md` (section 3, phase-end checks), `docs/phases/P1-core/fix-round-plan.md` section 8.3 and `docs/phases/P1-core/06-manager-review.md`. My answers: defaults D-1 to D-53: …; B-036: …; B-088: …; repository public or private: …. Record them, say what still blocks the sign-off, and propose the first batch of Phase 2 (it begins with B-129 and B-125).
+
+---
+## 2026-12-30 — manager → developer (B-139)
+**Feature:** Phase 1 phase-end fix round, step 10a  **Stage result:** approved on condition C-1, B-139 sent back
+**Plan status set to:** fix round approved on one condition; the pull request is **not** open
+**Branch:** `phase/P1-phase-end-fix-round`
+
+**This note replaces the START block of the note above.** Its review stays valid.
+
+### What happened
+- CI 52772912093 on `c12afc63` (documents only): one unit test red, `LoginCodeDispatcherTest.aTemporaryErrorIsTriedThreeTimesAndGivenUpWithOneLine`, line 153. The code is the same as in 52770361087, which was green in all ten jobs.
+- Cause: the test measures from the arrival of the first try, HSP plans from the beginning of the sending. Details: `06-manager-review.md`, 4.1.
+
+### Instructions for the developer
+1. Read `06-manager-review.md` 4.1, `LoginCodeDispatcherTest`, and `send` in `LoginCodeDispatcher`.
+2. Measure every try from a moment taken before the sending begins: the second not before 60 ms, the third not before 180 ms. Show that the test is red without the repair when the first try is slow (hold the first try in the fake sender for a moment), and green with it.
+3. Look for other tests with the same weakness. No product code, no lower limit, no repetition, nothing switched off.
+4. One commit (`P1: dev — B-139 ...`) with a short note in `03-dev-notes.md` and the state of step 10a. Push, and wait for all ten jobs.
+
+### Open
+- Load test of 120 minutes: **not run** (B-136). Defaults D-1 to D-53: none approved.
+
+Plan check: Phase 1 fix round in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, step 10a (B-139), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` |
+| **Ready to start?** | ✅ Yes |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | `06-manager-review.md`, "Final sign-off", 4.1 |
+| **Waiting on you** | Nothing for this step. Afterwards: review and merge of the pull request, the defaults, B-036, B-088, public or private repository |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **B-139** (step 10a of the Phase 1 phase-end fix round), branch `phase/P1-phase-end-fix-round`. Read `CLAUDE.md`, `docs/phases/P1-core/06-manager-review.md` ("Final sign-off", 4.1) and the newest note in `docs/phases/P1-core/HANDOFF.md`. Repair the test as described there: every try is measured from the beginning of the sending, no limit gets lower, no product code changes. Show it red and green, look for other tests with the same weakness, commit, push, and wait until all ten CI jobs are green. Then the **manager** checks the change and opens the one pull request to `housing_society_1`.
