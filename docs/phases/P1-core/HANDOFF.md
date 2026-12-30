@@ -2208,3 +2208,47 @@ Plan check: Phase 1 fix round in plan ✅, branch ✅, no scope added ✅, no st
 
 **Copy-paste prompt:**
 > Use the **developer** agent for **B-139** (step 10a of the Phase 1 phase-end fix round), branch `phase/P1-phase-end-fix-round`. Read `CLAUDE.md`, `docs/phases/P1-core/06-manager-review.md` ("Final sign-off", 4.1) and the newest note in `docs/phases/P1-core/HANDOFF.md`. Repair the test as described there: every try is measured from the beginning of the sending, no limit gets lower, no product code changes. Show it red and green, look for other tests with the same weakness, commit, push, and wait until all ten CI jobs are green. Then the **manager** checks the change and opens the one pull request to `housing_society_1`.
+
+---
+## 2026-12-30 — developer → manager (B-139 built)
+**Feature:** Phase 1 phase-end fix round, step 10a  **Stage result:** built, not checked yet
+**Plan status set to:** B-139 "Built, not checked yet"; only the Manager closes it
+**Branch:** `phase/P1-phase-end-fix-round`
+
+### What was done
+- One test changed: `LoginCodeDispatcherTest.aTemporaryErrorIsTriedThreeTimesAndGivenUpWithOneLine` measures every try from just before the sending begins: not before 60 and 180 ms. No product code.
+- Shown red and green, and shown stricter than before: `03-dev-notes.md`, "Step 10a".
+
+### Self-verification
+| Point of the review, 4.1 | State |
+|---|---|
+| Measured from the beginning, 60 and 180 ms | ✅ the test |
+| Old form red and new form green when the first try is late | ✅ notes, table "Proof" |
+| Still red when the product does not wait | ✅ notes, table "Proof" |
+| Other tests with the same weakness | ✅ four found, listed in the notes with the reason; none changed |
+| All ten jobs green on the commit | ⚠️ not known when this note was written: look at the run of the last commit of the branch |
+
+### Instructions for the manager
+1. Check the change (one test file) and the proof. Close B-139 or send it back.
+2. **Look at the CI run of the last commit yourself.** Only with all ten jobs green is condition C-1 met.
+3. Decide on the four listed tests: a place in the backlog, or no.
+4. Then open the one pull request to `housing_society_1`. A commit of yours starts a new run; that one must be green too.
+
+### Open
+- Load test of 120 minutes: **not run** (B-136). Defaults D-1 to D-53: none approved.
+
+Plan check: B-139 in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | Phase 1 phase-end fix round, step 10b, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` |
+| **Ready to start?** | ✅ Yes, when all ten CI jobs of the last commit are green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | `03-dev-notes.md`, "Step 10a"; `06-manager-review.md`, "Final sign-off", 4.1 |
+| **Waiting on you** | Nothing for this step. Afterwards: review and merge of the pull request, the defaults, B-036, B-088, public or private repository |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **step 10b of the Phase 1 phase-end fix round**, branch `phase/P1-phase-end-fix-round`. Read `CLAUDE.md`, `docs/phases/P1-core/03-dev-notes.md` ("Step 10a"), `docs/phases/P1-core/06-manager-review.md` ("Final sign-off", 4.1) and the newest note in `docs/phases/P1-core/HANDOFF.md`. Check the repair of B-139 and its proof, close it or send it back, and decide on the four other tests that are listed. When all ten CI jobs of the last commit are green, open the one pull request to `housing_society_1`; the product owner reviews and merges it.

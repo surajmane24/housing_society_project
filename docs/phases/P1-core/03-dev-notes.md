@@ -1712,3 +1712,33 @@ No job is above the limit of 13:00. `backend-integration-4` has the same 138 cla
 **Why `backend-integration-1` was slower in batch 10.** The same 95 classes took 433 seconds of tests in the last run of batch 9 (52620127998), 596 in 52632286280 and 613 in 52634684959. The three new classes of batch 10 add about 4 seconds. The split and the number of application starts (12) were the same; nearly every class was slower by about a quarter, and in the first of the two slow runs `DuesTimingIT` alone waited about a minute more. **So it was a slower computer of CI, no new test and no other split.** Because the update test of V42 would have added to part 1, `com.hsp.setup` moved to part 2, which had room. Nothing was dropped or shortened.
 
 **Self-check list:** 1 viewers: the lists show each person the same rows as before, in another order (`NaturalOrderIT.theListsOfAPerson`, the older tests of each list unchanged); the status address: every role. 2 traps (13.7 rows 4, 13, 20, 24): sections 2, 5 and 6. 3 deviations: section 7, none gives a person more to see. 4 inputs: zero byte, long year, odd labels. 5 screens: by eye at 390 and 1280 px in Hindi and Marathi (section 8); English by the browser tests. 6 nothing weakened: section 6. 7 clean push: format, lint and CI green.
+
+# Step 10a: B-139, a test that measured from the wrong point
+**Date:** 2026-12-30 · **Task:** `06-manager-review.md`, "Final sign-off", 4.1 · **Changed:** one test, `LoginCodeDispatcherTest.aTemporaryErrorIsTriedThreeTimesAndGivenUpWithOneLine`. No product code, no other test, no setting.
+
+- [x] Every try is measured from a moment taken just before the sending begins: the second not before 60 ms (was: more than 40 ms after the first), the third not before 180 ms (was: more than 160 ms after the first). No slack, no limit lower.
+- [x] **Can a try come slightly early?** No. The waiting is worked out in nanoseconds from the beginning of the sending, which is after the moment of the test; `TimeUnit.NANOSECONDS.sleep` of Java 21 hands the full nanoseconds on without rounding down (read in the source of the JDK). Tried: 200 repetitions in a row on Windows, none early.
+
+**Proof** (each change for the proof was temporary; `git diff` afterwards shows only the repaired test)
+| Test | What was changed for the try | Result |
+|---|---|---|
+| old form | the first try arrives 80 ms late | **red**: 2.5 ms between the first and the second try, at the line of CI 52772912093 |
+| new form | the first try arrives 80 ms late | green |
+| new form | the product does not wait | **red**: second try after 1.6 ms |
+| new form | every wait of the product 15 ms too short | **red**: second try after 46 ms |
+| old form | every wait of the product 15 ms too short | green, so the old form did not see it: the new one is stricter |
+| new form | nothing | green, 7 of 7 tests of the class |
+
+**Other tests with the same weakness.** Searched the tests of backend, web, shared and phone for real time with a lower limit and for sends that are slowed down, and read the hits. None is the same small thing, so nothing else was changed. For the Manager, no number given yet:
+| Test | Weakness | Why not repaired here |
+|---|---|---|
+| `NotificationStopIT.whatIsBeingSentIsRecordedAndTheRestIsGivenBack` | the closest one: a stop must take at least 300 ms, but the sends of 1,000 ms have begun before the stop is called. A pause of more than 700 ms in between makes it red | It measures how long the stop takes. Measured from the beginning of the sends it would say something else; the better way is a send held by a latch |
+| `NotificationStopIT.theLoopOfTheWorkerEndsAfterItsResults`, `.theFirstTryAfterACommitIsWaitedFor` | no measured time, the same cause: the stop must come within the 700 ms of the running sends, or more is sent than expected | the same latch |
+| `web/e2e/explore.spec.ts`, two tabs without Web Locks | two renewals must overlap within 400 ms | the overlap needs another way of holding the first renewal |
+| `web/e2e/auth.spec.ts`, AC-2.3 | waits 62 s from the click on "Send code", not from the moment the server stored the code; more than 2 s in between makes the wait too short | a wait, no measured distance; a longer one costs time in each run |
+
+Right already, the time is taken before the beginning: `NumberSeriesIT`, `ExportGateSecurityIT`, `ClamAvScannerTest`, `aTryThatIsGivenUpIsNotRepeated`, `NotificationStopIT.whatStillRunsAfterTheWaitIsInterruptedAndNeverSentAgain`. Tests with only an upper limit ("faster than ...") can be red on a slow computer too; that is another matter and was not looked at one by one. The tests of shared and phone use a clock of their own or no lower limit.
+
+**Results.** Local, own copy: the class 7 of 7; all unit tests once, 1,929, none failed, none skipped (a few of them start a throwaway database of their own). **Not run here:** integration and browser tests; the full run is CI on the commit of this note.
+
+**Self-check list:** 1, 4 and 5 (viewers, inputs, screens): nothing of the product changed. 2 and 3: the task of the review, no deviation. 6 nothing weakened: both limits are higher and count from the true beginning. 7 clean push: the format hook and CI.
