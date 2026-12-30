@@ -2129,3 +2129,45 @@ Plan check: Phase 1 fix round in plan ✅, branch ✅, no scope added ✅.
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **step 10** of the Phase 1 phase-end fix round (`docs/phases/P1-core/`), branch `phase/P1-phase-end-fix-round`. Read `CLAUDE.md`, `fix-round-plan.md`, the parts "Final run" of `04-test-report.md` and `05-security-report.md`, `02-design.md` section 17 and the newest notes in `HANDOFF.md`. Verify the round, close or send back every item, place the open backlog items, decide on the evidence for section 7a and on AC-B004.9, write `06-manager-review.md` and, on a sign-off, prepare one pull request to `housing_society_1`. The product owner merges it.
+
+---
+## 2026-12-30 — manager → product owner (fix round signed off)
+**Feature:** Phase 1 phase-end fix round, step 10  **Stage result:** DONE, signed off
+**Plan status set to:** fix round signed off; Phase 1 not signed off
+**Branch:** `phase/P1-phase-end-fix-round`
+
+### What I did
+- Reviewed batches 7 to 11 and the final run on code, tests and the results of CI: `06-manager-review.md`, "Final sign-off". No test and no server was started for it.
+- 34 items closed, so 60 of 62; B-007 (phones) and B-024 (reader) stay open; none sent back. 232 criteria: 231 met, AC-B004.9 partly and accepted.
+- B-123 to B-134 placed, new B-135 to B-138. README list "Before any server" and the missing release notes (V34, V35, V41, V42) brought in line.
+
+### Self-verification
+| Point | State |
+|---|---|
+| Every item closed or open with a reason | ✅ review, sections 2 and 3 |
+| No test removed, skipped or loosened | ✅ review, section 4; one change of method (`OneTimeTimingIT`, same limit) is named there |
+| Section 7a, AC-B004.9, load test, deviations decided | ✅ review, section 5 |
+| Load test of 120 minutes | ❌ **not run** for the present code: B-136, before other people can reach a server |
+| Points 1, 4 and 7 of section 7a | ⚠️ enough for this sign-off; measured again with saved results (B-136) |
+| Defaults D-1 to D-53 | None approved; all in one table, review section 7 |
+
+### Open, waiting on the product owner
+1. Review and merge the pull request `phase/P1-phase-end-fix-round` → `housing_society_1`.
+2. Before the sign-off of Phase 1: review the defaults (first D-46, D-41, D-6, D-4, D-24, D-37), B-036, B-088 (ten job names), public or private repository.
+3. Before a server or a real society: the list in the README, "Before any server".
+
+Plan check: Phase 1 fix round in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge), then `manager` |
+| **Feature** | Phase 1, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round`; after the merge a new branch from `housing_society_1` |
+| **Ready to start?** | ✅ Yes for the review. ❌ Not yet for the manager: the merge and your answers come first |
+| **Command** | After the merge: `/status` |
+| **Read first** | The pull request; `06-manager-review.md`, "Final sign-off", sections 5 and 7; `fix-round-plan.md` 8.3 |
+| **Waiting on you** | The merge; the defaults; B-036; B-088; public or private repository |
+
+**Copy-paste prompt (after the merge and with your answers):**
+> Use the **manager** agent for the **sign-off of Phase 1**. The pull request of the fix round is merged. Read `CLAUDE.md`, `docs/PROJECT_PLAN.md` (section 3, phase-end checks), `docs/phases/P1-core/fix-round-plan.md` section 8.3 and `docs/phases/P1-core/06-manager-review.md`. My answers: defaults D-1 to D-53: …; B-036: …; B-088: …; repository public or private: …. Record them, say what still blocks the sign-off, and propose the first batch of Phase 2 (it begins with B-129 and B-125).

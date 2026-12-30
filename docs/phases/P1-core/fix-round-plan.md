@@ -33,7 +33,7 @@ Status values: `Pending` · `Running` · `Built` · `PASS` · `FAIL` · `Not run
 | 7f | architect | **A short design, `02-design.md` section 16:** B-120 for batch 7, with B-119 and B-121; the words of B-118 and B-122; AC-B114.5; the text of 15.5 as built. Nothing else | **Done 2026-12-29** (`02-design.md` section 16): one caller has 4 requests at work and 46 that wait, counted before the login check, for every role and for a caller without a login; 3 requests of a society wait for its lock; a refused read is asked again by the app, a change never. B-119: enough is taken away, the rest accepted. B-121: a counted action, no new name. Tasks T-7.5 to T-7.9 for run 7a, 16 criteria, defaults D-46 to D-53, none approved; dated note in ADR-019; **no migration, V39 stays with T-7.1.** Next: developer, batch 7, run 7a |
 | 8 | developer | Batches 7 to 11. **Batch 7 in two runs:** 7a (first the fourth part of the integration tests, section 3; then T-7.4, T-7.5 to T-7.9: `02-design.md` 16.10), 7b (T-7.1 with V39, T-7.2, T-7.3) | **Batch 7, run 7a: Built** 2026-12-29 (`03-dev-notes.md`, "Batch 7, run 7a", CI 52549287632): 21 of 21 criteria met in the tests. **Run 7b: Built** 2026-12-29 (`03-dev-notes.md`, "Batch 7, run 7b", CI 52568935558): 12 of 12 criteria met in the tests. **Batch 7: Built.** **Batch 8: Built** 2026-12-30 (`03-dev-notes.md`, "Batch 8", CI 52596126051): all criteria met in the tests. **Batch 9: Built** 2026-12-30 (`03-dev-notes.md`, "Batch 9", CI 52617871034): 25 of 25 criteria met in the tests. **Batch 10: Built** 2026-12-30 (`03-dev-notes.md`, "Batch 10", CI 52632286280): 27 of 27 criteria met in the tests. **Batch 11: Built** 2026-12-30 (`03-dev-notes.md`, "Batch 11", CI 52647358100): 16 of 16 criteria met; B-024 stays open until the texts are read. **All batches are built. Next: step 9** |
 | 9 | tester, then security-tester | **Final run** (sections 7 and 7a) | **Tester part done** 2026-12-30: PASS WITH MINOR ISSUES (`04-test-report.md`, "Final run"): 121 of 121 criteria of batches 7 to 11 met; points 2, 3, 5 and 8 of 7a passed on the started server; point 6 partly, measured again on mains power the same day: **AC-B004.9 stays open for the architect** by the first condition of section 3 (one refusal at second 32; 7 of 192 refused, at gate G-1 7 of 191; the tester would keep D-37 with a corrected reason). **Architect 2026-12-30:** the acceptance of D-37 stays with a corrected reason and a corrected first condition, nothing to build (`02-design.md` section 17, and section 3 below); the Manager closes the item; the load test ran 15 minutes on battery, the run of 120 minutes was **stopped after 11 minutes** for lack of memory on the laptop, so P5, G1 and G2 are **not measured** (report, section 9). No Critical or Major defect. **Security tester part done** 2026-12-30: PASS WITH RISKS (`05-security-report.md`, "Final run"): no Critical, no High; points 1, 4 and 7 of 7a hold on the started server, but the raw results were not saved, so the Manager decides on that evidence; new O-F-1 (Low, B-134). **Step 9 closed. Next: manager (step 10)** |
-| 10 | manager | Review of the round, pull request | Pending |
+| 10 | manager | Review of the round, pull request | **Done 2026-12-30: signed off** (`06-manager-review.md`, "Final sign-off"). 34 items closed, 60 of 62 in all; B-007 and B-024 stay open; none sent back. One pull request to `housing_society_1`; the product owner merges |
 
 One developer run for each batch. Each item has its own commit (`P1: dev — B-0XX <what>`), notes go to `03-dev-notes.md` in this folder. CI is green before the next batch starts. If a batch is too large for one run, the developer stops after a finished item and the next run goes on there.
 
@@ -50,12 +50,12 @@ One developer run for each batch. Each item has its own commit (`P1: dev — B-0
 | 5 | Nobody can be kept out | B-089, B-090, B-095, **B-111 (new, architect 2026-12-28)** | 3 + 1 | Done (V37; B-111 no migration) | **Closed** |
 | 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098, **B-112 (new, architect 2026-12-28)**, **B-113 to B-117 (new, architect 2026-12-28 after gate G-2)** | 6 + 1 + 5 | Done (V38; B-112 to B-117 no migration) | **Closed** (B-114 with AC-B114.5 partly) |
 | | **Gate G-2** | | | | **Done** 2026-12-29 |
-| 7 | Files | B-065, B-084, B-069, **B-107 (new, with SEC-G1-5)**, **B-120, B-119, B-121 (new, gate G-2)** | 3 + 1 + 3 | Done (V39 with T-7.1; B-107 and B-119 to B-121 no migration, section 16) | **Built** 2026-12-29, not checked yet |
-| 8 | Exports and push tokens | B-082, B-083, B-085, B-044, **B-102 (new), B-106 (new)**, **B-122 (new)** | 4 + 2 + 1 | Done (V40; B-122: section 16.9) | **Built** 2026-12-30, not checked yet |
-| 9 | Notices and complaints | B-067, B-074, B-075, B-076, B-077, B-072, **B-105 (new)**, **B-118 (new)** | 6 + 1 + 1 | Done (V41; B-118: section 16.9) | **Built** 2026-12-30, not checked yet |
-| 10 | Billing and expenses | B-048, B-055, B-057, B-050, B-049, B-059, B-052, B-060 | 8 | Done (no migration) | Pending |
-| 11 | Screens | B-043, B-022, B-087, B-024 (part), B-007 point O-4, **B-104 (new)** | 5 + 1 | Done (V42) | **Built** 2026-12-30 |
-| | **Together** | B-004 is counted once | **45 + 5 + 2 + 5 + 5 = 62** | | **26 closed, 36 open** |
+| 7 | Files | B-065, B-084, B-069, **B-107 (new, with SEC-G1-5)**, **B-120, B-119, B-121 (new, gate G-2)** | 3 + 1 + 3 | Done (V39 with T-7.1; B-107 and B-119 to B-121 no migration, section 16) | **Closed** 2026-12-30 |
+| 8 | Exports and push tokens | B-082, B-083, B-085, B-044, **B-102 (new), B-106 (new)**, **B-122 (new)** | 4 + 2 + 1 | Done (V40; B-122: section 16.9) | **Closed** 2026-12-30 |
+| 9 | Notices and complaints | B-067, B-074, B-075, B-076, B-077, B-072, **B-105 (new)**, **B-118 (new)** | 6 + 1 + 1 | Done (V41; B-118: section 16.9) | **Closed** 2026-12-30 |
+| 10 | Billing and expenses | B-048, B-055, B-057, B-050, B-049, B-059, B-052, B-060 | 8 | Done (no migration) | **Closed** 2026-12-30 |
+| 11 | Screens | B-043, B-022, B-087, B-024 (part), B-007 point O-4, **B-104 (new)** | 5 + 1 | Done (V42) | **Closed** 2026-12-30, but B-024 (reader) and B-007 (phones) stay open |
+| | **Together** | B-004 is counted once | **45 + 5 + 2 + 5 + 5 = 62** | | **60 closed, 2 open** (B-007, B-024) |
 
 ### The findings of gate G-1: where they go (Manager, 2026-12-28)
 | Item | Severity | Place | Task | Why there |
@@ -93,6 +93,8 @@ That is 20 criteria more: 186 in all, 45 judged at G-1, **141 to go**.
 
 **Added by the architect 2026-12-29, step 7f** (`02-design.md` section 16; the Manager confirms at the review of the round): B-120 with AC-B120.1 to .10 (16.7), B-119 with AC-B119.1 and B-121 with AC-B121.1 to .3 (16.8), B-118 with AC-B118.1 and B-122 with AC-B122.1 (16.9). That is 16 criteria more: **233 in all, 111 judged, 122 to go.** The text of AC-B114.5 is corrected (16.9); the Manager sets it again at the review of the round. AC-B107.6 is corrected (16.2).
 
+**Manager 2026-12-30: 232, not 233.** The five items of gate G-1 brought 19 criteria and not 20 (7 + 3 + 3 + 2 + 4); every later sum carried that one along. 45 judged at G-1, 66 at gate G-2, 121 in the final run. The 16 criteria of step 7f and the corrected text of AC-B107.6 are confirmed. **AC-B114.5 is met** with its corrected text. **231 met, 1 partly (AC-B004.9, accepted).**
+
 ### The open points of gate G-2: where they go (Manager, 2026-12-29)
 | Item | Severity | Place | Why there |
 |---|---|---|---|
@@ -114,7 +116,7 @@ That is 20 criteria more: 186 in all, 45 judged at G-1, **141 to go**.
 3. the server restarts or leaves its memory limit;
 4. more than twice as many uploads are refused as in the run of 2026-12-30 on mains power on the same computer: more than 14 of all, or more than 6 in one scene.
 
-The Manager closes the item. Two proposals of the architect for the backlog are in section 17.6 of the design (the scenes of the tool, Low; the first real server).
+**Closed by the Manager 2026-12-30** as partly met, the rest accepted (`06-manager-review.md`, 5.2). The two proposals of section 17.6 of the design are B-135 and B-136.
 
 **Where the order differs from the plan of 2026-12-27, and why**
 - B-015 and B-025 go with B-099 instead of B-004: same file (`ci.yml`), and B-015 allows it.
@@ -315,6 +317,8 @@ The points below were run only with a stand-in, only by hand by the developer, b
 
 They need about 2.5 GB of free memory for the definition and nothing heavy next to it. A point that cannot be run is "not run" and comes back to the Manager.
 
+**Result (Manager 2026-12-30, `06-manager-review.md`, 5.1 to 5.3):** points 2, 3, 5 and 8 passed. Points 1, 4 and 7 hold by the statement of the security tester and by tests in CI; their raw results were not saved. That is enough for the sign-off of the round, and they are measured again with saved results before other people can reach a server (B-136). Point 6: AC-B004.9 closed as accepted; **the load test of 120 minutes was not run** (B-136).
+
 **Stay "not run", by anybody:** a real server, a real domain, a certificate of a public authority, a real mailbox, the device checks, IPv6, two servers behind one proxy, a strict profile as a whole server (its checks have unit tests).
 
 ## 8. Phase-end checks
@@ -333,13 +337,13 @@ They need about 2.5 GB of free memory for the definition and nothing heavy next 
 **Skipped tests in that run:** one is B-013. The other is `BillingAutoRunJobIT.notDueBeforeTheBillDay`, which skips itself from the 28th to the end of a month; the run was on the 28th. Compare "Tests run", not the number of skipped tests.
 
 ### 8.2 Closed by this round
-All items of section 3; the final run of section 7. State 2026-12-28: batches 1 to 4 closed at gate G-1 (10 items); 40 items, gate G-2 and the final run pending. After the reports of gate G-2: five more items (B-113 to B-117), repaired before the gate closes. **State 2026-12-29: gate G-2 closed, batches 1 to 6 closed (26 items), 36 items and the final run open.**
+All items of section 3; the final run of section 7. State 2026-12-28: batches 1 to 4 closed at gate G-1 (10 items); 40 items, gate G-2 and the final run pending. After the reports of gate G-2: five more items (B-113 to B-117), repaired before the gate closes. **State 2026-12-29: gate G-2 closed, batches 1 to 6 closed (26 items), 36 items and the final run open.** **State 2026-12-30: signed off; 60 items closed, B-007 and B-024 open.**
 
 ### 8.3 Left after the round: only the product owner can do these. Not run, not passed
 | What | Needed before |
 |---|---|
 | Mail provider and own sender domain (Q18); then OC-1 to OC-8 and a login with a code from a real mailbox | First real society |
-| A server with domain and certificate; then the checks of batch 4 on it | Anybody else reaches HSP |
+| A server with domain and certificate; then the checks of batch 4 on it and the measurements of B-136 (with the load test of 120 minutes) | Anybody else reaches HSP |
 | `HSP_OPERATOR_EMAIL` set and a warning seen in that real mailbox (B-073) | Anybody else reaches HSP |
 | An e-mail address for every Society Admin | First real society |
 | Phone checks: F-001 AC-7.3 and 7.5, DC-1 to DC-5 and DC-7 to DC-17, iPhone check (DC-6 is with F-026); DC-10 also needs a Firebase project and an Apple membership | First mobile release |

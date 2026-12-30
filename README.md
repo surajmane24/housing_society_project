@@ -314,7 +314,9 @@ The start-up check looks at settings only. **A server that starts is not a permi
 **Before other people can reach a server:**
 
 - B-004: the TLS proxy, HSTS, the real address of the caller and the limits behind it are built and tested with a certificate of their own ([Server](#server-b-004-b-030)); **a real server, a real domain and a public certificate: not run**
-- B-107 (a few files at a time for each person), B-102 (check of the secrets), B-106 (the messages of the step `migrate`) and B-044 (push tokens stored encrypted, [The data key](#the-data-key)): built in the Phase 1 fix round, **not checked yet by the tester and the security tester**. B-104 ("System status" behind the proxy) and B-105 (a text): **not built yet**
+- B-107 (a few files at a time for each person), B-102 (check of the secrets), B-106 (the messages of the step `migrate`) and B-044 (push tokens stored encrypted, [The data key](#the-data-key)): built and checked in the Phase 1 fix round, like B-104 ("System status" behind the proxy) and B-105 (a text)
+- **B-136: the load test of 120 minutes was not run for the present code** (stopped after 11 minutes on 30 December 2026; the last complete run is from 26 December 2026, before the fix round). It is run on this server or on a computer of its size, with the other measurements of B-136, and the results are saved
+- B-134: the images of the server definition are checked for known weaknesses: not built yet
 - B-073: `HSP_OPERATOR_EMAIL` is set and a warning was seen in that mailbox: not run ([Warnings to the operator](#warnings-to-the-operator-b-073))
 
 **Before the first real society, besides these:**
@@ -323,13 +325,14 @@ The start-up check looks at settings only. **A server that starts is not a permi
 - **A login was tried with a code from a real mailbox** (OC-5; on a phone DC-15)
 - **Every Society Admin who exists before the update to F-025 has an e-mail address, entered before the update**, see the release notes; otherwise he cannot log in any more and cannot help the others
 - **The product owner has read and approved the Hindi and Marathi texts of F-025 and of the Phase 1 fix round (`notifications-p1`).** Until then the mails go out in English. After the approval: `HSP_NOTIFICATION_UNAPPROVED_BUNDLES=` (empty). If only those of F-025 are approved: `HSP_NOTIFICATION_UNAPPROVED_BUNDLES=notifications-p1`
-- B-091 and B-097 (the former mailbox is always told; a mail to an address nobody confirmed names nobody): built with batch 6 of the Phase 1 fix round, **not checked yet by the tester and the security tester (gate G-2)**; the figures and the texts are defaults that the product owner has not reviewed
-- B-089, B-090 and B-095 (nobody can be kept out of his account by requests of somebody else): built with batch 5 of the Phase 1 fix round, **not checked yet by the tester and the security tester (gate G-2)**; how the operator frees a number is a default that the product owner has not reviewed
-- B-065 (virus check of uploaded PDFs): built with batch 7 of the Phase 1 fix round, **not checked yet by the tester and the security tester (gate G-2)**; its figures and texts are defaults that the product owner has not reviewed
-- B-082 to B-085 (exports and large pictures): built with batches 7 and 8 of the Phase 1 fix round, **not checked yet by the tester and the security tester**
-- B-067 (limit for notices), B-074 to B-077 (four points of the complaints): **not built yet**
+- B-091 and B-097 (the former mailbox is always told; a mail to an address nobody confirmed names nobody): built and checked in the Phase 1 fix round; the figures and the texts are defaults that the product owner has not reviewed
+- B-089, B-090 and B-095 (nobody can be kept out of his account by requests of somebody else): built and checked in the Phase 1 fix round; how the operator frees a number is a default that the product owner has not reviewed
+- B-065 (virus check of uploaded PDFs): built and checked in the Phase 1 fix round; its figures and texts are defaults that the product owner has not reviewed
+- B-125 (a warning when the virus signatures are old) and B-124 (two texts that still say that PDFs are not checked): **not built yet**
 
-Done in the Phase 1 fix round (28 December 2026): B-015, B-028, B-030, B-046, B-062, B-073 and B-093.
+Before a second society uses the same server: B-137 (several callers together): **not built yet**.
+
+Done in the Phase 1 fix round (28 to 30 December 2026): B-015, B-028, B-030, B-044, B-046, B-062, B-067, B-073 to B-077, B-082 to B-085 and B-093.
 
 Done with F-025: B-010 (`renew-invite`), B-017 (limit for family members) and B-045 (separate mail limits).
 
@@ -531,6 +534,12 @@ The approval of expenses by a second person is Off until the society switches it
 3. The application encrypts the tokens that are there at its first start and says how many. Nobody has to log in again.
 4. New command `rekey-data` for a change of the key.
 5. A file that takes too long to make says so and counts as a try (B-083). _Flats → Export_ has the limits of every other export: 30 files an hour, one at a time (B-085).
+
+**Phase 1 fix round, the other migrations (V34, V35, V41, V42).** No new secret.
+
+1. V34 deletes people without any membership, whom no screen could show. It stops and changes nothing when other rows still refer to such a person.
+2. V35 adds the counters of the request limits, see [Limits for heavy requests](#limits-for-heavy-requests-b-004).
+3. V41 (complaints) and V42 (flat labels in natural order, 2 before 10) write tables anew, so **the server is stopped while the step `migrate` runs**. V42 took 20 seconds for about 360,000 bills and payments on a laptop. From about one million bills and payments on plan a longer stop, and have free disk of at least the size of the database.
 
 ## First society and first login (F-002)
 
