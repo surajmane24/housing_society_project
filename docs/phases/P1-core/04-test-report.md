@@ -441,3 +441,70 @@ Does it take the sense out of B-116? No: before, each request told about several
 
 ## ▶ START NEXT AGENT
 See the end of the note "tester → security-tester (re-check of BUG-6)" in `HANDOFF.md`.
+
+---
+# Part "Final run": the whole round (step 9)
+**Date:** 2026-12-30 · **Round:** 1 · **Tested state:** `8e7534b1` · **CI of the tested code:** 52655121339, green in all ten jobs
+
+## Verdict: not given yet, this part is written while the run goes on
+
+## 1. All tests (a)
+CI 52655121339 on the last commit is the full run. I compared its log with the source.
+
+| Suite | Tests | Result |
+|---|---|---|
+| Unit tests of the backend | 1,929 in 140 classes | green, none skipped |
+| Integration tests | 516 + 710 + 426 + 908 = 2,560 in 419 classes | green, 2 skipped as before (one of `BillingAutoRunJobIT` from the 28th to the end of a month, one of `PeopleTesterIT`, B-013) |
+| Browser | 54 + 42 + 40 = 136 | green |
+| Shared / web / phone | 1,312 / 748 / 486 | green |
+| Lint, type check, format, secret scan, package checks, contract, builds | | green |
+
+- **Every integration class ran exactly once.** 420 files end with `IT`; the one without a run is the abstract `AbstractPermissionMatrixIT`. No class ran twice. The unit classes: the same, none missing.
+- No test is switched off or repeated until it passes (searched: `@Disabled` once, the known one of B-013; no `skip`, `only` or `fixme`; `retries: 0`).
+
+| Job | Time (limit 13:00) | | Job | Time |
+|---|---|---|---|---|
+| `backend` | 2:42 | | `frontend` | 3:16 |
+| `backend-integration-1` | 7:33 | | `e2e-1` | 8:22 |
+| `backend-integration-2` | 8:02 | | `e2e-2` | 5:43 |
+| `backend-integration-3` | 7:13 | | `e2e-3` | 6:23 |
+| `backend-integration-4` | **11:22** | | `server` | 3:19 |
+
+**`backend-integration-4`: why it swings, found.** The order of the classes is not the same on every computer of CI. I compared five runs: in the three slow ones (11:22, 11:39, 11:49) `ReportSpeedIT`, which leaves a society with 50,000 complaints, ran before `OperatorWarningsIT`, whose job goes through every society; it then took 159 to 169 seconds. In the two fast ones (6:37, 6:46) it ran after it, and `OperatorWarningsIT` took 37 to 38 seconds. That is about 2 of the 5 minutes; in the slow order the other large classes take about twice as long, too. **No new split is needed before the pull request:** the slow order stays 1:11 or more below the limit in all three runs. It is the smallest distance of all jobs, so the next feature that adds to part 4 should first move `com.hsp.report` to part 3, which also ends the dependence on the order. Backlog, section 3.
+
+## 2. Inbox time (g, B-047)
+`NotificationTimingTesterIT` in the same run: 6,000 Inbox items of a bill run in **3.4 s**, of a one-time charge in **3.7 s** (limit 60 s). Before the round 3.2 s.
+
+## 3. The update from V33 to V42 with much data (c, B-106, AC-B044.2, B-043)
+An own database (PostgreSQL 16.16) at V33 was filled with invented data and updated with the step `migrate` of the finished package, as the owner `hsp_owner`, who is **no superuser**.
+
+| | One big society, 5 years | Four big societies on one server |
+|---|---|---|
+| Flats | 2,970 | 11,880 |
+| Bills / payments / dues | 178,200 each | 712,800 each |
+| Records of flats without a bill / wings | 18,000 / 30 | 72,000 / 120 |
+| V34 to V41 | 13 to 99 ms each | 14 to 102 ms each |
+| **V42 (labels in natural order)** | **20 s** | **78 s** |
+| Whole step, with the start of Java | 24 s | 82 s |
+| **Extra disk while V42 runs** | **229 MB** | **915 MB** |
+| Size of the database before / after | 328 / 330 MB | 1,321 / 1,278 MB |
+
+- **The time grows in a straight line:** about 55 millionths of a second for a bill or a payment. The extra disk is about the size of the five tables that are written again (bills, payments, dues, flats, wings), and it is free again afterwards.
+- **For the operator:** up to about 500,000 bills and payments together the stop stays under half a minute (on this computer; a small server may need two to three times as long). **From about one million bills and payments on, plan a longer stop, and have free disk of at least the size of the database.** One society of 500 flats needs about 80 years for that. The README does not say this; one sentence is enough (backlog, section 9).
+- **Other columns as before:** the number of rows and a checksum over every old column of the five tables and the skipped flats are the same before and after, in both databases.
+- **The order is right:** 2,970 labels sorted by the new column are the order that a rule of my own gives (`A4-1`, `A4-2`, `A4-007`, `A4-7`, … `A4-10`).
+- **A dump can be restored:** `pg_dump -Fc` (4.5 s, 43 MB) and `pg_restore` into a new, empty database (27 s) ended without an error, although the new columns use a function of HSP. Afterwards: the same checksums, no wrong order key, the owner of every table and the rights of the function right, the application without a society sees no bill, and `migrate` says "The database is at V42 already. Nothing was migrated."
+- The first try on a copy of the database was **refused before anything changed**, because the copy had lost a right of the preparation (temporary tables): "NOT DONE. Nothing was changed." with the reason; after the command of the README it worked. That is AC-B106.1 on a case I had not planned. Somebody who restores a dump into a new database meets the same line, and it says what to do.
+
+## 4. Older tests with a changed expectation
+I compared the test folders line by line with the state before batch 7 (`git diff 4622dbae..HEAD`). **Every changed expectation follows from a criterion.** No test was removed; the renamed ones ("recorded", "knownGap") now expect what the criterion says.
+
+| Changed | Because of |
+|---|---|
+| `SpreadsheetSecurityTest`, `ReportSecurityIT`, `ExportGateSecurityIT` (known gaps turned round) | AC-B082.2, AC-B083.2 |
+| `NoticeFilesIT` (order of the files) | AC-B069.3, named there |
+| `OneTimeTesterIT` (short title with an emoji, category on the PDF), `ExpenseTesterIT` (reason with special spaces) | AC-B050.3, AC-B049.2, AC-B057.2 |
+| `LinkReadsSecurityTesterIT`, `OneTimeSecurityTesterIT` (link without a date, late fee) | AC-B048.1, AC-B052.6 |
+| `FormerMailboxPlaceIT`, `AdminLimitIT` (what is counted and recorded at a refusal) | B-119, B-121 (gate G-2) |
+
+Changed, but not named in the lists of the developers, all harmless: `IntegrationPartsTest` (four parts instead of three), `StorageStartupCheckIT` (one more check), additions in `ExpenseCreateIT`, and helpers (`FaultyObjectStore`, `renderApp.tsx`, `reset.sql`, `support.ts`, `application-test.yml`).
