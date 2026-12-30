@@ -49,3 +49,15 @@ The security tester repeats 1 to 5 with his own files (AC-2.6). If a guard does 
 **Typed cells (F-012 design D-7).** Point 4 ("every text cell is a string cell") stays as it is. New, for values that are not texts: `Cells.money` (number cell, format `#,##0.00`; refuses more than 2 decimals or an absolute value of 10^13 or more, so no paisa is lost), `Cells.count` (format `0`), `Cells.date` (date cell, format `dd-mmm-yyyy`), `Cells.bold(...)`. A plain `BigDecimal`, `LocalDate` or text is written exactly as before, so the flat export and its re-import do not change. A bold text is still checked for the quote prefix. No formula is written; a total row holds a value HSP added up. The streaming writer now compresses its temporary files. Report files are described once (`ReportDocument`, ADR-018) and written through this component only.
 
 **The limits hold for the whole Java process (F-012 BUG-4, developer, 2026-12-26).** `SpreadsheetReader` sets them in Apache POI when it is first used; from then on every other reading with POI in the same process has them too, and a larger part is cut off, not refused. Writing is not affected. HSP reads with POI only in `SpreadsheetReader`; tests read large exported files with `HarmlessCellsCheck`.
+
+## Remark of 2026-12-31 (F-012.1 design, architect): files HSP did not make, `.csv`, and lines that are kept
+
+**Nothing below was run in the design stage.** Details: `docs/features/F-012.1-bank-statement-payments/02-design.md` section 5.2, and ADR-020.
+
+1. **A second way into the reader.** A bank statement is not HSP's template: it has no marker sheet and its headings stand in any of the first 40 rows. `SpreadsheetReader.readGrid(bytes, GridLimits)` answers the cells of the first visible sheet as texts, with every guard of point 7 and of the remark of 2026-12-26 in the same order, and with sizes of its own that are **smaller** than the ones of the whole process (3 MiB a part, 4 MiB in all, counted by HSP before the library opens the file). `read` for the template is unchanged. A formula or error cell is still only flagged (point 3).
+2. **Reading `.csv`.** `DelimitedTextReader` in the same package, written by us, no library (ADR-020). A `.csv` has no formula: every cell is text and nothing is worked out. Point 4 and ADR-018 ("no CSV") are about files HSP writes and do not change.
+3. **Point 5 for a statement.** The preview stores nothing, as here. The save reads the same file again with its SHA-256, as here. Different: it does not save all or nothing as final data, it stores the lines of money in as work that stays open for days, and never the file. The reason is in ADR-020.
+4. **Point 6 for a statement:** one upload per bank account at a time, with the same kind of lock.
+
+**What the developer checks in F-012.1 T-3 and writes under this remark with the results:** the checks 1 to 4 of the table of 2026-12-26 for `readGrid`, with files made in the tests; the smaller sizes at their borders; the limits of the `.csv` reader (rows, columns, cell, a quote that never closes, a zero byte, each encoding); that a cell beginning with `=`, `+`, `-` or `@` is never worked out and is shown as text.
+

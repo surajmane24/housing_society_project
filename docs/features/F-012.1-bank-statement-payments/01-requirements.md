@@ -5,6 +5,8 @@
 
 **Not checked:** no real bank statement was available. What banks print is taken from public descriptions of statement formats, not from a file of the society's bank (section 0.2, Q12).
 
+**Notes of 2026-12-31 (architect, with the design):** this file was written before F-025 and the Phase 1 fix round. Section 13 at the end lists each point that no longer fits and its smallest correction. Where a criterion below carries the mark **[N-n]**, read it with note N-n. No story or criterion was added or removed.
+
 **How to read this file:** rules marked **[Qn]** rest on the recommended default of question Qn (section 10). **Default applied, product owner to review; no default is approved.** Everything else is a fixed requirement.
 
 ## 0. Scope, dependencies and overlaps
@@ -77,7 +79,7 @@ As a Treasurer I want to name the society's bank accounts so that each statement
 
 ### US-2 Upload a statement and show HSP the columns
 As a Treasurer I want to upload the file as I get it from the bank so that I do not have to rebuild it first.
-- **AC-2.1** Given an `.xlsx` or `.csv` file of at most 5 MB and 5,000 rows [Q2, Q13], When I upload it, Then **no payment is recorded** and I see how HSP read it: which row holds the headings, and which column is the date, the bank text, the money in, the money out, the reference and the balance.
+- **AC-2.1** **[N-3]** Given an `.xlsx` or `.csv` file of at most 5 MB and 5,000 rows [Q2, Q13], When I upload it, Then **no payment is recorded** and I see how HSP read it: which row holds the headings, and which column is the date, the bank text, the money in, the money out, the reference and the balance.
 - **AC-2.2** Given rows with bank name, address or account details above the headings, Then HSP finds the heading row by itself within the first 40 rows; if it cannot, I choose the row.
 - **AC-2.3** Given HSP proposed a wrong column, Then I can change it and the first 10 lines on the screen change at once. Date, bank text and money in are required; the others are optional.
 - **AC-2.4** Given a file with one amount column and a "Dr/Cr" column (or "Cr" behind the amount), Then I can choose that form and money in is read correctly.
@@ -108,7 +110,7 @@ As a Treasurer I want HSP to notice what is already in the books so that no paym
 As a Treasurer I want HSP to tell me who paid so that I only look at the unclear lines.
 - **AC-5.1** Given a line, Then it has exactly one state: **Matched**, **Check**, **No match**, **Already recorded**, **Recorded**, **Set aside** or **Date not allowed**.
 - **AC-5.2** Given a sure sign (BR-4) and every sure sign points to the same one flat, Then the line is "Matched" with that flat, and it shows **why** ("Flat A-302 in the bank text"). AC-4.4 and AC-4.5 go before this rule.
-- **AC-5.3** Given only weak signs (BR-5), or sure signs that point to different flats, Then the line is "Check" with up to 3 suggested flats, each with its reason. Nothing is chosen for me.
+- **AC-5.3** **[N-9]** Given only weak signs (BR-5), or sure signs that point to different flats, Then the line is "Check" with up to 3 suggested flats, each with its reason. Nothing is chosen for me.
 - **AC-5.4** Given no sign at all, Then the line is "No match".
 - **AC-5.5** Given flats A-302 and B-302 and the text "MAINT 302", Then the line is "Check" with both.
 - **AC-5.6** Given the digits 302 are only a part of the reference, a phone number, a UPI ID, an IFSC code or a longer number, Then they are not a sign.
@@ -117,7 +119,7 @@ As a Treasurer I want HSP to tell me who paid so that I only look at the unclear
 
 ### US-6 Check and correct the lines
 As a Treasurer I want to settle the unclear lines quickly so that the statement is finished in one sitting.
-- **AC-6.1** Given a statement, Then I see its lines with date, amount, payer, bank text, state, flat and reason; tabs with counts for "Matched", "Check", "No match", "Done" and "Set aside"; and a search in payer, text, reference and flat label. A line "Date not allowed" is under "No match".
+- **AC-6.1** **[N-12]** Given a statement, Then I see its lines with date, amount, payer, bank text, state, flat and reason; tabs with counts for "Matched", "Check", "No match", "Done" and "Set aside"; and a search in payer, text, reference and flat label. A line "Date not allowed" is under "No match".
 - **AC-6.2** Given an open line, When I choose a flat by hand, Then the line is ready to record and shows "Chosen by <name>".
 - **AC-6.3** Given one transfer pays for several flats, When I split the line, Then I give 2 to 10 flats an amount each; the sum must be exactly the amount of the line. Each part becomes its own payment with the same reference (F-005 BR-2) [Q4].
 - **AC-6.4** Given HSP could not read a reference, Then I must type one before the line can be recorded (F-005 needs it for UPI and bank transfer).
@@ -129,18 +131,18 @@ As a Treasurer I want to settle the unclear lines quickly so that the statement 
 ### US-7 Record the payments
 As a Treasurer I want to record all sure payments with one press so that dues and receipts are up to date in minutes.
 - **AC-7.1** Given the tab "Matched", Then all its lines are ticked, except a line that still needs a reference (AC-6.4). Lines of "Check" and "No match" are never ticked by HSP; they can be ticked once a flat is chosen by hand.
-- **AC-7.2** Given ticked lines, When I press "Record", Then I see before anything is saved: the number of payments, the total, the number of flats, and that residents get a message. I confirm once [Q1, Q6].
+- **AC-7.2** **[N-5]** Given ticked lines, When I press "Record", Then I see before anything is saved: the number of payments, the total, the number of flats, and that residents get a message. I confirm once [Q1, Q6].
 - **AC-7.3** Given I confirm, Then each line becomes a normal F-005 payment: oldest dues first, own receipt number, audit row and message to the residents, exactly as if it had been typed by hand (BR-7).
 - **AC-7.4** Given one line cannot be recorded (the flat was deleted, the reference was used meanwhile, a rule of F-005), Then the others are recorded, and that line stays open with the reason. The result says how many worked and how many did not.
 - **AC-7.5** Given I press twice, two Treasurers press together, or the connection is lost and I try again, Then every line is recorded at most once.
-- **AC-7.6** Given 500 lines are recorded, Then another person can still save a payment or a bill change meanwhile; because of this feature he never waits longer than the limit that exists today (3 seconds, then "Billing is busy").
+- **AC-7.6** **[N-4]** Given 500 lines are recorded, Then another person can still save a payment or a bill change meanwhile; because of this feature he never waits longer than the limit that exists today (3 seconds, then "Billing is busy").
 - **AC-7.7** Given a recorded line, Then it shows its receipt number with a link, and the payment details show "From bank statement <account>, line of <date>".
 - **AC-7.8** Given the server stops in the middle, When I open the statement again, Then the recorded lines are "Recorded", the others are open, and no payment exists without its line.
 
 ### US-8 Remember who pays for which flat
 As a Treasurer I want HSP to learn from my choices so that next month there is less to check.
-- **AC-8.1** Given a line was recorded for exactly one flat and has a UPI ID, or else a payer name, Then HSP remembers "this payer → this flat", also when I had chosen the flat by hand [Q5].
-- **AC-8.2** Given the next statement has a line of the same payer, Then this is a sure sign (BR-4).
+- **AC-8.1** **[N-7]** Given a line was recorded for exactly one flat and has a UPI ID, or else a payer name, Then HSP remembers "this payer → this flat", also when I had chosen the flat by hand [Q5].
+- **AC-8.2** **[N-7]** Given the next statement has a line of the same payer, Then this is a sure sign (BR-4).
 - **AC-8.3** Given one payer was recorded for two different flats, or by a split, Then it is only a weak sign for all of them.
 - **AC-8.4** Given an owner or a tenant of the flat started or ended after the payer was last used, Then it is only a weak sign until I confirm it again. *(A tenant who moved out may now pay for another flat.)*
 - **AC-8.5** Given "Remembered payers", Then I see payer, flat and last use, can search, and can delete each one. A deleted one is not used again until the next recorded line.
@@ -157,20 +159,20 @@ As a Treasurer I want to undo a wrong match so that the money reaches the right 
 ### US-10 List of statements
 As a Treasurer I want to see which statements were uploaded so that no month is forgotten.
 - **AC-10.1** Given "Bank statements", Then I see per upload: account, period (first to last date), file name, who and when, number and sum of the lines, recorded, already recorded, set aside, still open; newest first, 20 per page, with a filter for the account.
-- **AC-10.2** Given days between two statements of an account are covered by no upload, Then the list shows "No statement for 01-Nov-2026 to 05-Nov-2026".
+- **AC-10.2** **[N-11]** Given days between two statements of an account are covered by no upload, Then the list shows "No statement for 01-Nov-2026 to 05-Nov-2026".
 - **AC-10.3** Given a statement of which nothing was recorded, Then I can delete it with its lines. Given one with a recorded line, Then it cannot be deleted.
 - **AC-10.4** Given lines are still open, Then the menu item "Bank statements" shows their number.
 
 ### US-11 Protection, privacy, audit and texts
 As the product owner I want bank data to be handled with care so that nobody sees more than he must.
 - **AC-11.1** Given any address of this feature, When a Committee member, Owner, Tenant, Family member or a person without a login calls it, Then it is refused; an id of another society is "not found".
-- **AC-11.2** Given an upload, Then the file itself is **not** kept. HSP keeps only the lines (money in). Money paid out and balances are read for AC-3.1 and AC-3.4 and then forgotten.
+- **AC-11.2** **[N-13]** Given an upload, Then the file itself is **not** kept. HSP keeps only the lines (money in). Money paid out and balances are read for AC-3.1 and AC-3.4 and then forgotten.
 - **AC-11.3** Given a line is older than 12 months after its upload, Then its bank text, payer name and UPI ID are deleted; date, amount, reference, state and receipt stay, and AC-4.1 and AC-4.3 still work [Q3].
 - **AC-11.4** Given a resident, Then no screen, receipt, message or answer shows him a bank text, a UPI ID or a remembered payer. "Received from" on his receipt is a name, as today.
 - **AC-11.5** Given the server log, Then it holds no bank text, name, UPI ID, reference or amount of a line.
 - **AC-11.6** Given the audit log, Then one row records each upload (account, period, counts), each "Record" press (counts, total), each line set aside or brought back, each deleted statement and each deleted payer. The payments write their own F-005 rows.
 - **AC-11.7** Given a bank text such as `=1+1` or `<script>`, Then it is shown as plain text everywhere.
-- **AC-11.8** Given a person uploads again and again, Then uploads are limited to 30 an hour per person, refused ones counted; the server stays inside the memory proven for uploads (the design states how).
+- **AC-11.8** **[N-3]** Given a person uploads again and again, Then uploads are limited to 30 an hour per person, refused ones counted; the server stays inside the memory proven for uploads (the design states how).
 - **AC-11.9** Given English, Hindi or Marathi, Then all texts exist in the three languages in the same commit, and the screens work at 390 px and 1280 px. The bank text is shown as it is.
 
 ### US-12 Proof that the matching is right
@@ -179,7 +181,7 @@ As the product owner I want the matching measured before I trust it with money.
 - **AC-12.2** Given the same set, Then the report states how many of the lines that carry a sure sign are "Matched"; at least 95 % is expected. Fewer is a finding, not a reason to loosen AC-12.1.
 - **AC-12.3** Given the set, Then it holds at least: flat label with and without dash, bill number, same flat number in two wings, digits inside a reference and a phone number, a relative who pays, one payer for two flats, a part payment, an overpayment, the same payment typed by hand before, two equal lines on one day, cheque, cash, interest, gateway pay-out, NEFT, IMPS and UPI.
 - **AC-12.4** Given the repository, Then it holds **no real** name, account number, UPI ID, phone number or reference.
-- **AC-12.5** Given 5,000 rows and 2,000 flats, Then the matched list appears within 30 seconds, and 500 payments are recorded within 120 seconds on the CI machine, with a progress display.
+- **AC-12.5** **[N-16]** Given 5,000 rows and 2,000 flats, Then the matched list appears within 30 seconds, and 500 payments are recorded within 120 seconds on the CI machine, with a progress display.
 
 ## 4. Business rules
 | ID | Rule |
@@ -187,10 +189,10 @@ As the product owner I want the matching measured before I trust it with money.
 | BR-1 | Everything belongs to one society and one bank account of it. |
 | BR-2 | Only money that came in is used. HSP never records money paid out from a statement (expenses stay in F-007). |
 | BR-3 | HSP suggests, a person records. There is no automatic recording, also not as a setting. [Q1] |
-| BR-4 | **Sure signs**, each a whole word in the bank text, ignoring case: (a) the number of a live bill, `2026-27/000123`, also with `-` or a space instead of `/`; (b) a flat label, `A-302`, also `A302`, `A 302`, `A/302`; (c) a remembered payer (US-8). The reference, UPI IDs, IFSC codes and phone numbers are taken out of the text before (a) and (b). |
-| BR-5 | **Weak signs:** (a) a flat number without its wing; (b) the payer's name equals the name of a current owner or tenant; (c) the amount equals the total dues of a flat; (d) a remembered payer in the cases of AC-8.3 and AC-8.4. Weak signs never add up to a sure one. |
+| BR-4 | **[N-10]** **Sure signs**, each a whole word in the bank text, ignoring case: (a) the number of a live bill, `2026-27/000123`, also with `-` or a space instead of `/`; (b) a flat label, `A-302`, also `A302`, `A 302`, `A/302`; (c) a remembered payer (US-8). The reference, UPI IDs, IFSC codes and phone numbers are taken out of the text before (a) and (b). |
+| BR-5 | **[N-9]** **Weak signs:** (a) a flat number without its wing; (b) the payer's name equals the name of a current owner or tenant; (c) the amount equals the total dues of a flat; (d) a remembered payer in the cases of AC-8.3 and AC-8.4. Weak signs never add up to a sure one. |
 | BR-6 | The amount never decides alone: many flats pay the same amount. |
-| BR-7 | The payment made from a line: flat = the chosen one; amount = the line (or its part); date received = the transaction date in the statement; mode = UPI when the bank text says UPI, else Bank transfer; reference = from the line, F-005 format (6 to 35 letters or digits); received from = the payer's name in the bank text, else the primary owner, and I can change it before recording; recorded by = the person who pressed "Record". |
+| BR-7 | **[N-8]** The payment made from a line: flat = the chosen one; amount = the line (or its part); date received = the transaction date in the statement; mode = UPI when the bank text says UPI, else Bank transfer; reference = from the line, F-005 format (6 to 35 letters or digits); received from = the payer's name in the bank text, else the primary owner, and I can change it before recording; recorded by = the person who pressed "Record". |
 | BR-8 | Because the transaction date counts, a payment made before the due date is on time, also when the statement is uploaded later (F-005 BR-6, BR-14). Late fees already billed are not taken back by themselves; the existing hint and waiver of F-005 apply. |
 | BR-9 | A line is the same line when account, date, amount, reference and bank text are the same; equal lines within one file are counted (AC-4.2). |
 | BR-10 | A line is recorded at most once. It opens again only by AC-9.1 and AC-9.3. |
@@ -326,6 +328,30 @@ Nothing is sent for an upload, for open lines or for a line set aside.
 | "BA verifies the dependencies" | Sections 0.2 and 0.3 |
 | "requirements, and list it down" | Sections 3 to 8 |
 | CLAUDE.md rule 8 (security), F-003 T-34 (texts) | US-11 |
+
+## 13. Notes of 2026-12-31 (architect): what changed since this file was written
+
+The numbers are the ones of `02-design.md` section 0 (C-n there = N-n here). **Default applied, product owner to review** for N-7 to N-11 (questions Q14 to Q20 of the design, section 11.6).
+
+| Note | Where | What is different now | Smallest correction |
+|---|---|---|---|
+| N-1 | Section 0.2, Q10, plan row | F-012, F-025 and the Phase 1 fix round are merged. F-012.1 is the next feature and is planned in Phase 2 by the Manager. The sentences "part of Phase 1 and M1" and "before F-025" are out of date | Q10 is answered by events |
+| N-2 | Section 6 | S-62 is a screen of F-025 | S-63 Bank statements, S-64 Upload, S-65 Statement, S-66 Bank accounts, S-67 Remembered payers |
+| N-3 | AC-2.1, AC-11.8 | Limits of heavy requests are counted per person and society for all servers (B-004); a statement needs the file twice, once to look and once to save | 60 sends of a file in an hour per person (= 30 statements), 240 per society, refused ones counted; one file is read at a time per server |
+| N-4 | AC-7.6, note 2 of section 11 | B-062 is closed (chunks of 500). Only 3 requests of a society wait for the billing lock, the next is refused at once (B-120) | The criterion stays; the recording gives the lock back after each line and pauses for others |
+| N-5 | AC-7.2, AC-7.5 | A request body is at most 64 KB; one person has 4 requests at work | The ticks are kept on the server; one press starts a run that goes on in steps of 25 lines |
+| N-6 | Section 11, `SpreadsheetReader` | It reads only HSP's own template | A second way in for files HSP did not make (ADR-010, remark of 2026-12-31) |
+| N-7 | AC-8.1, AC-8.2 | A general reader cannot know for sure which part of a bank text is the name | A UPI ID is remembered as a sure sign, a name as a weak sign only (Q16) |
+| N-8 | BR-7 | The same; the name is printed on a resident's receipt | "Received from" is the primary owner; the name from the bank text can be taken with one press (Q17) |
+| N-9 | BR-5 (c), AC-5.3 | Many flats often owe the same amount | The amount is a sign on its own only when at most 3 flats owe exactly it (Q14) |
+| N-10 | BR-4 (b) | A wing code may be digits only | `A302` and `A 302` count only when a letter meets a digit; otherwise `-` or `/` is needed (Q15) |
+| N-11 | AC-10.2 | HSP knows the first and last row of a file, not the period asked for | Text: "No lines between … and …. Check that no statement is missing." (Q19) |
+| N-12 | AC-6.1 | After 12 months text and payer are deleted (AC-11.3) | Such a line is found by reference and flat only |
+| N-13 | AC-11.2 | A file name from a bank often holds the account number | The file name is kept with runs of 5 or more digits masked |
+| N-14 | Section 11, "Reference already used" | A line gets its mode from a word in the bank text | For the form of F-005, UPI and Bank transfer become one space of references (Q20) |
+| N-16 | AC-12.5 | Nothing is measured; the pause of N-4 costs time on purpose | The criterion stays; a longer time on CI is a finding |
+
+Also new since 2026-12-31: the product owner decided "go with one general reader" (no code for a single bank, no outside service, no AI; PDF and `.xls` not in the first version), and a made-up sample statement with the expected result of each line is in `samples/`. It is not a real bank file; Q12 stays open.
 
 ## ▶ START NEXT AGENT
 | | |

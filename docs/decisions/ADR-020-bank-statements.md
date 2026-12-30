@@ -1,0 +1,40 @@
+# ADR-020: Bank statements: one general reader, lines kept, money through the payment service one line at a time
+
+**Status:** Accepted for the design · **Date:** 2026-12-31 · **Author:** architect · **Feature:** F-012.1 · **Design:** `docs/features/F-012.1-bank-statement-payments/02-design.md` (D-1 to D-17) · **Adds a library:** none · **Decided by the product owner (2026-12-31):** "go with one general reader"
+
+## Context
+
+The Treasurer uploads the statement of the society's bank account; HSP suggests the flat for each line of money that came in and records the sure ones as normal payments after one confirming press. Banks print different files, and no real statement has been seen. A wrong match moves the money of one family to another. Bank texts hold names and UPI IDs of people who may not live in the society. ADR-010 keeps nothing at a preview; ADR-015 allows one writer of the ledger; the billing lock must never be held for a whole batch (B-062).
+
+## Decision
+
+1. **One general reader in three layers that do not know each other.** Table readers turn a file into a grid of text cells (`.xlsx` through `SpreadsheetReader.readGrid`, `.csv` through the new `DelimitedTextReader`, both in `com.hsp.common.spreadsheet`). Statement reading turns a grid and a layout (heading row, column per field, form of the amount) into rows. Matching sees only rows. There is no code for a single bank, no outside service and no AI. The words by which headings, cheques and cash are recognised are data in a resource file. A later file type (PDF, `.xls`) is one more table reader.
+2. **The layout belongs to the bank account.** HSP proposes it, the Treasurer corrects it once, HSP remembers it and asks again when the headings change.
+3. **Looking stores nothing; saving stores the lines of money in and never the file.** The preview follows ADR-010 point 5. The save reads the same file again (SHA-256), and keeps only what the work needs: date, amount, reference, bank text, payer, UPI ID. Money paid out, balances and the rows above the headings are in no table.
+4. **A line is known by a keyed hash** (`KeyedHasher`) of bank account, date, amount, reference and bank text, with a counter for equal lines in one file, unique per bank account. The bank text, the payer and the UPI ID are deleted 12 months after the upload by an owner function without parameters; the key stays, so the same file is still recognised.
+5. **Money is written only by `PaymentService.record`,** one line per transaction, with the billing lock as the first statement. The link between a line and its payment is in the statement tables and is written in the transaction of the payment; `payment` gets no column. Each part of a line has its own request key, so one part can never give two payments. Between two lines the lock is free, with a short pause so that a waiting request gets it.
+6. **The matching is one pure function.** A sure sign is the number of a live bill, a full flat label, or a remembered UPI ID of exactly one flat. Names, amounts and flat numbers without a wing are weak signs and never add up to a sure one. Nothing is recorded without a person's press.
+7. **Module `com.hsp.statement`,** on which no module depends. `billing` tells it about a reversal with the event `PaymentReversed`.
+8. **No new permission:** every address needs `PAYMENTS_MANAGE`.
+
+## Alternatives
+
+| Option                                                              | Why not                                                                                                           |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| A reader per bank                                                   | Code for every bank and every change of its file; the product owner decided against it                            |
+| An outside service or AI to read or match                           | Statement data would leave HSP; no result that can be repeated and tested                                         |
+| A library for `.csv` (Apache Commons CSV)                           | The need is small, every limit must stop the reading early, and it would be one more item for the dependency scan |
+| Keep the uploaded file                                              | More personal data than the work needs; a stored file would need the rules of ADR-017                             |
+| Keep nothing between upload and recording (as ADR-010 for imports)  | The work on unclear lines takes days, and "already known" needs a memory                                          |
+| A column `origin` on `payment`                                      | Changes a table that is written once; a resident's answer could carry it by mistake                               |
+| One transaction for all ticked lines                                | Holds the billing lock for minutes (B-062); one bad line would undo all                                           |
+| A background job for the recording                                  | A worker, leases and a caller without a login for a task a browser can drive in steps that are safe to repeat     |
+| A plain hash of the line                                            | A short text can be found again by trying (B-075)                                                                 |
+| Encrypt bank text and payers                                        | Ends the search in lines and payers; names and numbers of residents are stored in clear as well                   |
+
+## Consequences
+
+- Until two real statements were read, the reading of real bank files and the matching of real bank texts are not proven (design 11.3). The word lists are a guess; the Treasurer can always set the columns by hand.
+- A file is read in memory, one at a time per server; the figures are estimates until measured (design D-13).
+- If the key of the server for keyed hashes changes, old lines are no longer recognised as the same; the reference check still protects recorded money.
+- F-022 (bank reconciliation) and F-013 (pay-outs of a gateway) can read the statement lines; they must go through services of this module.
