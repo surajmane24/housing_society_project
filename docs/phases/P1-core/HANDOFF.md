@@ -2013,3 +2013,33 @@ Plan check: Phase 1 fix round in plan ✅, all batches Built ✅, branch ✅, st
 > 9. Set step 9 in `fix-round-plan.md` (your half), add a line to the status log of `docs/PROJECT_PLAN.md`, append your note to `HANDOFF.md`, commit (`P1: security — final run`), push, and wait for CI. Next is the **manager** (step 10: `06-manager-review.md`, every item closed or sent back, the one pull request), or the **developer** if a Critical or High finding is open. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
 >
 > Report back: the verdict, each point of the checklist, points 4 and 7 of 7a, the findings with severity, B-123 and B-125, what was not run and why, the CI run, and the block.
+
+---
+## 2026-12-30 — tester → architect, the two open measurements of the final run
+**Feature:** Phase 1 phase-end fix round, step 9, the tester's half  **Stage result:** DONE WITH ISSUES (none blocks)
+**Branch:** `phase/P1-phase-end-fix-round`
+
+### What I did
+- `HeavyPictures` on mains power, all seven scenes: 7 of 192 refused (gate G-1: 7 of 191). Three of the four conditions of the plan are not met; the first one is: one refusal at second 32. It came on battery at second 33 too, so the battery is not the reason.
+- The load test of 120 minutes on mains power: **stopped after 11 minutes** for lack of memory on the laptop. P5, G1 and G2 are not measured. No error up to then.
+- Report section 9, verdict table, step 9 of the plan (tester's half), status log. No product code and no test changed.
+
+### Open questions
+- **Architect, then Manager:** does D-37 stay? My judgement: yes, but its reason "all in the first 20 seconds" is no longer right.
+- **Manager:** the 120 minutes once more with enough free memory before the first server, or accepted as not run.
+- No default is approved (D-1 to D-53).
+
+Plan check: Phase 1 fix round in plan ✅, branch ✅, step 9 tester half: AC-B004.9 partly, 120 minutes not measured.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `architect` |
+| **Feature** | Phase 1 phase-end fix round, AC-B004.9 and D-37, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` |
+| **Ready to start?** | ✅ Yes |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing for this step |
+
+**Copy-paste prompt:**
+> Use the **architect** agent for **AC-B004.9 and default D-37** of the Phase 1 phase-end fix round (`docs/phases/P1-core/`), branch `phase/P1-phase-end-fix-round`. Read `CLAUDE.md`, `04-test-report.md` part "Final run" section 9 ("On mains power"), `fix-round-plan.md` section 3 (the four conditions) and `02-design.md` sections 13.6 and 13.8. Decide whether the acceptance of D-37 stays, although one refusal came at second 32, and correct its reason; or name a remedy. Write a dated note into `02-design.md`; no product code. D-37 stays "Default applied, product owner to review". Commit on the feature branch, push, wait for CI. Next is the Manager.

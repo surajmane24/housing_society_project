@@ -447,15 +447,15 @@ See the end of the note "tester → security-tester (re-check of BUG-6)" in `HAN
 **Date:** 2026-12-30 · **Round:** 1 · **Tested state:** `8e7534b1` (product code; `7fb0e96f` after it changes one build tool) · **CI:** 52655121339 and 52681461811, both green in all ten jobs
 
 ## Verdict: PASS WITH MINOR ISSUES
-No Critical and no Major defect is open, so the round goes on to the security tester. Open and Minor: **AC-B004.9 opens again for the architect** (section 9), B-124 and B-129; the rest is Low (section 10). None blocks (ADR-008).
+No Critical and no Major defect is open, so the round goes on to the security tester. Open and Minor: **AC-B004.9 stays open for the architect**, also after the run on mains power (section 9), B-124 and B-129; the rest is Low (section 10). None blocks (ADR-008).
 
 | | Passed | Partly | Failed | Not run |
 |---|---|---|---|---|
 | Criteria of batches 7 to 11 (121, section 5) | 121 | 0 | 0 | 0 |
 | Points 2, 3, 5 and 8 of section 7a (section 8) | 4 | 0 | 0 | 0 |
-| Point 6 of section 7a (section 9): AC-B004.9 and the load test | 0 | 1 | 0 | the 120 minutes of load |
+| Point 6 of section 7a (section 9): AC-B004.9 and the load test | 0 | 1 | 0 | the 120 minutes of load: started on mains power, **stopped after 11 minutes** |
 
-**Not run by me:** the load test of 120 minutes; it needs mains power, and the laptop was on battery. **Not run, by nobody, and not counted as passed:** a real server, a real domain, a certificate of a public authority, a real mailbox, the device checks DC-1 to DC-17, a push to a real phone, IPv6, two servers behind one proxy. **B-024 stays open** until a reader named by the product owner has read the Hindi and Marathi texts.
+**Not run to its end:** the load test of 120 minutes. First the laptop was on battery; on mains power the run was stopped from outside after 11 minutes (section 9). P5, G1 and G2 are not measured. **Not run, by nobody, and not counted as passed:** a real server, a real domain, a certificate of a public authority, a real mailbox, the device checks DC-1 to DC-17, a push to a real phone, IPv6, two servers behind one proxy. **B-024 stays open** until a reader named by the product owner has read the Hindi and Marathi texts.
 
 **No default is approved.** D-1 to D-53: **Default applied, product owner to review.**
 
@@ -621,6 +621,9 @@ All services of `infra/server` were started on this laptop with own names, ports
 **The laptop was short of memory during this part** (0.26 GB free at the lowest). Nothing failed, but no time measured here says anything about a server.
 
 ## 9. The load test and AC-B004.9 (f, point 6)
+Two rounds, both on 2026-12-30: the first on battery (10:42 to 11:13), the second on mains power (12:21 to 12:48). **The second is below, under "On mains power";** the first stays as it was written.
+
+### On battery, 10:42 to 11:13
 B-065 changed the memory of the server, so the tool ran again: 1,712 MB, `-Xmx512m`, 6 processors, uploads without a pause, 200 readers and two threads that ask for the largest exports. **15 minutes on battery**, with 2.4 to 2.7 GB of the laptop free whenever I looked. The virus check is the stand-in of the local profile here; the tool uploads pictures, no PDFs.
 
 | Mark | Result |
@@ -645,6 +648,51 @@ The times of single files (up to 41 s for the largest) were taken on a laptop on
 | clearly more uploads are refused than before batch 7 on the same computer | Slightly more than at gate G-1, but **not comparable**, see below |
 
 **The run was on battery, the earlier ones on mains power.** A large photo took clearly longer to store than at gate G-1, so each picture held its place longer; that alone can explain the later refusals. I have not proven it, and I did not repeat the run until it looks better. **What it means for people:** as before, somebody reads "try again" while others upload heavy pictures on purpose, and the next try works. Nothing is lost. I call it **Minor**; it does not block. **For the architect and the Manager:** measure once more on mains power, together with the 120 minutes; if refusals still come late, the acceptance of D-37 has to be decided anew.
+
+### On mains power, 12:21 to 12:48
+State `90efffc9`, same tool and limits (1,712 MB, `-Xmx512m`, 6 processors), a new server and an empty database for each of the two runs, no build or test next to them.
+
+| During the run, one line a minute | `HeavyPictures`, 12:21:00 to 12:34:46 | Load test, 12:37:29 to 12:48:42 |
+|---|---|---|
+| Power | mains the whole time, battery 72 to 84 % | mains the whole time, battery 86 to 90 % |
+| Free memory, lowest | 2.14 GB | 1.83 GB |
+| Free on C:, lowest | 5.54 GB | 5.78 GB |
+
+**AC-B004.9: still partly met. The first condition is met again, so it stays open for the architect.** Uploads of the other person that were refused:
+
+| Scene | Gate G-1, mains | Today, battery | **Today, mains** |
+|---|---|---|---|
+| Nobody else (1 minute) | 0 of 15 | 0 of 15 | **0 of 15** |
+| Two people, slow pictures, one at a time | 2 of 29 (seconds 1, 19) | 2 of 29 (1, 19) | **2 of 29** (1, 19) |
+| Two people, slow pictures, 20 at a time | 1 of 30 (1) | 2 of 29 (1, 14) | **2 of 29** (1, 19) |
+| Three people, slow pictures, 20 at a time | 2 of 29 (6, 19) | 3 of 29 (1, 19, **33**) | **3 of 29** (1, 19, **32**) |
+| Two people, large photos, one at a time | 0 of 30 | 0 of 25 | **0 of 30** |
+| Two people, large photos, 20 at a time | 0 of 29 | 1 of 25 (1) | **0 of 30** |
+| Three people, large photos, 20 at a time | 2 of 29 (7, 13) | 2 of 23 (**71**, **87**) | **0 of 30** |
+| **All** | **7 of 191** | **10 of 175** | **7 of 192** |
+
+| The item opens again when | On mains power |
+|---|---|
+| a refusal comes later than 30 seconds after the start of a scene | ⚠️ **Yes, once:** second 32, three people with slow pictures |
+| the next try is refused too | No: every next try was stored |
+| the server restarts | No, and it did not run out of memory |
+| clearly more uploads are refused than before batch 7 on the same computer | No: 7 of 192, at gate G-1 7 of 191 |
+
+**What the second run shows.** The late refusals with large photos (seconds 71 and 87) did not come back, and a large photo was stored in about two thirds of the time; that fits the battery as their cause, with one run each it is no proof. The late refusal with slow pictures **did** come back at almost the same second, so the battery does not explain it. It fits the way the limit for slow pictures works: it counts for each person, so three people reach it later than two. I have not proven that either.
+
+**My judgement:** no defect of batch 7, and not worse than at gate G-1. Two seconds over the line change nothing for people: "try again", and the next try works. **Minor, does not block.** I would keep D-37, but its reason "all in the first 20 seconds" is no longer right: refusals can come a little after 30 seconds when three people do this together. The condition stays as written and is met; whether D-37 stays, and with which words, is for the architect and the Manager.
+
+**The load test: stopped after 11 minutes, so not passed and not failed.** No condition of the run was hurt (table above). The program in which the tester works ended the run at 12:48, because it judged the memory of the laptop to be critically low; the server and the tool had no error. I did not start it again: the same memory would be needed, and the way around that protection is not mine to choose.
+
+| Mark | After 11 minutes of 120 |
+|---|---|
+| P1, not ended by the system, not restarted | No restart so far; **not judged** |
+| P2, no error 500, no `OutOfMemoryError` | None so far (611 pictures stored in 662 s, no 429); **not judged** |
+| P3, at most 1,540.8 MB | Highest so far 1,359.0 MB (79 %); **not judged** |
+| P5, 120 minutes and 2,000 pictures | **Not measured** |
+| G1, G2, no steady growth | **Not measured:** they need minutes 20 to 120 |
+
+This run was without exports, as the README of the tool describes the long run; the one of 15 minutes had them. **For the Manager:** still open is one run of 120 minutes on mains power, with other programs closed and started where nothing ends it for its memory; or accept it as not run.
 
 ## 10. Defects and the points B-123 to B-132
 **No Critical and no Major defect is open.** I tried B-128 and B-132, which had only been read in the code or in a test.
