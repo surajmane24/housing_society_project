@@ -22,6 +22,16 @@ public interface NotificationService {
     List<Recipient> requestNow(NotificationRequest request);
 
     /**
+     * B-113: takes the place of the day for one message to a former mailbox ({@link NotificationTypeDefinition.Builder#formerAddressMail()}) in the caller's
+     * transaction, today or on one of the next two days. The result goes into {@link NotificationRequest.Builder#notBefore} of the request.
+     *
+     * @return null: today, the message goes out at once; else when it goes out
+     * @throws com.hsp.common.error.HspException {@code RATE_LIMITED} with {@code limit: account-mail} when none of the three days has a place; the caller lets it
+     *     through, so that nothing is changed
+     */
+    java.time.Instant bookFormerAddressMail();
+
+    /**
      * The newest request of one of these types for a flat that reached at least one person (a reminder that was sent), for the line
      * "Last reminder" on the flat account (AC-13.6). Empty when there is none. No names, no texts.
      */
@@ -57,6 +67,15 @@ public interface NotificationService {
      * committee's figures, AC-14.2; one source for the wording, D-4). Nothing is written.
      */
     String previewText(String type, String language, java.util.Map<String, Value> values);
+
+    /**
+     * What became of the e-mails of the request of this type and key: whether the mail server took them, and if not why. Empty when there is no
+     * such request or it has no e-mail. For an operator command, which prints it (F-025 AC-10.2).
+     */
+    java.util.List<MailOutcome> mailOutcomes(String type, String key);
+
+    /** {@code reason}: why it was not sent; when it is still {@code waiting}, why the last try did not send it (null before the first one). Null when accepted. */
+    record MailOutcome(boolean accepted, boolean waiting, DeliveryReason reason) {}
 
     /** The society's automatic Dues reminder settings (US-11, N13 values; the defaults while never saved), for the billing job (AC-16.1, AC-16.2). */
     ReminderSettings reminderSettings();

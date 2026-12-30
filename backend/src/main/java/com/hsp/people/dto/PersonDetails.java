@@ -1,5 +1,6 @@
 package com.hsp.people.dto;
 
+import com.hsp.people.entity.EmailState;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
@@ -7,7 +8,8 @@ import java.util.UUID;
 
 /**
  * One person of the society (design 3.3). {@code mobile} is the full number and is null for a caller without
- * {@code PEOPLE_VIEW_MOBILE}. The email is not shown to others (design section 0). {@code version} is the version of
+ * {@code PEOPLE_VIEW_MOBILE}. {@code email} is the full
+ * login address and is null for a caller without {@code PEOPLE_LOGIN_EMAIL}; the others see {@code emailState} only (F-025 AC-9.2). {@code version} is the version of
  * the membership, to be sent back with every change.
  */
 public record PersonDetails(
@@ -26,4 +28,6 @@ public record PersonDetails(
         Instant firstLoginAt,
         Instant lastLoginAt,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean self,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version) {}
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) EmailState emailState,
+        String email) {}

@@ -323,5 +323,17 @@ The Manager decides.
 | Product owner's answer word for word | ✅ | Section 1 |
 | Reuse check | ✅ | Section 11 |
 
+## Remark 2026-12-27 (architect, F-025 design): what F-025 changes here
+Nothing above is rewritten. F-025 "Login codes by e-mail" (`docs/features/F-025-login-codes-by-email/01-requirements.md` and `02-design.md` section 7.5, ADR-006 amendment of 2026-12-27) changes these points once it is built:
+- **AC-1.1, section 7, E-1:** the code is mailed to the person's registered e-mail address, not sent to the number. The login proves that somebody reads that mailbox.
+- **AC-1.2, BR-5:** a code is valid 10 minutes (was 5). New: it works only while the address it was mailed to is still the person's address.
+- **AC-5.1, AC-5.5:** the invite form asks for an e-mail address (required); the invitation text names it.
+- **AC-6.6, E-6:** after a number change the code still goes to the same address; known devices are forgotten; for a committee person the other Society Admins get an inbox item.
+- **AC-7.2:** the profile no longer saves an e-mail address; a change needs a code from the current and from the new mailbox (F-025 US-8).
+- **AC-8.3:** a strict start asks for real e-mail delivery, not for a sender "that reaches real phones". **AC-8.5:** no sender for the mail catcher and no address built from a number exist any more; tests read the code at the person's registered address.
+- **E-10, BR-6:** new limits per number and network address, and a reserve for a known device (F-025 US-12). What stays possible is written in F-025 design 7.2.
+- **SEC-29 (B-014):** at most 50 invites, renewals, number and address changes per admin and hour.
+All of this rests on defaults that are applied and not approved by the product owner, except his four decisions of 2026-12-26.
+
 ## ▶ START NEXT AGENT
 See the block at the end of the latest note in `HANDOFF.md`. Next: **You, the product owner** (Q1 to Q5), then `architect`.

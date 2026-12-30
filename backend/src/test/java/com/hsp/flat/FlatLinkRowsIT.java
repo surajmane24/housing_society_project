@@ -120,10 +120,10 @@ class FlatLinkRowsIT extends AbstractIntegrationTest {
         Set<LinkRelation> ownersTenants = EnumSet.of(LinkRelation.OWNER, LinkRelation.TENANT);
         List<UUID> flats = List.of(UUID.fromString(f1), UUID.fromString(f2), UUID.fromString(f3), UUID.fromString(otherFlat));
         assertThat(new HashSet<>(in(admin, () -> recipients.currentLinks(flats, ownersTenants)))).containsExactlyInAnyOrder(
-                new FlatLinkFact(UUID.fromString(f1), olga.getId(), LinkRelation.OWNER, LocalDate.of(2019, 4, 1)),
-                new FlatLinkFact(UUID.fromString(f1), tom.getId(), LinkRelation.TENANT, LocalDate.of(2024, 2, 10)),
-                new FlatLinkFact(UUID.fromString(f2), pat.getId(), LinkRelation.OWNER, LocalDate.of(2018, 1, 1)),
-                new FlatLinkFact(UUID.fromString(f2), olga.getId(), LinkRelation.TENANT, LocalDate.of(2025, 7, 1)));
+                new FlatLinkFact(UUID.fromString(f1), olga.getId(), LinkRelation.OWNER),
+                new FlatLinkFact(UUID.fromString(f1), tom.getId(), LinkRelation.TENANT),
+                new FlatLinkFact(UUID.fromString(f2), pat.getId(), LinkRelation.OWNER),
+                new FlatLinkFact(UUID.fromString(f2), olga.getId(), LinkRelation.TENANT));
         assertThat(in(admin, () -> recipients.currentLinks(flats, EnumSet.of(LinkRelation.FAMILY))))
                 .extracting(FlatLinkFact::memberId).containsExactly(fay.getId());
 

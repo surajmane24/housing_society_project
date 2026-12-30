@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/form/Button';
 import { ChoiceField } from '@/components/form/ChoiceField';
+import { EmailAddressField } from '@/components/form/EmailAddressField';
 import { FormAlert } from '@/components/form/FormAlert';
 import { TextField } from '@/components/form/TextField';
 import { DateField } from '@/components/households/DateField';
@@ -182,7 +183,7 @@ function AddFamilyForm({
   const { t } = useTranslation();
   const add = useAddMyFamily(useHspClient(), flat.flatId);
   const [failure, setFailure] = useState<string | null>(null);
-  const form = useSimpleForm(myFamilySchema(), { name: '', mobile: '', familyRelation: '', movedInOn: '' });
+  const form = useSimpleForm(myFamilySchema(), { name: '', mobile: '', email: '', familyRelation: '', movedInOn: '' });
   const e = form.errors;
   const msg = (m?: string) => (m ? t(m) : undefined);
   const submit = async () => {
@@ -193,13 +194,14 @@ function AddFamilyForm({
       await add.mutateAsync({
         name: v.name.trim(),
         mobile: normalizeMobile(v.mobile) ?? v.mobile,
+        email: v.email.trim(),
         familyRelation: v.familyRelation as (typeof FAMILY_RELATIONS)[number],
         ...(v.movedInOn ? { movedInOn: v.movedInOn } : {}),
       });
       onDone(v.name.trim());
     } catch (error) {
       const found = fieldErrorTexts(error, t);
-      const shown = ['name', 'mobile', 'familyRelation', 'movedInOn'].filter((f) => found[f]);
+      const shown = ['name', 'mobile', 'email', 'familyRelation', 'movedInOn'].filter((f) => found[f]);
       if (shown.length > 0) form.fail(Object.fromEntries(shown.map((f) => [f, found[f] as string])));
       else
         setFailure(
@@ -226,6 +228,13 @@ function AddFamilyForm({
         value={form.values.mobile}
         onChangeText={(v) => form.set('mobile', v)}
         error={msg(e.mobile)}
+      />
+      <EmailAddressField
+        testID="fam-email"
+        audience="resident"
+        value={form.values.email}
+        onChangeText={(v) => form.set('email', v)}
+        error={msg(e.email)}
       />
       <ChoiceField
         testID="fam-relation"

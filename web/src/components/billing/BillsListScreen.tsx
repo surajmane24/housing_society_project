@@ -32,37 +32,47 @@ import { billPaymentColumns } from '@/components/billing/billPaymentColumns';
 import { CancelBillsDialog } from '@/components/billing/CancelBillsDialog';
 import { FormAlert } from '@/components/form/FormAlert';
 import type { Column } from '@/components/list/DataTable';
-import { FilterBar, SearchFilter, SelectFilter } from '@/components/list/FilterBar';
+import { DateFilter, FilterBar, SearchFilter, SelectFilter } from '@/components/list/FilterBar';
 import { ListPage } from '@/components/list/ListPage';
 import { Button } from '@/components/ui/button';
+
+const NO_FILTER = {
+  search: '',
+  month: '',
+  wingId: '',
+  status: '',
+  paymentStatus: '',
+  overdue: '',
+  flatId: '',
+  kind: '',
+  chargeId: '',
+  billDateFrom: '',
+  billDateTo: '',
+};
 
 /**
  * S-24: the bills of the society with filters, the live total, and "Cancel all bills of <month>" (AC-11.3, 12.1, 12.5). One-time bills are in it
  * with their title; `initialChargeId` shows the bills of one one-time charge ("Show bills" of S-44, F-006 AC-4.2, 4.3).
+ * `link`: the filters of a figure of the dashboard; Billed is a sum by bill date, not by billing month (F-012 AC-4.3).
  */
 export function BillsListScreen({
   initialMonth = '',
   initialFlatId = '',
   initialChargeId = '',
+  link = {},
 }: {
-  initialMonth?: string;
-  initialFlatId?: string;
-  initialChargeId?: string;
+  initialMonth?: string | undefined;
+  initialFlatId?: string | undefined;
+  initialChargeId?: string | undefined;
+  link?: Partial<Record<'status' | 'kind' | 'billDateFrom' | 'billDateTo', string>>;
 }) {
   const { t } = useTranslation();
   const client = useHspClient();
   const me = useMe(client).data;
-  const list = useListState({
-    search: '',
-    month: initialMonth,
-    wingId: '',
-    status: '',
-    paymentStatus: '',
-    overdue: '',
-    flatId: initialFlatId,
-    kind: '',
-    chargeId: initialChargeId,
-  });
+  const list = useListState(
+    { ...NO_FILTER, ...link, month: initialMonth, flatId: initialFlatId, chargeId: initialChargeId },
+    { base: NO_FILTER },
+  );
   const bills = useBills(client, list.query);
   const wings = useWings(client, { size: 100, sort: 'code,asc' });
   const flat = useFlat(client, list.filters.flatId, list.filters.flatId !== '');
@@ -229,6 +239,18 @@ export function BillsListScreen({
                 value={list.filters.status}
                 options={['ISSUED', 'CANCELLED'].map((s) => ({ value: s, label: t(`billing.status.${s}`) }))}
                 onChange={(v) => list.setFilter('status', v)}
+              />
+              <DateFilter
+                id="bills-date-from"
+                label={t('billing.bills.filterDateFrom')}
+                value={list.filters.billDateFrom}
+                onChange={(v) => list.setFilter('billDateFrom', v)}
+              />
+              <DateFilter
+                id="bills-date-to"
+                label={t('billing.bills.filterDateTo')}
+                value={list.filters.billDateTo}
+                onChange={(v) => list.setFilter('billDateTo', v)}
               />
             </FilterBar>
             {bills.data && (

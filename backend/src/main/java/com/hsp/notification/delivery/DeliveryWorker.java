@@ -1,18 +1,19 @@
 package com.hsp.notification.delivery;
 
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.tenancy.SocietyContext;
-import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.ChannelSender.OutgoingMessage;
 import com.hsp.notification.api.ChannelSender.SendResult;
+import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.DeliveryReason;
 import com.hsp.notification.config.NotificationProperties;
 import com.hsp.notification.entity.AttemptResult;
-import com.hsp.notification.store.NotificationStore;
 import com.hsp.notification.store.NotificationStore.ClaimedDelivery;
 import com.hsp.notification.store.NotificationStore.Finish;
-import com.hsp.people.service.NotificationContacts;
+import com.hsp.notification.store.NotificationStore;
 import com.hsp.people.service.NotificationContacts.ContactFacts;
+import com.hsp.people.service.NotificationContacts;
 import jakarta.annotation.PreDestroy;
 import java.time.Clock;
 import java.time.Instant;
@@ -21,16 +22,22 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.function.BiFunction;
+import java.util.function.IntSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -42,7 +49,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * commits; checks the person is still Active and, for a relation-bound Category with a flat, still linked to that flat
  * ({@link LinkChecks}, SEC-7); calls the {@link ChannelSender} on a pool of 4 threads; then records the result in
  * its own transaction: accepted → Sent; permanent → Failed (AC-8.3); temporary → Queued again after 1, 5, 30 minutes, Failed after
- * the 4th attempt (AC-8.2). A lease that ran out with an open attempt (server stopped during the call) → Failed {@code INTERRUPTED},
+ * the 4th attempt (AC-8.2); a message to a former mailbox is tried for 3 days ({@link RetryPolicy}, B-114). A place of the day belongs to a message, not to a try. A lease that ran out with an open attempt (server stopped during the call) → Failed {@code INTERRUPTED},
  * never sent again (R-1, AC-8.4). The wait for an answer ({@code sendWait}) counts per Delivery from the start of its own call; a call
  * that started and got no answer in time is Failed {@code INTERRUPTED} and never retried (R-1); a call that never started because no
  * send thread was free in time goes back to the queue unsent (BUG-2, rework round 3). Attempt rows hold no text, address or token
@@ -62,6 +69,12 @@ public class DeliveryWorker {
     private final TransactionTemplate readTx;
     private final Clock clock;
     private final ThreadPoolExecutor pool;
+    /** The calls of this server that are waiting for a send thread or being sent. */
+    private final Set<SendTask> live = ConcurrentHashMap.newKeySet();
+    /** Held (read) by every round from its claim to its last result; the stop takes the write side when all of them are done (B-115). */
+    private final ReentrantReadWriteLock rounds = new ReentrantReadWriteLock();
+    private volatile boolean stopping;
+    private volatile boolean cutOff;
     private PushChecks pushChecks;
     private LinkChecks linkChecks;
     private SourceChecks sourceChecks;
@@ -86,9 +99,16 @@ public class DeliveryWorker {
 
     /** One round for the society of this thread: interrupted leases first, then due Deliveries in batches; the number handled. */
     public int sendDue() {
+        return inRound(this::sendAllDue);
+    }
+
+    private int sendAllDue() {
         String actor = AuditLog.currentActor();
         int total = 0;
         while (true) {
+            if (stopping) {
+                return total;
+            }
             Integer interrupted = tx.execute(s -> store.interruptExpired(clock.instant(), actor));
             if (interrupted != null && interrupted > 0) {
                 log.warn("{} Deliveries were interrupted by a server stop and are not sent again", interrupted);
@@ -109,12 +129,36 @@ public class DeliveryWorker {
         }
     }
 
-    /** Sends the waiting Deliveries of one Notification now (test message, e-mail code); ones a worker holds are left to it. */
-    public int sendNow(UUID notificationId) {
-        String actor = AuditLog.currentActor();
+    /** Sends the waiting Deliveries of one Notification now (test message) in the name of {@code actor}; ones a worker holds are left to it. */
+    public int sendNow(UUID notificationId, String actor) {
+        return sendOf(actor, (now, leaseUntil) -> store.claimDeliveriesOf(notificationId, now, leaseUntil, actor));
+    }
+
+    /** As {@link #sendNow}, for a message that every round may find, too (B-112): one that waits for its next try or for the next day is left alone. */
+    public int sendIfDue(UUID notificationId, String actor) {
+        return sendOf(actor, (now, leaseUntil) -> store.claimDueDeliveriesOf(notificationId, now, leaseUntil, actor));
+    }
+
+    private int sendOf(String actor, BiFunction<Instant, Instant, List<ClaimedDelivery>> claim) {
+        return inRound(() -> stopping ? 0 : claimAndSend(actor, claim));
+    }
+
+    /** Runs a round unless the server has stopped; the stop waits for its end. */
+    private int inRound(IntSupplier round) {
+        if (!rounds.readLock().tryLock()) {
+            return 0;
+        }
+        try {
+            return round.getAsInt();
+        } finally {
+            rounds.readLock().unlock();
+        }
+    }
+
+    private int claimAndSend(String actor, BiFunction<Instant, Instant, List<ClaimedDelivery>> claim) {
         Instant now = clock.instant();
         Instant leaseUntil = lease(now);
-        List<ClaimedDelivery> claimed = tx.execute(s -> store.claimDeliveriesOf(notificationId, now, leaseUntil, actor));
+        List<ClaimedDelivery> claimed = tx.execute(s -> claim.apply(now, leaseUntil));
         if (claimed == null || claimed.isEmpty()) {
             return 0;
         }
@@ -137,7 +181,8 @@ public class DeliveryWorker {
         PushChecks.Round pushRound = pushChecks.round(claimed, clock.instant());
         for (ClaimedDelivery c : claimed) {
             ContactFacts f = facts == null ? null : facts.get(c.memberId());
-            if (f == null || !f.isActive()) {
+            // B-091: a message to a former mailbox is about the address of the person himself and goes to the mailbox he had, whatever his status is now
+            if (c.held() == null && (f == null || !f.isActive())) {
                 // E-17: the person left or was deactivated after the Notification was made
                 finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.PERSON_NOT_ACTIVE, Finish.SKIPPED, null, actor);
                 continue;
@@ -154,7 +199,8 @@ public class DeliveryWorker {
                 continue;
             }
             if (source == SourceChecks.Answer.UNKNOWN) {
-                record(c, leaseUntil, SendResult.temporary(DeliveryReason.PROVIDER_ERROR), actor);
+                // not sent and not counted: the Channel was not asked, so the try that asks it first takes the place of the day (B-114)
+                tryAgain(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.PROVIDER_ERROR, actor);
                 continue;
             }
             // T-C4 (design 5.4 step 2, push part): a held push whose item was read, and the Normal pushes per hour
@@ -168,8 +214,15 @@ public class DeliveryWorker {
                 finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.NOT_SET_UP, Finish.SKIPPED, null, actor);
                 continue;
             }
+            if (c.held() != null && HeldMails.over(c.held().since(), clock.instant())) {
+                // no server looked at it in time: Failed with the reason of its last try; Skipped when it never had one
+                boolean tried = c.earlier().reason() != null;
+                finish(c, leaseUntil, AttemptResult.NOT_SENT, tried ? c.earlier().reason() : DeliveryReason.DAILY_EMAIL_LIMIT, tried ? Finish.FAILED : Finish.SKIPPED, null, actor);
+                continue;
+            }
             OutgoingMessage message = new OutgoingMessage(society, c.id(), c.notificationId(), c.inboxItemId(), c.memberId(), c.channel(),
-                    c.priority(), c.type(), c.title(), c.body(), c.attemptCount());
+                    c.priority(), c.type(), c.title(), c.body(), c.earlier().sends() + 1,
+                    c.held() == null ? null : EmailAddress.parse(c.held().toAddress()).orElse(null));
             // SEC-5 (T-E0b): the check before the send (the e-mail daily slot, AC-18.6) runs inside the call, on the send thread, after the
             // call has started: a call that never starts (BUG-2, put back in the queue) has taken nothing and takes it once, in the round
             // that really sends it. A skip found there finishes the Delivery as Skipped like before.
@@ -177,9 +230,23 @@ public class DeliveryWorker {
                 Optional<DeliveryReason> skip = sender.get().skipBeforeSend(message);
                 return skip.isPresent() ? CallResult.skipped(skip.get()) : CallResult.sent(sender.get().send(message));
             }), startBy);
-            task.future = pool.submit(task);
+            live.add(task); // before it is handed over: the stop finds every call that a thread can still take
+            try {
+                task.future = pool.submit(task);
+            } catch (RejectedExecutionException e) {
+                task.withdraw(); // B-112: the server stops. Nothing reached a provider, so the message goes back to the queue for the next start
+            }
             calls.put(c, task);
         }
+        try {
+            return results(calls, leaseUntil, actor);
+        } finally {
+            live.removeAll(calls.values());
+        }
+    }
+
+    /** Waits for the calls of a batch in their order and writes each result; the number that went back to the queue. */
+    private int results(Map<ClaimedDelivery, SendTask> calls, Instant leaseUntil, String actor) {
         int requeued = 0;
         for (Map.Entry<ClaimedDelivery, SendTask> call : calls.entrySet()) {
             ClaimedDelivery c = call.getKey();
@@ -278,14 +345,21 @@ public class DeliveryWorker {
 
         private final Callable<CallResult> call;
         private final long startBy;
+        private final Runnable betweenStartSteps;
         private final AtomicInteger state = new AtomicInteger(WAITING);
         private final CountDownLatch decided = new CountDownLatch(1);
         private volatile long startedAt;
         volatile Future<CallResult> future;
 
         SendTask(Callable<CallResult> call, long startBy) {
+            this(call, startBy, () -> {});
+        }
+
+        /** Only for the test of the order (B-081): {@code betweenStartSteps} runs on the send thread between the two steps of the start. */
+        SendTask(Callable<CallResult> call, long startBy, Runnable betweenStartSteps) {
             this.call = call;
             this.startBy = startBy;
+            this.betweenStartSteps = betweenStartSteps;
         }
 
         @Override
@@ -294,10 +368,13 @@ public class DeliveryWorker {
                 withdraw();
                 return null;
             }
-            if (!state.compareAndSet(WAITING, STARTED)) {
-                return null; // withdrawn by the caller meanwhile
-            }
+            // B-081: the time first, then the state. Whoever reads STARTED also reads the time; the other way round await() could count its
+            // wait from 0 and give a message up at once ("no answer from the provider in time"), which is then never sent again
             startedAt = System.nanoTime();
+            betweenStartSteps.run();
+            if (!state.compareAndSet(WAITING, STARTED)) {
+                return null; // withdrawn by the caller meanwhile; nobody reads the time then
+            }
             decided.countDown();
             return call.call();
         }
@@ -335,18 +412,31 @@ public class DeliveryWorker {
         switch (result.outcome()) {
             case ACCEPTED -> finish(c, leaseUntil, AttemptResult.ACCEPTED, null, Finish.SENT, null, actor);
             case PERMANENT_FAILURE -> finish(c, leaseUntil, AttemptResult.PERMANENT_FAILURE, result.reason(), Finish.FAILED, null, actor);
-            case TEMPORARY_FAILURE -> {
-                Optional<Instant> retryAt = RetryPolicy.retryAt(c.attemptCount(), clock.instant());
-                finish(c, leaseUntil, AttemptResult.TEMPORARY_FAILURE, result.reason(), retryAt.isPresent() ? Finish.QUEUED : Finish.FAILED,
-                        retryAt.orElse(null), actor);
-            }
+            case TEMPORARY_FAILURE -> tryAgain(c, leaseUntil, AttemptResult.TEMPORARY_FAILURE, result.reason(), actor);
         }
+    }
+
+    /** Back to the queue until its next try, or Failed when it has none left. */
+    private void tryAgain(ClaimedDelivery c, Instant leaseUntil, AttemptResult attempt, DeliveryReason reason, String actor) {
+        Instant now = clock.instant();
+        Optional<Instant> retryAt = c.held() == null ? RetryPolicy.retryAt(c.attemptCount(), now) : RetryPolicy.retryHeldAt(c.attemptCount(), now, c.held().since());
+        finish(c, leaseUntil, attempt, reason, retryAt.isPresent() ? Finish.QUEUED : Finish.FAILED, retryAt.orElse(null), actor);
     }
 
     void finish(ClaimedDelivery c, Instant leaseUntil, AttemptResult attempt, DeliveryReason reason, Finish finish, Instant retryAt,
             String actor) {
-        Boolean done = tx.execute(s -> store.finish(c.id(), c.attemptId(), leaseUntil, attempt.name(), reason, finish, retryAt, clock.instant(),
-                actor));
+        if (cutOff) {
+            // B-115: the wait of the stop is over and the call was ended, so its answer says nothing about the message. The lease runs out: Interrupted, never sent again
+            log.warn("Delivery {} ({} {}): the server stopped before its result was known", c.id(), c.channel(), c.type());
+            return;
+        }
+        Boolean done = tx.execute(s -> {
+            boolean finished = store.finish(c.id(), c.attemptId(), leaseUntil, attempt.name(), reason, finish, retryAt, clock.instant(), actor);
+            if (finished && c.held() != null && finish != Finish.QUEUED) {
+                store.forgetHeldMail(c.id()); // together with the result: never sent twice, and the address is not kept
+            }
+            return finished;
+        });
         if (!Boolean.TRUE.equals(done)) {
             log.warn("Delivery {} was no longer held by this server; its result {} is not recorded", c.id(), attempt);
         }
@@ -380,8 +470,24 @@ public class DeliveryWorker {
         return linkChecks.round(claimed);
     }
 
+    /** B-115, first step of a stop: no round claims anything more, and what is claimed and not started goes back to the queue (its round does that). */
+    public void stopTaking() {
+        stopping = true;
+        pool.shutdown();
+        live.forEach(SendTask::withdraw);
+    }
+
+    /** Second step: waits until every started call has its result written, at most until {@code deadline} ({@link System#nanoTime}); false when some have not. */
+    public boolean awaitResults(long deadline) throws InterruptedException {
+        // the lock is kept: no round begins any more
+        return rounds.isWriteLockedByCurrentThread() || rounds.writeLock().tryLock(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+    }
+
+    /** Last step, also the only one when a bean is destroyed without an ordered stop (a start that failed): what still runs is ended, its result is not known. */
     @PreDestroy
-    void stop() {
+    public void end() {
+        stopTaking();
+        cutOff = true;
         pool.shutdownNow();
     }
 }

@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Pure checks of an expense form and of a reason (F-007 AC-1.4 to AC-1.6, AC-4.5). {@link #clean} first, then {@link #validate}, which lists
+ * Pure checks of an expense form (F-007 AC-1.4 to AC-1.6). {@link #clean} first, then {@link #validate}, which lists
  * every field error at once. Lengths are characters (code points, as the database counts them) after the spaces at both ends are removed.
  */
 public final class ExpenseRules {
@@ -30,8 +30,6 @@ public final class ExpenseRules {
     public static final int DESCRIPTION_MAX = 200;
     public static final int BILL_NUMBER_MAX = 30;
     public static final int PAYMENT_REFERENCE_MAX = 35;
-    public static final int REASON_MIN = 5;
-    public static final int REASON_MAX = 200;
 
     private ExpenseRules() {}
 
@@ -81,7 +79,7 @@ public final class ExpenseRules {
         if (c.vendor() == null) {
             v.add(required("vendor"));
         } else if (TextRules.isSafe(c.vendor()) && !TextRules.startsWithLetterOrDigit(c.vendor())) {
-            v.add(new FieldViolation("vendor", "validation.text"));
+            v.add(new FieldViolation("vendor", "validation.vendorStart"));
         } else {
             checkText(v, "vendor", c.vendor(), VENDOR_MIN, VENDOR_MAX);
         }
@@ -118,22 +116,6 @@ public final class ExpenseRules {
 
     private static int length(String text) {
         return text.codePointCount(0, text.length());
-    }
-
-    /**
-     * The reason of a cancel or a rejection, trimmed.
-     *
-     * @throws ValidationFailedException on {@code reason}: missing, a refused character, or not 5 to 200 characters after trimming
-     */
-    static String requireReason(String raw) {
-        String reason = text(raw);
-        List<FieldViolation> v = new ArrayList<>();
-        if (reason == null) {
-            v.add(required("reason"));
-        }
-        checkText(v, "reason", reason, REASON_MIN, REASON_MAX);
-        require(v);
-        return reason;
     }
 
     /** AC-1.6, AC-4.9: more than 365 days before today. */

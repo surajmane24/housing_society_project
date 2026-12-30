@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
@@ -67,6 +67,30 @@ describe('send reminders to the flats of the dues list (S-41; F-010 US-15)', () 
     const sent = s.calls.filter((x) => x.key === 'POST /api/v1/dues/reminders');
     expect(sent).toHaveLength(1);
     expect(sent[0]!.body).toMatchObject({ overdueOnly: true, requestKey: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+  });
+
+  it('a double click sends one request and shows its result; a refusal can be tried again (B-004)', async () => {
+    let answers = 0;
+    const s = fakeServer({
+      ...base(remind),
+      'POST /api/v1/dues/reminders/preview': () => json(counts),
+      'POST /api/v1/dues/reminders': () =>
+        ++answers === 1 ? problem(409, 'REMINDERS_BUSY') : json({ flatsReminded: 38, people: 61, skipped: [] }),
+    });
+    renderApp(<DuesListScreen />, { fetch: s.fetch });
+    const box = await open();
+    const confirm = await within(box).findByRole('button', { name: 'Send reminders' });
+    await within(box).findByTestId('bulk-reminder-counts');
+    const sent = () => s.calls.filter((x) => x.key === 'POST /api/v1/dues/reminders');
+    act(() => {
+      confirm.click();
+      confirm.click();
+    });
+    expect(await within(box).findByRole('alert')).toHaveTextContent('Reminders are being sent, try again in a minute.');
+    expect(sent()).toHaveLength(1);
+    await userEvent.click(within(box).getByRole('button', { name: 'Send reminders' }));
+    expect(await within(box).findByTestId('bulk-reminder-result')).toHaveTextContent('Flats reminded: 38');
+    expect(sent()).toHaveLength(2);
   });
 
   it('more than 500 flats: asks to narrow the list and cannot send', async () => {

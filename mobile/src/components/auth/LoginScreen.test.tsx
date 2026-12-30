@@ -8,7 +8,7 @@ const LOGIN = 'POST /api/v1/auth/login';
 const CODE_REQUEST_ID = '11111111-1111-4111-8111-111111111111';
 const otpOk = () =>
   json(
-    { codeRequestId: CODE_REQUEST_ID, maskedMobile: '+91 ******3210', expiresInSeconds: 300, resendAfterSeconds: 60 },
+    { codeRequestId: CODE_REQUEST_ID, maskedMobile: '+91 ******3210', expiresInSeconds: 600, resendAfterSeconds: 60 },
     202,
   );
 
@@ -34,7 +34,12 @@ describe('login screen, number step (AC-1.1, 1.3, 1.8)', () => {
     const server = fakeServer({ [OTP]: otpOk });
     await toCodeScreen(server);
     expect(server.calls.find((c) => c.key === OTP)?.body).toEqual({ mobile: '+919876543210' });
-    expect(screen.getByTestId('code-sent-to').props.children).toBe('Code sent to +91 ******3210');
+    expect(screen.getByTestId('code-sent-to').props.children).toBe(
+      'If this number is registered, we sent a code to the e-mail address registered for it',
+    );
+    expect(screen.getByTestId('code-number').props.children).toBe('Mobile number: +91 ******3210');
+    expect(screen.getByTestId('code-valid-for').props.children).toBe('Valid for 10 minutes');
+    expect(screen.queryByText(/@/)).toBeNull(); // no part of any address (F-025 AC-4.2)
     expect(screen.getByTestId('send-again').props.accessibilityState.disabled).toBe(true);
     expect(screen.getByTestId('send-again').props.accessibilityLabel).toMatch(/Send again in (1:00|0:5\d)/);
   });
@@ -50,6 +55,18 @@ describe('login screen, number step (AC-1.1, 1.3, 1.8)', () => {
     expect(await screen.findByText(/Please try again in 50 minutes, or use another connection/)).toBeTruthy();
   });
 
+  it('both steps show the same fixed hint about the mail (F-025 AC-4.6)', async () => {
+    const hint =
+      "No mail? Look in the spam folder. Still nothing? Ask your society's committee to check your e-mail address.";
+    const server = fakeServer({ [OTP]: otpOk });
+    await renderApp(<LoginScreen />, { fetch: server.fetch, start: true });
+    expect((await screen.findByTestId('mail-hint')).props.children).toBe(hint);
+    await act(async () => fireEvent.changeText(screen.getByTestId('mobile-input'), '9876543210'));
+    await act(async () => fireEvent.press(screen.getByTestId('send-code')));
+    await screen.findByTestId('code-sent-to');
+    expect(screen.getByTestId('mail-hint').props.children).toBe(hint);
+  });
+
   it('the code screen always shows the hint about several codes (SEC-12)', async () => {
     await toCodeScreen(fakeServer({ [OTP]: otpOk }));
     expect(screen.getByTestId('several-codes-hint').props.children).toBe(
@@ -62,7 +79,7 @@ describe('login screen, number step (AC-1.1, 1.3, 1.8)', () => {
     const field = screen.getByTestId('code-input');
     expect(field.props.keyboardType).toBe('number-pad');
     expect(field.props.textContentType).toBe('oneTimeCode');
-    expect(field.props.autoComplete).toBe('sms-otp');
+    expect(field.props.autoComplete).toBe('one-time-code');
     expect(field.props.maxLength).toBe(6);
   });
 

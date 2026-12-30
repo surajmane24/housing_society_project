@@ -1,33 +1,38 @@
 'use client';
 
-import { useDues, useMe, useWings, type DuesListItem } from '@hsp/shared/api';
+import { downloadDuesExport, useDues, useMe, useWings, type DuesListItem } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
+import { DUES_BANDS } from '@hsp/shared/constants';
 import { formatDateOnly, formatInr } from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { BillingTabs } from '@/components/billing/BillingTabs';
+import { ExportButtons } from '@/components/documents/ExportButtons';
 import type { Column } from '@/components/list/DataTable';
 import { FilterBar, SearchFilter, SelectFilter } from '@/components/list/FilterBar';
 import { ListPage } from '@/components/list/ListPage';
 import { BulkReminderDialog } from '@/components/payments/BulkReminderDialog';
 import { Button } from '@/components/ui/button';
 
-const BANDS = ['D1_30', 'D31_60', 'D61_90', 'OVER_90'] as const;
+const NO_FILTER = { search: '', view: '', wingId: '', overdueOnly: '', band: '' };
 
-/** S-27: pending dues of every flat: filters by view, wing, overdue and band, sorted by what is owed (F-005 US-6, AC-6.x). */
-export function DuesListScreen() {
+const MONEY = { align: 'right', wrap: 'nowrap' } as const;
+
+/**
+ * S-27: pending dues of every flat: filters by view, wing, overdue and band, sorted by what is owed (F-005 US-6, AC-6.x). With "Overdue only" or
+ * a band it is the defaulters list, and says so (F-012 AC-6.2, 6.4). `initial`: the filters of a link.
+ */
+export function DuesListScreen({ initial }: { initial?: Partial<Record<'view' | 'overdueOnly' | 'band', string>> }) {
   const { t } = useTranslation();
   const client = useHspClient();
   const me = useMe(client).data;
-  const list = useListState(
-    { search: '', view: '', wingId: '', overdueOnly: '', band: '' },
-    { defaultSort: 'totalDues,desc' },
-  );
+  const list = useListState({ ...NO_FILTER, ...initial }, { base: NO_FILTER, defaultSort: 'totalDues,desc' });
   const dues = useDues(client, list.query);
   const wings = useWings(client, { size: 100, sort: 'code,asc' });
   const advanceView = list.filters.view === 'ADVANCE';
+  const defaulters = !advanceView && (list.filters.overdueOnly === 'true' || list.filters.band !== '');
   // F-010 S-41: reminders go to the flats of the list as filtered; the advance view has no dues to remind about.
   const canRemind = Boolean(me && hasPermission(me.permissions, 'DUES_REMIND')) && !advanceView;
 
@@ -54,9 +59,8 @@ export function DuesListScreen() {
             key: 'advance',
             header: t('dues.columns.advance'),
             sortField: 'advance',
-            cell: (d: DuesListItem) => (
-              <span className="block text-right whitespace-nowrap">{formatInr(d.advance ?? '0')}</span>
-            ),
+            ...MONEY,
+            cell: (d: DuesListItem) => formatInr(d.advance ?? '0'),
           },
         ]
       : [
@@ -64,34 +68,33 @@ export function DuesListScreen() {
             key: 'opening',
             header: t('dues.columns.openingDues'),
             stackOnSmall: true,
-            cell: (d: DuesListItem) => (
-              <span className="block text-right whitespace-nowrap">{formatInr(d.openingDues ?? '0')}</span>
-            ),
+            stackLabel: true, // three amounts under each other say nothing without their names (F-012 AC-13.8)
+            ...MONEY,
+            cell: (d: DuesListItem) => formatInr(d.openingDues ?? '0'),
           },
           {
             key: 'bills',
             header: t('dues.columns.billsOutstanding'),
             stackOnSmall: true,
-            cell: (d: DuesListItem) => (
-              <span className="block text-right whitespace-nowrap">{formatInr(d.billsOutstanding ?? '0')}</span>
-            ),
+            stackLabel: true,
+            ...MONEY,
+            cell: (d: DuesListItem) => formatInr(d.billsOutstanding ?? '0'),
           },
           {
             key: 'total',
             header: t('dues.columns.total'),
             sortField: 'totalDues',
-            cell: (d: DuesListItem) => (
-              <span className="block text-right whitespace-nowrap">{formatInr(d.totalDues ?? '0')}</span>
-            ),
+            ...MONEY,
+            cell: (d: DuesListItem) => formatInr(d.totalDues ?? '0'),
           },
           {
             key: 'overdue',
             header: t('dues.columns.overdue'),
             sortField: 'overdueAmount',
             stackOnSmall: true,
-            cell: (d: DuesListItem) => (
-              <span className="block text-right whitespace-nowrap">{formatInr(d.overdueAmount ?? '0')}</span>
-            ),
+            stackLabel: true,
+            ...MONEY,
+            cell: (d: DuesListItem) => formatInr(d.overdueAmount ?? '0'),
           },
           {
             key: 'oldest',
@@ -113,22 +116,30 @@ export function DuesListScreen() {
     <div className="flex flex-col gap-4">
       <BillingTabs />
       <ListPage
-        title={t('dues.title')}
+        title={t(defaulters ? 'dues.overdueTitle' : 'dues.title')}
         action={
-          canRemind ? (
-            <BulkReminderDialog
-              filters={{
-                wingId: list.filters.wingId,
-                overdueOnly: list.filters.overdueOnly === 'true',
-                band: list.filters.band,
-                search: list.filters.search,
-              }}
-              trigger={<Button>{t('sendReminder.bulk.action')}</Button>}
+          <div className="flex flex-wrap gap-2">
+            {canRemind && (
+              <BulkReminderDialog
+                filters={{
+                  wingId: list.filters.wingId,
+                  overdueOnly: list.filters.overdueOnly === 'true',
+                  band: list.filters.band,
+                  search: list.filters.search,
+                }}
+                trigger={<Button>{t('sendReminder.bulk.action')}</Button>}
+              />
+            )}
+            <ExportButtons
+              excelLabel={t('export.list')}
+              what={{ ...list.filters, sort: list.sort }}
+              download={(filters, format) => downloadDuesExport(client, filters, format)}
             />
-          ) : undefined
+          </div>
         }
         filters={
           <>
+            {defaulters && <p className="text-muted-foreground text-sm">{t('dues.overdueNote')}</p>}
             <FilterBar>
               <SearchFilter
                 id="dues-search"
@@ -162,7 +173,7 @@ export function DuesListScreen() {
                 id="dues-band"
                 label={t('dues.filterBand')}
                 value={list.filters.band}
-                options={BANDS.map((b) => ({ value: b, label: t(`dues.bands.${b}`) }))}
+                options={DUES_BANDS.map((b) => ({ value: b, label: t(`dues.bands.${b}`) }))}
                 onChange={(v) => list.setFilter('band', v)}
               />
             </FilterBar>

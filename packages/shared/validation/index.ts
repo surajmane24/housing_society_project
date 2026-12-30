@@ -1,9 +1,11 @@
 export { z } from './zod';
 export * from './paging';
 export * from './mobile';
+export * from './email';
 export * from './people';
 export * from './text';
 export * from './cleanText';
+export * from './reason';
 export * from './structure';
 export * from './households';
 export * from './billing';

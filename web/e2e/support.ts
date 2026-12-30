@@ -1,4 +1,5 @@
-import { test as base, expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { clearLoginLimits, sql } from './db';
 
@@ -20,36 +21,96 @@ export const SCREENSHOTS_F004 = SCREENSHOTS;
 export const ADMIN = {
   mobile: '+91 90000 00101',
   digits: '919000000101',
+  email: 'u9000000101@example.in',
   name: 'Asha Patil',
   society: 'Green Meadows Society',
 };
-export const RESIDENT = { mobile: '9000000102', digits: '919000000102', name: 'Ravi Kulkarni' };
+export const RESIDENT = {
+  mobile: '9000000102',
+  digits: '919000000102',
+  email: 'u9000000102@example.in',
+  name: 'Ravi Kulkarni',
+};
+
+/**
+ * The registered address of every person of the browser tests (F-025 AC-3.7): `u<10 digits>@example.in`. The seed files, the worlds and the
+ * set-up command write it into the database; the application never makes an address from a number.
+ */
+export const emailOf = (mobileOrDigits: string) => `u${mobileOrDigits.replace(/\D/g, '').slice(-10)}@example.in`;
+
+/**
+ * Another address for a person, not confirmed; without the second value the usual one. A login code goes to the registered address and confirms it,
+ * so a test that needs its own address sets it after the login and gives the usual one back at its end.
+ */
+export function setAddress(mobileOrDigits: string, address = emailOf(mobileOrDigits)) {
+  const national = mobileOrDigits.replace(/\D/g, '').slice(-10);
+  sql(
+    `UPDATE person SET email = '${address}', email_confirmed_at = NULL, email_exempt = false WHERE mobile = '+91${national}'`,
+  );
+}
 
 interface MailpitMessage {
   ID: string;
+  Subject: string;
   Snippet: string;
 }
 
-async function mailsTo(request: APIRequestContext, digits: string): Promise<MailpitMessage[]> {
-  const response = await request.get(`${MAILPIT}/api/v1/search`, { params: { query: `to:${digits}@otp.hsp.local` } });
+/** The subject of the code mail in the three languages (`logincode.subject`): the same mailbox also gets bills, notices and other codes. */
+const CODE_SUBJECTS = ['Your HSP login code', 'आपका HSP लॉगिन कोड', 'तुमचा HSP लॉगिन कोड'];
+
+/** The login code mails at this address, the newest first. */
+async function codeMailsTo(request: APIRequestContext, address: string): Promise<MailpitMessage[]> {
+  const response = await request.get(`${MAILPIT}/api/v1/search`, { params: { query: `to:${address}`, limit: '200' } });
   expect(response.ok()).toBe(true);
-  return ((await response.json()) as { messages?: MailpitMessage[] }).messages ?? [];
+  const mails = ((await response.json()) as { messages?: MailpitMessage[] }).messages ?? [];
+  return mails.filter((m) => CODE_SUBJECTS.includes(m.Subject));
 }
 
 /** IDs of the mails for a number that exist now, so a NEW code can be told apart afterwards. */
 export async function knownMailIds(request: APIRequestContext, digits: string): Promise<Set<string>> {
-  return new Set((await mailsTo(request, digits)).map((m) => m.ID));
+  return new Set((await codeMailsTo(request, emailOf(digits))).map((m) => m.ID));
 }
 
 /** Waits for a login code that arrived after `known` was taken and returns its six digits (AC-8.5, Q1). */
 export async function newLoginCode(request: APIRequestContext, digits: string, known: Set<string>): Promise<string> {
   for (let i = 0; i < 40; i++) {
-    const fresh = (await mailsTo(request, digits)).find((m) => !known.has(m.ID));
+    const fresh = (await codeMailsTo(request, emailOf(digits))).find((m) => !known.has(m.ID));
     const code = fresh?.Snippet.match(/\b(\d{6})\b/)?.[1];
     if (code) return code;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   throw new Error('No login code arrived in Mailpit');
+}
+
+interface FoundMail {
+  ID: string;
+  Subject: string;
+}
+
+/** Every mail at this address, the newest first. */
+export async function mailsTo(request: APIRequestContext, address: string): Promise<FoundMail[]> {
+  const response = await request.get(`${MAILPIT}/api/v1/search`, { params: { query: `to:${address}`, limit: '200' } });
+  expect(response.ok()).toBe(true);
+  return ((await response.json()) as { messages?: FoundMail[] }).messages ?? [];
+}
+
+/** Does something after which a code is mailed to this address, of whatever kind, and returns its six digits (F-025 US-8). */
+export async function codeMailedBy(
+  request: APIRequestContext,
+  address: string,
+  action: () => Promise<void>,
+): Promise<string> {
+  const known = new Set((await mailsTo(request, address)).map((m) => m.ID));
+  await action();
+  for (let i = 0; i < 60; i++) {
+    for (const mail of (await mailsTo(request, address)).filter((m) => !known.has(m.ID))) {
+      const body = (await (await request.get(`${MAILPIT}/api/v1/message/${mail.ID}`)).json()) as { Text: string };
+      const code = body.Text.match(/(?<!\d)(\d{6})(?!\d)/)?.[1];
+      if (code) return code;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error('No code arrived in Mailpit');
 }
 
 /** Asks for a code on the login page and logs in with the code from Mailpit. Ends when the login page is left. */
@@ -130,6 +191,27 @@ export async function fitsTheWidth(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 }
 
+/** The words inside these elements that are cut in two by the end of a line (B-087). Texts that are not shown and the entries of a selection field do not count. */
+export function cutWords(where: Locator): Promise<string[]> {
+  return where.evaluateAll((elements) =>
+    elements.flatMap((element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const cut: string[] = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode as Text;
+        if (/^(SCRIPT|STYLE|OPTION|NOSCRIPT)$/.test(node.parentElement!.tagName)) continue;
+        for (const word of node.data.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) cut.push(word[0]);
+        }
+      }
+      return cut;
+    }),
+  );
+}
+
 /** A new browser window logged in as this person (welcome step passed if shown); ends on the home page. */
 export async function logIn(browser: Browser, request: APIRequestContext, who: { mobile: string; digits: string }) {
   const context = await browser.newContext({ baseURL: WEB });
@@ -160,6 +242,42 @@ export async function checkScreen(page: Page, name: string, rawKey: RegExp, dir:
     await page.screenshot({ path: path.join(dir, `${name}-${width}.png`), fullPage: true });
   }
   await page.setViewportSize({ width: 1280, height: 800 });
+}
+
+type Texts = { [key: string]: string | Texts };
+/** The text of a key as the app shows it in this language, for example `text('hi', 'common.cancel')`. */
+export function text(code: string, key: string): string {
+  const file = path.resolve(import.meta.dirname, `../../packages/shared/i18n/locales/${code}.json`);
+  const found = key
+    .split('.')
+    .reduce<string | Texts | undefined>(
+      (o, k) => (typeof o === 'object' ? o[k] : undefined),
+      JSON.parse(readFileSync(file, 'utf8')) as Texts,
+    );
+  if (typeof found !== 'string') throw new Error(`no text ${key} in ${code}`);
+  return found;
+}
+
+/**
+ * F-025 AC-15.2: the page as it is now in en, hi and mr at 1280 and 390 px, with a check for raw text keys and sideways scrolling. The page is loaded
+ * again for each language; `ready` brings it to the state to show (a form with its errors) and waits for it.
+ */
+export async function inEveryLanguage(
+  page: Page,
+  mobile: string,
+  name: string,
+  ready: (code: string) => Promise<void>,
+) {
+  for (const code of ['hi', 'mr', 'en']) {
+    await setLanguage(page, mobile, code);
+    await page.reload();
+    await ready(code);
+    await checkScreen(
+      page,
+      `${name}-${code}`,
+      /\b(loginEmail|changeEmail|personEmail|invite|people|validation|errors|home|profile|import|households)\.[a-z]/i,
+    );
+  }
 }
 
 /** A JPEG made in the browser: grey, the left half dark, so a turn can be seen. */

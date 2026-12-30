@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Who gets a message about an expense, decided when it is processed (design 8.1): "waits for approval" everybody but the Sender, and nobody any
- * more when it does not wait now; "approved / rejected" the Sender. In both cases only a person who may still see expenses.
+ * more when it does not wait now; "approved / rejected" the Sender; "approval switched" (B-060) the ones named by the request. Always only a person who may still see expenses.
  */
 @Component
 class ExpenseNotificationAudience implements NotificationAudience {
@@ -27,11 +27,15 @@ class ExpenseNotificationAudience implements NotificationAudience {
 
     @Override
     public Set<String> types() {
-        return Set.of(ExpenseNotificationTypes.EXPENSE_APPROVAL_NEEDED, ExpenseNotificationTypes.EXPENSE_DECIDED);
+        return Set.of(ExpenseNotificationTypes.EXPENSE_APPROVAL_NEEDED, ExpenseNotificationTypes.EXPENSE_DECIDED, ExpenseNotificationTypes.EXPENSE_APPROVAL_SWITCHED);
     }
 
     @Override
     public List<Recipient> refine(AudienceRequest request, List<Recipient> candidates) {
+        if (ExpenseNotificationTypes.EXPENSE_APPROVAL_SWITCHED.equals(request.type())) {
+            Set<UUID> now = viewers.among(candidates.stream().map(Recipient::memberId).toList());
+            return candidates.stream().filter(r -> now.contains(r.memberId())).toList();
+        }
         Expense e = request.source() == null ? null : expenses.findById(request.source().id()).orElse(null);
         if (e == null) {
             return List.of();

@@ -1,5 +1,6 @@
 package com.hsp.notification.api;
 
+import com.hsp.common.contact.EmailAddress;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,7 +30,8 @@ public interface ChannelSender {
     /**
      * A reason to skip the message just before the provider call, for example the e-mail daily limit (AC-18.6); empty = send it.
      * Called once per attempt, with the society set (outside a transaction), on the send thread right before {@link #send} once the call
-     * has started (SEC-5): a call put back in the queue unsent never reached this. A sender that counts here counts the message it lets through.
+     * has started (SEC-5): a call put back in the queue unsent never reached this. A sender that counts here counts the message it lets through,
+     * once: at the first {@code attempt} only (B-114).
      */
     default Optional<DeliveryReason> skipBeforeSend(OutgoingMessage message) {
         return Optional.empty();
@@ -46,9 +48,17 @@ public interface ChannelSender {
     /**
      * One message to one member on this Channel: the texts as stored on the Delivery (already cut and cleaned). No address or
      * token here: the sender looks it up (e-mail address, phones), so it never travels through logs or attempt rows (AC-8.7).
+     * {@code attempt}: which send of this message it is, 1 = the first one. What a sender counts for the message, it counts then (B-114).
+     * The one exception is {@code addressOverride} (F-025 design 5.7): the address a request brought along in memory, else null; its text form is masked.
      */
     record OutgoingMessage(UUID societyId, UUID deliveryId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel,
-            Priority priority, String type, String title, String body, int attempt) {
+            Priority priority, String type, String title, String body, int attempt, EmailAddress addressOverride) {
+
+        /** A message to the address or the phones of the member. */
+        public OutgoingMessage(UUID societyId, UUID deliveryId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel,
+                Priority priority, String type, String title, String body, int attempt) {
+            this(societyId, deliveryId, notificationId, inboxItemId, memberId, channel, priority, type, title, body, attempt, null);
+        }
 
         /** Ids only: never the texts (AC-18.3). */
         @Override

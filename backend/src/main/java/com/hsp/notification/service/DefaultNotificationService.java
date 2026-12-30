@@ -2,6 +2,9 @@ package com.hsp.notification.service;
 
 import com.hsp.common.audit.AuditLog;
 import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.notification.api.Channel;
+import com.hsp.notification.api.DeliveryReason;
+import com.hsp.notification.api.DeliveryStatus;
 import com.hsp.notification.api.NotificationRequest;
 import com.hsp.notification.api.NotificationService;
 import com.hsp.notification.api.NotificationTypeDefinition;
@@ -9,6 +12,11 @@ import com.hsp.notification.api.Priority;
 import com.hsp.notification.api.Recipient;
 import com.hsp.notification.api.Value;
 import com.hsp.notification.delivery.NotificationDispatcher;
+import com.hsp.notification.email.MailBudget;
+import com.hsp.notification.entity.DeliveryAttempt;
+import com.hsp.notification.repository.DeliveryAttemptRepository;
+import com.hsp.notification.repository.DeliveryRepository;
+import com.hsp.notification.repository.NotificationRepository;
 import com.hsp.notification.repository.NotificationRequestRepository;
 import com.hsp.notification.store.NotificationStore;
 import com.hsp.notification.store.NotificationStore.RequestRow;
@@ -38,13 +46,22 @@ public class DefaultNotificationService implements NotificationService {
     private final ApplicationEventPublisher events;
     private final NotificationProcessor processor;
     private final NotificationRequestRepository requests;
+    private final NotificationRepository notifications;
+    private final DeliveryRepository deliveries;
+    private final DeliveryAttemptRepository attempts;
     private final Clock clock;
     private final NotificationDispatcher dispatcher;
     private final SocietyNotificationSettingsService societySettings;
+    private final MailBudget budget;
 
     public DefaultNotificationService(NotificationCatalogue catalogue, NotificationStore store, RequestCodec codec,
-            ApplicationEventPublisher events, NotificationProcessor processor, NotificationRequestRepository requests, Clock clock,
-            NotificationDispatcher dispatcher, SocietyNotificationSettingsService societySettings) {
+            ApplicationEventPublisher events, NotificationProcessor processor, NotificationRequestRepository requests,
+            NotificationRepository notifications, DeliveryRepository deliveries, DeliveryAttemptRepository attempts, Clock clock, NotificationDispatcher dispatcher, SocietyNotificationSettingsService societySettings,
+            MailBudget budget) {
+        this.budget = budget;
+        this.notifications = notifications;
+        this.deliveries = deliveries;
+        this.attempts = attempts;
         this.dispatcher = dispatcher;
         this.societySettings = societySettings;
         this.processor = processor;
@@ -60,8 +77,8 @@ public class DefaultNotificationService implements NotificationService {
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean request(NotificationRequest request) {
         NotificationTypeDefinition type = check(request);
-        if (type.transientValues()) {
-            throw new IllegalArgumentException("Type " + type.code() + " carries secret Values and is expanded at once: use requestNow");
+        if (onlyAtOnce(type)) {
+            throw new IllegalArgumentException("Type " + type.code() + " carries secret Values or an address and is expanded at once: use requestNow");
         }
         boolean created = store.insert(row(request, type));
         if (created) {
@@ -76,7 +93,7 @@ public class DefaultNotificationService implements NotificationService {
         List<RequestRow> rows = new ArrayList<>(requests.size());
         for (NotificationRequest r : requests) {
             NotificationTypeDefinition type = check(r);
-            if (type.transientValues()) {
+            if (onlyAtOnce(type)) {
                 throw new IllegalArgumentException("Type " + type.code() + " is expanded at once: use requestNow");
             }
             rows.add(row(r, type));
@@ -99,18 +116,33 @@ public class DefaultNotificationService implements NotificationService {
         List<Recipient> recipients;
         if (!store.claimRequest(id)) {
             recipients = processor.recipientsOf(id);
-        } else if (type.transientValues()) {
+        } else if (onlyAtOnce(type)) {
             // design 5.11: the stored texts show the secret as bullets; the dispatcher sends the real text after the commit, from memory only
-            recipients = processor.expand(requests.findById(id).orElseThrow(), masked(request.values()));
+            recipients = processor.expand(requests.findById(id).orElseThrow(), masked(request.values()), request.unnamed());
             if (created) {
                 requests.flush();
-                dispatcher.sendAfterCommit(id, type, request.values());
+                dispatcher.sendAfterCommit(id, type, request.values(), request.toAddress(), request.unnamed(), request.notBefore());
             }
         } else {
-            recipients = processor.expand(requests.findById(id).orElseThrow(), request.values());
+            recipients = processor.expand(requests.findById(id).orElseThrow(), request.values(), false);
         }
         events.publishEvent(new NotificationsRequested(1));
         return recipients;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Instant bookFormerAddressMail() {
+        MailBudget.Booking booking = budget.bookInRequest(SocietyContext.require());
+        if (booking.retryAt() != null) {
+            throw MailBudget.noPlace(clock.instant(), booking.retryAt());
+        }
+        return booking.sendAfter();
+    }
+
+    /** What the worker cannot send, because a part of the message is in no table: a secret Value, or the address of the request (F-025). */
+    private static boolean onlyAtOnce(NotificationTypeDefinition type) {
+        return type.transientValues() || type.addressFromRequest();
     }
 
     /** What is stored and shown in the Delivery body instead of a secret (design 5.11). */
@@ -159,6 +191,20 @@ public class DefaultNotificationService implements NotificationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<MailOutcome> mailOutcomes(String type, String key) {
+        return requests.findByTypeAndRequestKey(type, key).stream().flatMap(r -> notifications.findByRequestId(r.getId()).stream())
+                .flatMap(n -> deliveries.findByNotificationId(n.getId()).stream()).filter(d -> d.getChannel() == Channel.EMAIL)
+                .map(d -> new MailOutcome(d.getStatus() == DeliveryStatus.SENT, d.getStatus() == DeliveryStatus.QUEUED,
+                        d.getStatus() == DeliveryStatus.QUEUED ? reasonOfLastTry(d.getId()) : d.getReason())).toList();
+    }
+
+    private DeliveryReason reasonOfLastTry(UUID delivery) {
+        List<DeliveryAttempt> tries = attempts.findByDeliveryIdInOrderByStartedAtAsc(List.of(delivery));
+        return tries.isEmpty() ? null : tries.getLast().getReason();
+    }
+
+    @Override
     public String previewText(String type, String language, Map<String, Value> values) {
         NotificationRequest.Builder b = NotificationRequest.of(type).key("preview").recipients(com.hsp.notification.api.RecipientRule.persons(UUID.randomUUID()));
         values.forEach(b::value);
@@ -181,6 +227,12 @@ public class DefaultNotificationService implements NotificationService {
             if (e.getValue() instanceof Value.Secret && !type.transientValues()) {
                 throw new IllegalArgumentException("Type " + type.code() + " does not accept secret Values");
             }
+        }
+        if (type.addressFromRequest() != (r.toAddress() != null)) {
+            throw new IllegalArgumentException("Type " + type.code() + (type.addressFromRequest() ? " needs" : " does not accept") + " an address in the request");
+        }
+        if (r.unnamed() && !onlyAtOnce(type)) {
+            throw new IllegalArgumentException("Type " + type.code() + " is expanded later, and nothing would remember that its texts name nobody");
         }
         if (r.priority() != null && r.priority() != type.priority() && !type.priorityFromRequest()) {
             throw new IllegalArgumentException("Type " + type.code() + " is always " + type.priority());

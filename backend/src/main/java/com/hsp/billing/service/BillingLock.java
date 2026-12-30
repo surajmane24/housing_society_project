@@ -3,6 +3,8 @@ package com.hsp.billing.service;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
+import com.hsp.common.limit.PersonPlaces.Place;
+import com.hsp.common.limit.SocietyWaits;
 import com.hsp.common.tenancy.SocietyContext;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -19,9 +21,11 @@ public class BillingLock {
     private static final long RETRY_MILLIS = 100;
 
     private final AdvisoryLock locks;
+    private final SocietyWaits waits;
 
-    public BillingLock(AdvisoryLock locks) {
+    public BillingLock(AdvisoryLock locks, SocietyWaits waits) {
         this.locks = locks;
+        this.waits = waits;
     }
 
     static String key() {
@@ -38,9 +42,19 @@ public class BillingLock {
     /**
      * F-005 (D-2, trap 12): for payments, reversals and opening balances. Tries every 100 ms for at most 3 seconds, then answers
      * {@code BILLING_BUSY}. It never uses the blocking {@code pg_advisory_xact_lock}: a waiting request would hold a connection
-     * and could not be given up.
+     * and could not be given up. B-120: only a few requests of a society wait, the next one gets the answer at once.
      */
     public void acquireWaiting() {
+        if (tryAcquire()) {
+            return;
+        }
+        try (Place place = waits.place(SocietyContext.require())
+                .orElseThrow(() -> new HspException(ErrorCode.BILLING_BUSY, "Too many requests wait for the billing lock of the society"))) {
+            keepTrying();
+        }
+    }
+
+    private void keepTrying() {
         long until = System.nanoTime() + WAIT_NANOS;
         while (!tryAcquire()) {
             if (System.nanoTime() >= until) {

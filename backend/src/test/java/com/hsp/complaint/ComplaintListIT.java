@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.time.BusinessTime;
 import java.time.Duration;
@@ -247,10 +248,12 @@ class ComplaintListIT extends ComplaintApiSupport {
     /** More names than the search of the message log gives (500): no complaint is lost. The mobiles 79_0000_xxxx are of this test only (the timing tests load 6_1xx to 7_8xx). */
     @Test
     void aNameThatManyHave() throws Exception {
-        db.update("insert into person (id, name, mobile, created_at, created_by, updated_at, updated_by) select gen_random_uuid(), 'Kulkarni Copy', '+9179' || lpad(n::text, 8, '0'), now(), 'test', now(), 'test'"
-                + " from generate_series(1, 600) n");
-        db.update("insert into society_member (id, society_id, person_id, roles, status, invited_at, created_at, created_by, updated_at, updated_by) select gen_random_uuid(), ?, id, '{OWNER}', 'ACTIVE', now(), now(), 'test', now(), 'test'"
-                + " from person where name = 'Kulkarni Copy'", handler.society().getId());
+        OwnerJdbc.together(db, () -> {
+            db.update("insert into person (id, name, mobile, email, created_at, created_by, updated_at, updated_by) select gen_random_uuid(), 'Kulkarni Copy', '+9179' || lpad(n::text, 8, '0'), 't79' || lpad(n::text, 8, '0') || '@example.in', now(), 'test', now(), 'test'"
+                    + " from generate_series(1, 600) n");
+            db.update("insert into society_member (id, society_id, person_id, roles, status, invited_at, created_at, created_by, updated_at, updated_by) select gen_random_uuid(), ?, id, '{OWNER}', 'ACTIVE', now(), now(), 'test', now(), 'test'"
+                    + " from person where name = 'Kulkarni Copy'", handler.society().getId());
+        });
         try {
             titled(raiser, flat, "Pump");
             db.update("insert into complaint (id, society_id, number, category, about, title, description, status, raised_by_member_id, raised_at, answer_by, solve_from, solve_by, last_public_at, request_key,"

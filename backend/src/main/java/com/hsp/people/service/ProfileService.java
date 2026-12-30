@@ -82,9 +82,9 @@ public class ProfileService {
 
 
     /**
-     * AC-7.2, 7.4, 7.5: name, email and language of the logged-in person. The member comes from the session, never from
-     * the request; the number, roles, flat label, status and society are not in the request type, so they cannot change.
-     * Name and email belong to the person, so the version of the membership is raised on purpose (design 5.5).
+     * AC-7.2, 7.4, 7.5: name and language of the logged-in person. The member comes from the session, never from
+     * the request; the number, the address (F-025 AC-8.1), roles, flat label, status and society are not in the request type, so they cannot change.
+     * The name belongs to the person, so the version of the membership is raised on purpose (design 5.5).
      */
     @Transactional
     public MeDto update(CurrentUser user, UpdateMeRequest request) {
@@ -92,14 +92,12 @@ public class ProfileService {
         if (name.length() < 2) {
             throw new ValidationFailedException("Name too short", List.of(FieldViolation.size("name", 2, 100)));
         }
-        String email = request.email() == null || request.email().isBlank() ? null : request.email().trim();
         Member checked = load(user);
         checked.requireVersion(request.version());
         Member member = checked;
         members.forceIncrementVersion(member);
         Person person = member.getPerson();
         person.setName(name);
-        person.setEmail(email);
         person.setLanguage(request.language());
         members.saveAndFlush(member);
         audit.record(AuditAction.PERSON_CHANGED, member.getSocietyId(), new AuditLog.Target("member", member.getId()), Map.of("field", "profile"));

@@ -30,6 +30,7 @@ import static com.hsp.common.security.Permission.MY_FLAT;
 import static com.hsp.common.security.Permission.PEOPLE_DEACTIVATE;
 import static com.hsp.common.security.Permission.PEOPLE_EDIT;
 import static com.hsp.common.security.Permission.PEOPLE_INVITE;
+import static com.hsp.common.security.Permission.PEOPLE_LOGIN_EMAIL;
 import static com.hsp.common.security.Permission.PEOPLE_VIEW;
 import static com.hsp.common.security.Permission.PEOPLE_VIEW_MOBILE;
 import static com.hsp.common.security.Permission.PROFILE_OWN;
@@ -57,7 +58,7 @@ public final class RolePermissions {
         // F-010 (design 7.1): every role has its own inbox (NOTIFICATIONS_OWN), but not before the welcome step (no EVERYONE entry)
         // F-003 (design 7.1): every role sees the society profile. "My flat" comes with a resident role; a committee member with a
         // current link to a flat has a resident role too (ADR-009), so MY_FLAT reaches him through the union.
-        TABLE.put(Role.SOCIETY_ADMIN, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE,
+        TABLE.put(Role.SOCIETY_ADMIN, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE, PEOPLE_LOGIN_EMAIL,
                 SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT,
                 BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW,
                 NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, NOTIFICATION_LOG_VIEW_ALL, DUES_REMIND,

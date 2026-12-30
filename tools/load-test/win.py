@@ -63,6 +63,8 @@ share = re.search(r'of them 429: .*', load)
 print('accepted', accepted, '| answers 500:', errors.group(1) if errors else 'unknown', '|', share.group(0) if share else '429 unknown')
 for line in re.findall(r'^uploads by answer: .*', load, re.M):
     print(line)
+for line in re.findall(r'^(?:export |exports by answer|all \d+ export threads).*', load, re.M):  # with LOAD_EXPORTS; a 500 of an export counts in P2
+    print(line)
 try:
     for line in open(label + '.direct'):  # bytes of Java's direct memory
         print('direct memory,', line.split()[0] + ':', re.search(r'POOL direct used=\d+', line).group(0))

@@ -1,4 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Share } from 'react-native';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, ME } from '@/test/server';
@@ -12,6 +14,13 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: j
 const viewer = { ...ME, permissions: ['PROFILE_OWN', 'SESSION_OWN', 'BILLS_VIEW', 'DUES_VIEW'] };
 
 beforeEach(() => mockPush.mockClear());
+
+/** The language of the screens below it. */
+function Speak({ language }: { language: string }) {
+  const { i18n } = useTranslation();
+  useEffect(() => void i18n.changeLanguage(language), [i18n, language]);
+  return null;
+}
 
 describe('dues list on the phone (S-27)', () => {
   it('shows each flat with what it owes and opens its account', async () => {
@@ -46,6 +55,34 @@ describe('dues list on the phone (S-27)', () => {
     expect(screen.getByTestId('dues-summary').props.children).toContain('₹3,175.00');
     await fireEvent.press(screen.getByTestId('due-f1'));
     expect(mockPush).toHaveBeenCalledWith('/dues/f1');
+  });
+
+  /** F-012 AC-6.4 on the phone (B-087, AC-B087.1) */
+  it.each([
+    ['en', 'Overdue dues (defaulters list)', 'Pending dues', /for the committee to decide/],
+    ['hi', 'देय तिथि पार बकाया (बकायेदारों की सूची)', 'बकाया राशि', /यह समिति तय करती है/],
+    ['mr', 'देय तारीख उलटलेली थकबाकी (थकबाकीदारांची यादी)', 'थकबाकी', /हे समिती ठरवते/],
+  ])('says that it is the list of the overdue dues, in %s', async (language, title, all, note) => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json({ ...viewer, language }),
+      'GET /api/v1/wings': () => json({ items: [], page: 0, size: 100, totalItems: 0 }),
+      'GET /api/v1/dues': () => json({ items: [], page: 0, size: 20, totalItems: 0 }),
+    });
+    const { unmount } = await renderApp(
+      <>
+        <Speak language={language} />
+        <DuesListScreen initial={{ view: 'DUES', overdueOnly: 'true' }} />
+      </>,
+      { fetch: s.fetch },
+    );
+    const heading = () => String(screen.getByTestId('list-title').props.children);
+    await waitFor(() => expect(heading()).toBe(title));
+    expect(screen.getByText(note)).toBeTruthy();
+    // the advances are no defaulters list, whatever the other filters say
+    await fireEvent.press(screen.getByTestId('filter-view-ADVANCE'));
+    await waitFor(() => expect(heading()).toBe(all));
+    expect(screen.queryByText(note)).toBeNull();
+    await unmount();
   });
 
   it('shows the opening dues and the bills outstanding of each flat (AC-9.1)', async () => {

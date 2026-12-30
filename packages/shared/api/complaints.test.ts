@@ -155,12 +155,25 @@ describe('errors of complaints', () => {
     expect(text('COMPLAINT_COMMENT_RATE', { retryAfterSeconds: 1800 })).toBe(
       'Too many comments. Try again after 24-Dec-2026, 12:00 PM.',
     );
+    // B-076: the refusal of a step that would send one message too many
+    expect(text('COMPLAINT_UPDATE_RATE', { retryAfterSeconds: 1800 })).toBe(
+      'Too many updates on this complaint in a short time. Please try again after 24-Dec-2026, 12:00 PM.',
+    );
     expect(text('COMPLAINT_REOPEN_LIMIT', {}, 1042)).toBe(
       'You have reopened this complaint twice. If the problem is still there, raise a new complaint and name C-1042.',
     );
     expect(text('COMPLAINT_REOPEN_LIMIT')).toBe('server');
     expect(text('COMPLAINT_CHANGED')).toBe('This complaint was changed by someone else. Please open it again.');
     expect(describeComplaintError(new TypeError('x'), t)).toBe(t('errors.UNKNOWN_ERROR'));
+  });
+
+  it.each(['en', 'hi', 'mr'])('a full complaint names no number in %s (B-077)', (lang) => {
+    const own = createI18n(lang).t;
+    for (const code of ['COMPLAINT_COMMENT_LIMIT', 'COMPLAINT_PHOTO_LIMIT']) {
+      const words = describeComplaintError(error(409, code), own);
+      expect(words).not.toBe('server');
+      expect(words).not.toMatch(/\p{Nd}/u);
+    }
   });
 
   it('knows which refusal means what', () => {

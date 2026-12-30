@@ -209,7 +209,7 @@ List changes, and one named exception to the reading of the `@PreAuthorize` rule
 ## Amended 2026-12-26 (F-012 design, architect; F-012 `02-design.md` 5.5, 5.7 and 7.2)
 **1. A second permission may narrow an answer.** The annotation of an address still names exactly one permission, and that permission alone decides who gets an answer. A service may ask for a second permission only to **leave a figure out**: `caller.can(X) ? figures.something() : null`; the figure service is not called without it. Used by `GET /dashboard/collections` and `GET /reports/collections-expenses` (Billed needs `BILLS_VIEW`; the spent columns of the report need `EXPENSES_VIEW`) and by `GET /dashboard/income-expenses` (Received needs `DUES_VIEW`). No address gives a figure that the list behind it would refuse. This is the opposite direction of the two upload addresses in the list above, which widen through the service and therefore carry `PROFILE_OWN`; narrowing needs no entry there. Tests: `DashboardServiceTest` (a permission set without the second permission gets `null` and the figure service is not called), `ReportPermissionMatrixIT`.
 
-**2. Lists and rules to extend when the code is written (developer, F-012 T-9 and T-18):**
+**2. Lists and rules extended with the code (F-012 T-9 and T-18, all done 2026-12-26):**
 | List or rule | Change |
 |---|---|
 | `DIRECT_SQL_ALLOWED` | + `com.hsp.common.export.ExportTries` (counts and inserts the rows of `export_attempt`, which is not an entity; one narrow function) |
@@ -218,3 +218,28 @@ List changes, and one named exception to the reading of the `@PreAuthorize` rule
 | New rule `REPORT_ASKS_ONLY_FIGURE_SERVICES` | `com.hsp.report..` uses no `..repository..` class and no entity (enums excepted); with a bad example |
 | New rule `NOBODY_USES_REPORT` | no other `com.hsp` module depends on `com.hsp.report..`; with a bad example |
 The entity manager stays where it is: the new `HspRepository.inChunks` is implemented in `HspRepositoryImpl`, which is on the list already.
+
+## Amended 2026-12-27 (F-025 design, architect; F-025 `02-design.md` sections 4, 5 and 7.3)
+- **Direct SQL allowed (new):** `com.hsp.notification.email.MailBudgetStore` (`mail_daily_count`, `mail_address_attempt`), `com.hsp.common.limit.ActionTries` (`action_attempt`), `com.hsp.auth.store.KnownDeviceStore` (`known_device`). `LoginCodeStore` keeps `login_code`. `EmailStore.takeDailySlot` is removed.
+- **Narrow callers (changed):** `AccessDirectory.findByMobile` is removed; `findForLogin` ← `LoginCodeResolver`, `LoginCodeService`; `confirmLoginEmail` ← `LoginCodeService`; `loginEmailReport` ← `LoginReadinessReport`; `PeopleCommandService.societyOfMobile` ← `SetupCommand` (also for `change-email` and `renew-invite`); `MailBudgetStore.activeSocieties` ← `MailBudget`; the three purge functions ← `NotificationCleanupJob` and `AuthCleanupJob`.
+- **New rule:** only `LoginCodeService` and `com.hsp.auth.service.LoginGuard` take the advisory lock `otp-mobile:…`, and `LoginGuard.lock` is called only by `com.hsp.account.service.LoginEmailChangeService`, before the society lock (lock order in ARCHITECTURE.md). A build rule lists these callers.
+- **New rule:** `PersonRepository` stays inside `com.hsp.people.service`; `LoginAddresses` is the only class that writes `person.email` for an existing person. `ProfileService.update` no longer writes it.
+- **New rule:** no class depends on `com.hsp.account` except `com.hsp.setup`.
+- **Safe start:** `StartupSettingsGuard` also checks, in strict mode and not for operator commands, the settings for real e-mail delivery of login codes (F-025 design 5.10). `LoginCodeSenderGuard` is removed. **The guard checks settings only; it is not a permission to start a server** (README list "Before any server").
+
+## Amended 2026-12-28 (P1 fix round, batch 5; ADR-006)
+- **Direct SQL allowed (new):** `com.hsp.auth.store.OperatorPassStore` (`operator_pass`).
+- **Narrow callers:** `AccessDirectory.findForLogin` also from `OperatorPasses`; `OperatorPassStore.purge` ← `AuthCleanupJob`; `OperatorPassStore.insert` ← `OperatorPasses`; **`OperatorPasses.open` ← `SetupCommand` only**, so no endpoint can free a number (D-5).
+- **The lock `otp-mobile:…`** is also taken by `OperatorPasses.open`, first and alone.
+
+## Amended 2026-12-28 (P1 fix round, batch 6; ADR-012, ADR-016)
+- **Direct SQL allowed (new):** `com.hsp.common.audit.AuditTrail` (two narrow functions). `NotificationStore` also reads and writes `held_mail`.
+- **Narrow callers:** `AuditTrail.*` ← `AddressChangeMessages`; `NotificationStore.purgeHeldMail` ← `NotificationCleanupJob`; `MailBudget.takeInRequest` ← `DefaultAddressProofs`.
+- **Function list** (`QUERY_WORDS_BEFORE_BRACKET`): `regexp_like` added (B-098), a standard function of Hibernate that reads one text and a constant pattern; shown in `goodexamples/GoodSliceBQueries`. The design asked for the format check in the query, so that the count and the list behind it use one condition.
+
+## Ratified 2026-12-28 (architect, before gate G-2 of the P1 fix round)
+The two amendments of batches 5 and 6 above are ratified as written (`docs/phases/P1-core/02-design.md` 14.3), with these rules:
+- **`regexp_like`:** the pattern is a constant in the code and never a value of a request, and the text it reads is a stored column with a length limit. A pattern that a person can send is a new decision.
+- **`AuditTrail`** stays at its two functions and its one caller. A further question to the record of actions is a new narrow function with its own line here and in ADR-012; the application gets no right to read `audit_log`.
+- `MailBudget.takeInRequest` has one caller (`DefaultAddressProofs`); a second one needs a line here.
+- *2026-12-29, B-113:* `MailBudget.bookInRequest` (the place of a message to a former mailbox, on one of three days, in the transaction of the change) has one caller: `DefaultNotificationService.bookFormerAddressMail`, asked by `AddressChangeMessages`. A day that is refused is undone with a savepoint (`MailBudgetStore.allOrNone`), because the application may not lower a counter.

@@ -160,6 +160,17 @@ describe('texts of refusals', () => {
     expect(date).toContain('23-Dec-2026');
     expect(expenseFieldText('validation.fileCount', i18n.t, '2026-12-23')).toBe('At most 5 files can be attached.');
   });
+
+  // AC-B059.1, .2: hi and mr are drafts (D-14)
+  it.each([
+    ['en', 'Paid to must start with a letter or a digit.', 'Type the amount without commas, for example 12500.00.'],
+    ['hi', '"किसे भुगतान किया" किसी अक्षर या अंक से शुरू होना चाहिए।', 'राशि बिना अल्पविराम के लिखें, जैसे 12500.00।'],
+    ['mr', '"कोणाला दिले" अक्षराने किंवा अंकाने सुरू झाले पाहिजे.', 'रक्कम स्वल्पविरामाशिवाय लिहा, उदा. 12500.00.'],
+  ])('names the first sign of "Paid to" and the commas of an amount in %s', (language, vendor, amount) => {
+    const t = i18n.getFixedT(language) as unknown as typeof i18n.t;
+    expect(expenseFieldText('validation.vendorStart', t, '2026-12-23')).toBe(vendor);
+    expect(expenseFieldText('validation.amountCommas', t, '2026-12-23')).toBe(amount);
+  });
 });
 
 describe('changeRefusal: why the Change button is missing', () => {

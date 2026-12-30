@@ -3,6 +3,8 @@ package com.hsp.billing.service;
 import com.hsp.billing.dto.BulkReminderFilter;
 import com.hsp.billing.dto.BulkReminderPreview;
 import com.hsp.billing.dto.BulkReminderResult;
+import com.hsp.billing.dto.DuesFilter;
+import com.hsp.billing.dto.DuesView;
 import com.hsp.billing.dto.FlatAccount;
 import com.hsp.billing.dto.FlatReminderPreview;
 import com.hsp.billing.dto.FlatReminderPreview.ChannelWill;
@@ -13,6 +15,7 @@ import com.hsp.common.audit.AuditLog;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
+import com.hsp.common.limit.SocietyWaits;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
 import com.hsp.common.tenancy.SocietyContext;
@@ -55,6 +58,7 @@ public class DuesReminderService {
     private final NotificationService notifications;
     private final DuesReminderText text;
     private final AdvisoryLock lock;
+    private final SocietyWaits waits;
     private final CallerCheck callers;
     private final AuditLog audit;
     private final Clock clock;
@@ -62,13 +66,14 @@ public class DuesReminderService {
     private final com.hsp.billing.repository.FlatDueRepository flatDues;
     private final com.hsp.society.service.SocietyService societies;
 
-    public DuesReminderService(FlatAccountService accounts, NotificationService notifications, DuesReminderText text, AdvisoryLock lock, CallerCheck callers,
+    public DuesReminderService(FlatAccountService accounts, NotificationService notifications, DuesReminderText text, AdvisoryLock lock, SocietyWaits waits, CallerCheck callers,
             AuditLog audit, Clock clock, DuesListService duesList, com.hsp.society.service.SocietyService societies,
             com.hsp.billing.repository.FlatDueRepository flatDues) {
         this.accounts = accounts;
         this.notifications = notifications;
         this.text = text;
         this.lock = lock;
+        this.waits = waits;
         this.callers = callers;
         this.audit = audit;
         this.clock = clock;
@@ -79,7 +84,11 @@ public class DuesReminderService {
 
     /** The lock of every Dues reminder of the society (E2, E4 and the job; trap 12: after the billing lock, never before it). */
     void lockReminders() {
-        lock.lock("dues-reminder:" + SocietyContext.require());
+        waits.lock(SocietyContext.require(), () -> lock.tryLock(reminderLock()), () -> lock.lock(reminderLock()));
+    }
+
+    private static String reminderLock() {
+        return "dues-reminder:" + SocietyContext.require();
     }
 
     /** The request of a manual reminder to one flat: its Owners and Tenants, each with his own figures (audience). */
@@ -159,7 +168,7 @@ public class DuesReminderService {
     public static final int MAX_FLATS = 500;
 
     private Map<UUID, String> listed(BulkReminderFilter f) {
-        Map<UUID, String> flats = duesList.flatIds(f.wingId(), f.overdue(), f.band(), f.search());
+        Map<UUID, String> flats = duesList.flatIds(new DuesFilter(DuesView.DUES, f.wingId(), f.overdue(), f.band(), f.search()));
         if (flats.size() > MAX_FLATS) {
             throw new HspException(ErrorCode.TOO_MANY_FLATS, "More than " + MAX_FLATS + " flats in the list").with("max", MAX_FLATS);
         }
@@ -197,14 +206,17 @@ public class DuesReminderService {
 
     /**
      * E4 (AC-15.2 to AC-15.5): every flat of the list that may get one is reminded, each once (key {@code flat:<id>:<formKey>} under the
-     * lock); the same form again reminds nobody twice and writes no second audit row.
+     * lock); the same form again reminds nobody twice and writes no second audit row. While another
+     * send of the society runs the answer is {@code REMINDERS_BUSY} at once (B-004).
      */
     @Transactional
     public BulkReminderResult sendMany(CurrentUser caller, BulkReminderFilter f) {
         if (f.requestKey() == null) {
             throw new com.hsp.common.error.ValidationFailedException("requestKey missing", List.of(new com.hsp.common.error.FieldViolation("requestKey", "validation.required")));
         }
-        lockReminders();
+        if (!lock.tryLock(reminderLock())) {
+            throw new HspException(ErrorCode.REMINDERS_BUSY, "Dues reminders of the society are being sent"); // B-004: at once, without holding a connection
+        }
         callers.requireStillAllowed(caller, Permission.DUES_REMIND);
         Map<UUID, String> flats = listed(f);
         Instant now = clock.instant();
@@ -267,7 +279,7 @@ public class DuesReminderService {
         List<NotificationRequest> requests = new java.util.ArrayList<>();
         java.util.Set<UUID> remindedNow = new java.util.HashSet<>();
 
-        List<UUID> overdue = List.copyOf(duesList.flatIds(null, true, null, null).keySet());
+        List<UUID> overdue = List.copyOf(duesList.flatIds(DuesFilter.OVERDUE).keySet());
         Map<UUID, Instant> recent = nextAllowed(overdue, now);
         Instant repeatSince = today.minusDays(settings.overdueRepeatDays() - 1L).atStartOfDay(com.hsp.common.time.BusinessTime.ASIA_KOLKATA).toInstant();
         Map<UUID, Instant> lastOverdue = notifications.recentRequests(overdue, java.util.Set.of(BillingNotificationTypes.DUES_OVERDUE), repeatSince);

@@ -42,13 +42,15 @@
     "mobileLabel": "Mobile number",
     "sendCode": "Send code",
     "sending": "Sending…",
-    "help": "No code? Ask your society's committee.",
+    "help": "No mail? Look in the spam folder. Still nothing? Ask your society's committee to check your e-mail address.",
     "language": "Language",
     "expired": "Please log in again."
   },
   "code": {
     "title": "Enter the code",
-    "sentTo": "Code sent to {{mobile}}",
+    "sentTo": "If this number is registered, we sent a code to the e-mail address registered for it",
+    "number": "Mobile number: {{mobile}}",
+    "validFor": "Valid for {{minutes}} minutes",
     "label": "Code",
     "submit": "Log in",
     "submitting": "Checking…",
@@ -71,7 +73,9 @@
     "greeting": "Hello, {{name}}",
     "society": "Society",
     "roles": "Your roles",
-    "menu": "Menu"
+    "menu": "Menu",
+    "noEmail": "Add your e-mail address. Without it you cannot log in again.",
+    "addEmail": "Change e-mail address"
   },
   "menu": {
     "home": "Home",
@@ -92,7 +96,9 @@
     "expenses": "Expenses",
     "notices": "Notices",
     "myComplaints": "My complaints",
-    "allComplaints": "All complaints"
+    "allComplaints": "All complaints",
+    "dashboard": "Dashboard",
+    "reports": "Reports"
   },
   "profile": {
     "title": "My profile",
@@ -119,8 +125,9 @@
     "saving": "Saving…",
     "saved": "Saved",
     "cancel": "Cancel",
-    "emailHint": "Optional.",
-    "numberHint": "To change your mobile number, ask a Society Admin."
+    "numberHint": "To change your mobile number, ask a Society Admin.",
+    "logoutNoEmailTitle": "Log out without an e-mail address?",
+    "logoutNoEmailText": "You have no e-mail address. After logging out you cannot log in again until your committee adds one."
   },
   "emailConfirm": {
     "label": "E-mail confirmation",
@@ -163,7 +170,7 @@
     "unreachable": "The server cannot be reached. You are not logged out. Please check your connection and try again."
   },
   "invite": {
-    "text": "You are invited to {{society}} on HSP. Open {{url}} and log in with this mobile number."
+    "text": "You are invited to {{society}} on HSP. Open {{url}} and log in with this mobile number; the code comes to the e-mail address you gave the committee."
   },
   "validation": {
     "required": "This field is required",
@@ -171,6 +178,7 @@
     "code": "Enter the 6 digits of the code",
     "nameLength": "The name must have 2 to 100 characters",
     "text": "This text contains characters that are not allowed",
+    "textTooLong": "This text is too long",
     "email": "Enter a valid email address",
     "rolesRequired": "Choose at least one role",
     "flatRequired": "Enter the flat for this role",
@@ -197,9 +205,11 @@
     "dateFuture": "The date must not be in the future",
     "dateOld": "The date is too long ago",
     "dateOrder": "This date must not be before the move-in date",
-    "personChoice": "Choose a person from the list, or enter a name and a mobile number",
+    "personChoice": "Choose a person from the list, or enter a name, a mobile number and an e-mail address",
     "residentRoleViaFlat": "Residents are added on the flat, not here",
     "monthRange": "Choose a month from {{min}} to {{max}}",
+    "financialYearRange": "Choose a financial year from {{min}} to {{max}}",
+    "onePeriod": "Choose a month or a financial year, not both",
     "rateRange": "Enter a rate from {{min}} to {{max}}",
     "rateRequired": "Enter at least one rate",
     "rateNotForMethod": "This rate does not belong to the chosen method",
@@ -220,10 +230,15 @@
     "flatsNotForAll": "Flats are chosen only for Selected flats",
     "noFlats": "The society has no flats yet",
     "amountRange": "Enter an amount from {{min}} to {{max}} with at most 2 decimals",
+    "amountCommas": "Type the amount without commas, for example 12500.00.",
+    "vendorStart": "Paid to must start with a letter or a digit.",
     "range": "Choose 1 to 5 stars",
     "complaint": {
       "flat": "Choose one of the flats you are linked to now"
-    }
+    },
+    "exportFormat": "Choose a file format that is offered here",
+    "emailShareLimit": "This e-mail address is already used by the most people allowed. Use another one.",
+    "emailCommitteeShared": "A person with a committee role cannot share an e-mail address. Use another one."
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -258,6 +273,7 @@
     "REACTIVATION_NEEDED": "{{existingName}} is deactivated. Confirm to give access back.",
     "IMPORT_FILE_INVALID": "This file cannot be read. Use the template of HSP, saved as .xlsx, without a password.",
     "FILE_TOO_LARGE": "The file is too large. The limit is 5 MB.",
+    "REQUEST_TOO_LARGE": "The request is too large. Shorten the text and try again.",
     "IMPORT_RUNNING": "An import is running for your society. Please wait a minute and try again.",
     "IMPORT_FILE_CHANGED": "The file is not the one that was checked. Choose the file again and check it again.",
     "IMPORT_HAS_ERRORS": "Nothing was saved. Correct the rows named in the check and upload the file again.",
@@ -310,10 +326,12 @@
     "NOTICE_NOT_LIVE": "Only a notice that residents can see can be pinned.",
     "NOTICE_PIN_LIMIT": "At most 3 notices can be pinned. Unpin one first.",
     "NOTICE_URGENT_LIMIT": "At most 3 Urgent notices in 24 hours. The next one is possible after {{retryAt}}.",
+    "NOTICE_LIMIT": "At most {{most}} notices in 24 hours. The next one is possible after {{retryAt}}.",
     "FILE_REFUSED": "This file cannot be used. Choose a photo (JPEG or PNG) or a PDF.",
     "FILE_NOT_FOUND": "A file is not available any more. Remove it and add it again.",
     "FILE_LIMIT_REACHED": "You have too many uploaded files that are not saved yet. Save or remove them first, or try again tomorrow.",
     "FILE_STORAGE_UNAVAILABLE": "Files cannot be saved right now. Please try again.",
+    "FILE_SCAN_UNAVAILABLE": "PDF files cannot be checked at the moment. Please try again later, or attach a photo (JPEG or PNG).",
     "COMPLAINTS_NOT_LINKED": "Complaints appear here once the committee has linked you to your flat.",
     "COMPLAINT_ALREADY_SAVED": "This form was already sent with other values. Please open the form again.",
     "COMPLAINT_CHANGED": "This complaint was changed by someone else. Please open it again.",
@@ -323,11 +341,32 @@
     "COMPLAINT_OPEN_LIMIT": "You have 10 complaints that are not closed. Wait until one is closed, or add a comment to one of them.",
     "COMPLAINT_REOPEN_LIMIT": "You have reopened this complaint twice. If the problem is still there, raise a new complaint and name {{number}}.",
     "COMPLAINT_COMMENT_RATE": "Too many comments. Try again after {{time}}.",
-    "COMPLAINT_COMMENT_LIMIT": "This complaint has reached 100 comments. Raise a new complaint if needed.",
-    "COMPLAINT_PHOTO_LIMIT": "This complaint already has 15 photos.",
+    "COMPLAINT_UPDATE_RATE": "Too many updates on this complaint in a short time. Please try again after {{time}}.",
+    "COMPLAINT_COMMENT_LIMIT": "This complaint cannot take more comments. Raise a new complaint if needed.",
+    "COMPLAINT_PHOTO_LIMIT": "This complaint cannot take more photos.",
     "COMPLAINT_ALREADY_RATED": "You have already rated this complaint.",
     "COMPLAINT_RATING_NOT_POSSIBLE": "This complaint cannot be rated.",
-    "COMPLAINT_ALREADY_REMOVED": "This was removed already."
+    "COMPLAINT_ALREADY_REMOVED": "This was removed already.",
+    "EXPORT_IN_PROGRESS": "Your last export is still being made. Please wait.",
+    "NOTIFICATIONS_BUSY": "The server is busy sending messages. Please try again in a minute.",
+    "REMINDERS_BUSY": "Reminders are being sent, try again in a minute.",
+    "EXPORT_SERVER_BUSY": "The server is making other files. Please try again in a minute.",
+    "EXPORT_TOO_LARGE": "Too many rows. Please choose a shorter period or more filters.",
+    "EXPORT_TOOK_TOO_LONG": "Making this file took too long. Please choose a shorter period.",
+    "EXPORT_PERIOD_REQUIRED": "Please set the period first.",
+    "EMAIL_SHARE_LIMIT": "This e-mail address is already used by the most people allowed in your society. Use another address.",
+    "EMAIL_COMMITTEE_SHARED": "A person with a committee role (Society Admin, Treasurer, Committee member) cannot share an e-mail address with anyone in the society. Use another address.",
+    "EMAIL_UNCHANGED": "This is already the e-mail address. Nothing was changed.",
+    "EMAIL_CHANGE_NOT_PROVED": "Please start again: a code goes to your current e-mail address. If you cannot read it any more, ask your Society Admin to change the address.",
+    "RATE_LIMITED_REQUESTS": "Too many requests. Please try again in {{wait}}.",
+    "RATE_LIMITED_EMAIL_CHANGE": "You started this change too often today. Please try again in {{wait}}.",
+    "RATE_LIMITED_account-mail": "No more address changes can be made today. Nothing was changed. Please try again in {{wait}}.",
+    "RATE_LIMITED_ADMIN_ACTIONS": "You changed too many people in one hour. Please try again in {{wait}}.",
+    "RATE_LIMITED_FAMILY_ADD": "You tried to add family members too often today. Please try again in {{wait}}.",
+    "RATE_LIMITED_file-transfers": "Too many files at the same time. Please wait until one is finished and try again.",
+    "RATE_LIMITED_requests-at-a-time": "Too many requests at the same time. Please wait a moment and try again.",
+    "RATE_LIMITED_society-busy": "Other changes of your society are being saved right now. Nothing was changed. Please try again in a moment.",
+    "SERVICE_UNAVAILABLE": "The server is busy. Please try again in a minute."
   },
   "people": {
     "title": "People",
@@ -702,7 +741,7 @@
       "label": "Person",
       "search": "Search a person in HSP",
       "searchPlaceholder": "Name or number",
-      "noResult": "Nobody found. Enter the name and the mobile number below.",
+      "noResult": "Nobody found. Choose \"Add a new person\" and enter the name, the mobile number and the e-mail address.",
       "useNew": "Add a new person",
       "useExisting": "Choose a person from the list",
       "chosen": "Chosen: {{name}}",
@@ -811,7 +850,8 @@
       "newPeople": "New people",
       "linksToExistingPeople": "Links to people already in HSP",
       "newLinks": "New links to flats",
-      "unchangedLinks": "Links already in HSP"
+      "unchangedLinks": "Links already in HSP",
+      "existingPeopleAddressUnchanged": "Rows of people already in HSP: e-mail address unchanged"
     },
     "ignoredSheets": "These sheets are ignored: {{names}}",
     "noErrors": "The file has no errors.",
@@ -869,7 +909,11 @@
       "primaryTwice": "More than one primary person for the same household of the flat.",
       "primaryExists": "The household already has a primary person.",
       "familyLimit": "A household can have at most {{limit}} family members.",
-      "agreementConflict": "The tenants of a flat must have the same agreement dates and police verification."
+      "agreementConflict": "The tenants of a flat must have the same agreement dates and police verification.",
+      "emailRequired": "A new person needs an e-mail address: the login codes go there.",
+      "emailShareLimit": "At most {{max}} people of the society can have the same e-mail address.",
+      "emailCommitteeShared": "A person with a committee role in your society has this e-mail address. Use another one.",
+      "emailConflict": "The same mobile number has different e-mail addresses (rows {{rows}})."
     },
     "warnings": {
       "nameDiffers": "This number belongs to {{name}} in HSP. The name in HSP is kept.",
@@ -877,7 +921,8 @@
       "alreadyLinked": "This person is linked to the flat already. The row is skipped."
     },
     "errorsTitle": "Errors ({{count}})",
-    "warningsTitle": "Warnings ({{count}})"
+    "warningsTitle": "Warnings ({{count}})",
+    "emailRequired": "Every new person needs an e-mail address in the column Email: the login codes go there."
   },
   "billing": {
     "tabs": {
@@ -1147,7 +1192,9 @@
       "summaryDues": "{{count}} bills · live total {{total}} · unpaid {{outstanding}}",
       "filterKind": "Kind",
       "chargeChip": "Charge: {{title}}",
-      "removeChargeChip": "Show bills of all charges"
+      "removeChargeChip": "Show bills of all charges",
+      "filterDateFrom": "Bill date from",
+      "filterDateTo": "Bill date to"
     },
     "bill": {
       "title": "Bill {{number}}",
@@ -1188,6 +1235,7 @@
       "lateFeeDays": "Days",
       "lateFeeCountedTo": "Counted to",
       "lateFeeAmount": "Amount",
+      "lateFeeEarlier": "Earlier dues of the flat",
       "lateFeeRule": {
         "SIMPLE_INTEREST": "Late fee: simple interest {{rate}} percent a year, counted per day from the day after the due date, {{grace}} grace days",
         "FIXED_AMOUNT": "Late fee: {{amount}} once, when unpaid after {{grace}} grace days"
@@ -1493,7 +1541,9 @@
     "empty": "No flat has dues.",
     "noMatch": "No flat matches these filters.",
     "loadFailed": "The dues could not be loaded.",
-    "open": "Open the account of {{flat}}"
+    "open": "Open the account of {{flat}}",
+    "overdueTitle": "Overdue dues (defaulters list)",
+    "overdueNote": "HSP lists flats with dues past the due date. Whether a member is a defaulter under your bye-laws is for the committee to decide."
   },
   "opening": {
     "title": "Opening balances",
@@ -1707,6 +1757,7 @@
       "EMAIL": "E-mail"
     },
     "status": {
+      "SENDING": "Sending...",
       "SENT": "Sent",
       "NOT_SENT": "Not sent"
     },
@@ -1728,6 +1779,8 @@
     "ALREADY_READ": "Already read",
     "TOO_MANY": "Too many",
     "DAILY_EMAIL_LIMIT": "Daily e-mail limit reached",
+    "SOCIETY_EMAIL_LIMIT": "Daily e-mail limit of this society reached",
+    "HELD_FOR_NEXT_DAY": "Waiting for the next day (daily e-mail limit)",
     "PERSON_NOT_ACTIVE": "Person no longer active",
     "NO_LONGER_LINKED": "No longer linked to the flat",
     "SOURCE_CLOSED": "No longer available",
@@ -1753,6 +1806,7 @@
     "TEST_NOTIFICATION": "Test message",
     "EXPENSE_APPROVAL_NEEDED": "Expense waiting for approval",
     "EXPENSE_DECIDED": "Expense approved or rejected",
+    "EXPENSE_APPROVAL_SWITCHED": "Approval of expenses switched",
     "NOTICE_PUBLISHED": "New notice",
     "NOTICE_URGENT": "Urgent notice",
     "COMPLAINT_RAISED": "New complaint",
@@ -1760,7 +1814,13 @@
     "COMPLAINT_STATUS_CHANGED": "News of a complaint",
     "COMPLAINT_COMMENT_ADDED": "New comment on a complaint",
     "COMPLAINT_SLA_DUE": "Reminder about a complaint",
-    "COMPLAINT_OVERDUE_SUMMARY": "Weekly list of late complaints"
+    "COMPLAINT_OVERDUE_SUMMARY": "Weekly list of late complaints",
+    "EMAIL_CHANGE_CODE_CURRENT": "Code from the current e-mail address",
+    "EMAIL_CHANGE_CODE_NEW": "Code from the new e-mail address",
+    "LOGIN_EMAIL_CHANGED_OLD": "Login e-mail address changed (old address)",
+    "LOGIN_EMAIL_CHANGED_NEW": "Login e-mail address changed (new address)",
+    "LOGIN_EMAIL_CHANGED": "Login e-mail address changed",
+    "COMMITTEE_LOGIN_CHANGED": "Login data of a committee person changed"
   },
   "notificationLog": {
     "title": "Notification log",
@@ -1807,6 +1867,8 @@
       "TYPE": "Only JPEG, PNG or PDF files are accepted.",
       "UNREADABLE": "This picture cannot be read. Take the photo again or choose another file.",
       "TOO_MANY_PIXELS": "This picture has more than 50 million pixels. Choose a smaller one.",
+      "TOOK_TOO_LONG": "Reading this picture took too long. Please try again.",
+      "VIRUS": "This PDF was refused by the virus check. It was not saved.",
       "TOO_LARGE": "This file is larger than {{size}} MB.",
       "TOO_MANY": "At most {{max}} files can be attached."
     },
@@ -1852,6 +1914,8 @@
       "searchHint": "Type 2 to 100 characters to search.",
       "month": "Month",
       "allMonths": "All months",
+      "year": "Financial year",
+      "allYears": "All years",
       "found": "{{count}} expenses · counted total {{total}}",
       "foundOne": "1 expense · counted total {{total}}",
       "waitingForMe": "{{count}} expenses wait for your approval",
@@ -2306,6 +2370,7 @@
     "what": {
       "TITLE": "title",
       "DESCRIPTION": "description",
+      "PLACE": "place",
       "COMMENT": "comment",
       "NOTE": "internal note",
       "RESOLUTION_NOTE": "resolution note",
@@ -2372,6 +2437,7 @@
       "removeTitle": "Remove this ({{what}})?",
       "removeText": "It cannot be brought back. In its place everybody reads that it was removed. Only the committee sees the reason.",
       "removeReason": "Reason. Only the committee sees this. (5 to 200 characters)",
+      "removeReasonHint": "The reason is kept for good and cannot be removed. Do not write names, phone numbers or the removed text in it.",
       "keep": "Keep it",
       "own": "You raised this complaint",
       "ownHint": "Here you answer as the resident. What you write here is a comment that everybody of this complaint can read."
@@ -2381,5 +2447,147 @@
       "MISSED": "Past target",
       "PAST": "Past target"
     }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "month": "Month",
+    "today": "Today",
+    "asOf": "As on {{at}}",
+    "loadFailed": "This part could not be loaded.",
+    "minus": "minus {{amount}}",
+    "flats": "{{flats}} flats",
+    "flatsOne": "1 flat",
+    "open": {
+      "bills": "open the bills list",
+      "payments": "open the payments list",
+      "dues": "open the dues list",
+      "expenses": "open the expenses list",
+      "complaints": "open All complaints"
+    },
+    "collections": {
+      "title": "Bills and collections",
+      "billed": "Billed",
+      "monthly": "Monthly bills",
+      "oneTime": "One-time charges",
+      "outstanding": "Still outstanding of these bills",
+      "received": "Received from flats",
+      "payments": "{{payments}} payments",
+      "paymentsOne": "1 payment",
+      "totalDues": "Total dues",
+      "bands": "Overdue by days of the oldest due",
+      "advances": "Advances held",
+      "note": "Total dues is what all flats owe today, from every month and from before HSP. It is not Billed minus Received of one month."
+    },
+    "income": {
+      "title": "Income and expenses",
+      "spent": "Spent",
+      "waiting": "Waiting for approval",
+      "notInSpent": "not in Spent",
+      "difference": "Received minus spent",
+      "byCategory": "Spent by category",
+      "noneSpent": "No expenses are counted in this period.",
+      "note": "Income that is not recorded in HSP (for example bank interest) is not included."
+    },
+    "complaints": {
+      "title": "Complaints",
+      "raised": "Raised",
+      "closed": "Closed",
+      "closedHow": "Confirmed by the resident {{confirmed}} · closed automatically {{auto}} · withdrawn by the resident {{withdrawn}}"
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "back": "Back to Reports",
+    "loadFailed": "The report could not be loaded.",
+    "financialYear": "Financial year",
+    "total": "Total",
+    "collections": {
+      "title": "Collections and expenses",
+      "text": "Billed, received and spent for each month of a financial year.",
+      "received": "Received",
+      "byCategory": "Spent by category ({{year}})"
+    },
+    "statistics": {
+      "title": "Complaint statistics",
+      "text": "Complaints by category for a month or a financial year.",
+      "period": "Period",
+      "months": "Months",
+      "years": "Financial years",
+      "category": "Category",
+      "raised": "Raised in the period",
+      "notClosed": "Of these not closed today",
+      "closed": "Closed in the period",
+      "ratings": "Ratings given in the period: {{average}} ({{ratings}} ratings)",
+      "ratingsOne": "Ratings given in the period: {{average}} (1 rating)",
+      "noRatings": "No ratings in this period"
+    }
+  },
+  "export": {
+    "list": "Export",
+    "excel": "Download Excel",
+    "pdf": "Download PDF",
+    "limit": "You made too many files in one hour. Please try again in {{wait}}.",
+    "tookTooLong": "Making this file took too long. Please try again in a few minutes.",
+    "tooLongForPdf": "This list is too long for a PDF. Use Excel.",
+    "periodTooLong": "Please choose a shorter period. At most {{max}} days."
+  },
+  "loginEmail": {
+    "label": "E-mail address",
+    "hint": "The login codes of this person go to this address.",
+    "mailboxSelf": "Everyone who can read this mailbox can log in as you.",
+    "mailboxOther": "Everyone who can read this mailbox can log in as this person.",
+    "yours": "Your e-mail address",
+    "column": "E-mail",
+    "state": {
+      "CONFIRMED": "Yes",
+      "NOT_CONFIRMED": "Not confirmed",
+      "MISSING": "Missing"
+    },
+    "filter": "E-mail address",
+    "filterMissing": "No e-mail address",
+    "cannotLogIn": "{{count}} people cannot log in: no e-mail address, or one that cannot be used",
+    "cannotLogIn_one": "{{count}} person cannot log in: no e-mail address, or one that cannot be used",
+    "cannotLogIn_other": "{{count}} people cannot log in: no e-mail address, or one that cannot be used",
+    "showThem": "Show them"
+  },
+  "changeEmail": {
+    "change": "Change",
+    "title": "Change e-mail address",
+    "step": "Step {{n}} of 2",
+    "intro": "Your login codes go to {{email}}. To change this, we first send a code to this address and then one to the new address.",
+    "introNoAddress": "You have no e-mail address yet. We send a code to the address you enter here.",
+    "start": "Send a code to my current address",
+    "sending": "Sending…",
+    "sentCurrent": "We sent a code to your current e-mail address.",
+    "validFor": "The code is valid for 15 minutes.",
+    "lostMailbox": "Cannot read that mailbox any more? Ask your Society Admin to change the address.",
+    "codeCurrent": "Code from the current address",
+    "continue": "Continue",
+    "newAddress": "New e-mail address",
+    "send": "Send code",
+    "sendAgain": "Send again",
+    "sendAgainIn": "Send again in {{time}}",
+    "sentNew": "We sent a code to the new e-mail address.",
+    "codeNew": "Code from the new address",
+    "finish": "Change address",
+    "checking": "Checking…",
+    "otherDevices": "Other devices will be logged out.",
+    "doneTitle": "Your e-mail address was changed",
+    "done": "Your login codes now go to {{email}}.",
+    "doneOthers": "Other devices were logged out. The old and the new address get an e-mail about this change.",
+    "cancel": "Cancel",
+    "back": "Back to my profile",
+    "loadFailed": "This page could not be loaded."
+  },
+  "personEmail": {
+    "change": "Change e-mail address",
+    "title": "Change the e-mail address of {{name}}",
+    "text": "All sessions of this person end. The next login code goes to the new address. The old and the new address are both told about the change.",
+    "confirm": "I have read this and want to change the address",
+    "confirmRequired": "Please tick this box first",
+    "save": "Change address",
+    "saving": "Saving…",
+    "own": "You change your own e-mail address in \"My profile\".",
+    "ownLink": "Change my e-mail address"
   }
 }

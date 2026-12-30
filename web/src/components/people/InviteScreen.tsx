@@ -18,15 +18,16 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { CheckboxGroup } from '@/components/form/CheckboxGroup';
+import { EmailAddressField } from '@/components/form/EmailAddressField';
 import { FormAlert } from '@/components/form/FormAlert';
 import { TextField } from '@/components/form/TextField';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-type FormValues = { name: string; mobile: string; roles: (typeof COMMITTEE_ROLES)[number][] };
-const EMPTY: FormValues = { name: '', mobile: '', roles: [] };
+type FormValues = { name: string; mobile: string; email: string; roles: (typeof COMMITTEE_ROLES)[number][] };
+const EMPTY: FormValues = { name: '', mobile: '', email: '', roles: [] };
 
-/** S-6: invite a person (AC-5.1 to 5.5). The system sends nothing: the admin copies the text (Q6). */
+/** S-6: invite a person (AC-5.1 to 5.5) with the address for his login codes (F-025 AC-6.1). The system sends nothing: the admin copies the text (Q6). */
 export function InviteScreen() {
   const { t } = useTranslation();
   const client = useHspClient();
@@ -45,12 +46,13 @@ export function InviteScreen() {
       const person = await invite.mutateAsync({
         name: values.name,
         mobile: normalizeMobile(values.mobile) ?? values.mobile,
+        email: values.email,
         roles: values.roles,
       });
       setCreated(person);
     } catch (error) {
       const fields = fieldErrorTexts(error, t);
-      for (const field of ['name', 'mobile', 'roles'] as const) {
+      for (const field of ['name', 'mobile', 'email', 'roles'] as const) {
         if (fields[field]) form.setError(field, { message: fields[field] });
       }
       if (Object.keys(fields).length === 0) {
@@ -131,6 +133,7 @@ export function InviteScreen() {
               error={msg(errors.mobile?.message)}
               {...form.register('mobile')}
             />
+            <EmailAddressField id="email" error={msg(errors.email?.message)} {...form.register('email')} />
             <Controller
               control={form.control}
               name="roles"

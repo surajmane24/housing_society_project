@@ -5,6 +5,8 @@ export const BUSINESS_TIME_ZONE = 'Asia/Kolkata';
 export const CURRENCY = 'INR';
 export const SUPPORTED_LANGUAGES = ['en', 'hi', 'mr'] as const;
 export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number];
+/** F-012 AC-10.1: a payments file covers at most this many days from its first to its last (backend `hsp.export.max-days.payments`). */
+export const PAYMENTS_EXPORT_MAX_DAYS = 366;
 export const REQUEST_ID_HEADER = 'X-Request-Id';
 
 /** F-010: the notification Categories of Phase 1 (labels `notificationCategory.<CODE>`); a feature with a new Category adds it here. */
@@ -29,6 +31,7 @@ export const NOTIFICATION_TYPES = [
   'BILL_RUN_FAILED',
   'EXPENSE_APPROVAL_NEEDED',
   'EXPENSE_DECIDED',
+  'EXPENSE_APPROVAL_SWITCHED',
   'NOTICE_PUBLISHED',
   'NOTICE_URGENT',
   'COMPLAINT_RAISED',
@@ -38,6 +41,12 @@ export const NOTIFICATION_TYPES = [
   'COMPLAINT_SLA_DUE',
   'COMPLAINT_OVERDUE_SUMMARY',
   'EMAIL_CONFIRMATION_CODE',
+  'EMAIL_CHANGE_CODE_CURRENT',
+  'EMAIL_CHANGE_CODE_NEW',
+  'LOGIN_EMAIL_CHANGED_OLD',
+  'LOGIN_EMAIL_CHANGED_NEW',
+  'LOGIN_EMAIL_CHANGED',
+  'COMMITTEE_LOGIN_CHANGED',
   'TEST_NOTIFICATION',
 ] as const;
 export type NotificationTypeCode = (typeof NOTIFICATION_TYPES)[number];
@@ -98,3 +107,8 @@ export const COMPLAINT_FIGURE_FILTERS = {
   pastTarget: { pastTarget: 'true' },
   unassigned: { assigned: 'NONE' },
 } as const;
+
+/** F-005: how long the oldest due of a flat is overdue, the four rows of the dashboard and the filter of the dues list (labels `dues.bands.<CODE>`). */
+export const DUES_BANDS = ['D1_30', 'D31_60', 'D61_90', 'OVER_90'] as const;
+
+export * from './dashboardLinks';

@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.PressAgain;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.testsupport.TestPhotos;
 import com.hsp.common.testsupport.TestStorage;
@@ -50,7 +51,9 @@ class ComplaintPhotoUploadIT extends ComplaintApiSupport {
             int sent = 0;
             for (var reason : wrong.entrySet()) {
                 for (byte[] bytes : reason.getValue()) {
-                    refused(upload(who, bytes), 422, "FILE_REFUSED").andExpect(jsonPath("$.reason").value(reason.getKey()));
+                    refused(upload(who, bytes), 422, "FILE_REFUSED").andExpect(jsonPath("$.reason").value(reason.getKey()))
+                            // B-072 (AC-B072.4): a complaint takes no PDF, so the answer names none
+                            .andExpect(jsonPath("$.detail").value("Use a photo (JPEG or PNG) that opens without a problem."));
                     sent++;
                 }
             }
@@ -132,11 +135,11 @@ class ComplaintPhotoUploadIT extends ComplaintApiSupport {
         upload(again(me), TestPhotos.jpeg(40, 30)).andExpect(status().isCreated());
     }
 
-    /** One file of a person at a time: ten at the same moment are all stored, none is lost and none is stored twice. */
+    /** Three files of a person at a time, one of them at work: ten at the same moment, pressed again when refused (B-107), are all stored, none twice. */
     @Test
     void tenAtTheSameMoment() throws Exception {
         LoggedIn me = owner(handler(), "Ramesh Kulkarni");
-        List<Integer> found = together(java.util.Collections.nCopies(10, (Callable<Integer>) () -> upload(me, TestPhotos.jpeg(40, 30)).andReturn().getResponse().getStatus()));
+        List<Integer> found = together(java.util.Collections.nCopies(10, (Callable<Integer>) () -> PressAgain.status(() -> upload(me, TestPhotos.jpeg(40, 30)).andReturn().getResponse())));
         assertThat(found).containsOnly(201);
         assertThat(count("stored_file", me)).isEqualTo(10);
     }

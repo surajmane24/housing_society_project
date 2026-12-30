@@ -27,6 +27,10 @@ class RequestBodyLimitFilterTest {
     private final AtomicInteger reached = new AtomicInteger();
 
     private static RequestBodyLimitFilter filter(RequestBodyLimit... limits) {
+        return filter(new JsonLimitProperties(1024 * 1024, 1024 * 1024, List.of(), 20_000), limits);
+    }
+
+    private static RequestBodyLimitFilter filter(JsonLimitProperties json, RequestBodyLimit... limits) {
         ResourceBundleMessageSource messages = new ResourceBundleMessageSource();
         messages.setBasename("messages");
         messages.setDefaultEncoding("UTF-8");
@@ -34,7 +38,7 @@ class RequestBodyLimitFilterTest {
         for (int i = 0; i < limits.length; i++) {
             beans.addBean("limit" + i, limits[i]);
         }
-        return new RequestBodyLimitFilter(beans.getBeanProvider(RequestBodyLimit.class),
+        return new RequestBodyLimitFilter(beans.getBeanProvider(RequestBodyLimit.class), json,
                 new ProblemFactory(messages, new AcceptHeaderLocaleResolver(), JsonMapper.builder().build()),
                 new CorsConfig().corsConfigurationSource(new HspCorsProperties(List.of("https://app.example"))));
     }
@@ -80,7 +84,7 @@ class RequestBodyLimitFilterTest {
         MockHttpServletResponse r = send(expenses(), post("/api/v1/expenses", MAX + 1));
         assertThat(r.getStatus()).isEqualTo(413);
         assertThat(r.getContentType()).startsWith("application/problem+json");
-        assertThat(r.getContentAsString()).contains("\"code\":\"FILE_TOO_LARGE\"");
+        assertThat(r.getContentAsString()).contains("\"code\":\"REQUEST_TOO_LARGE\"");
         assertThat(reached).hasValue(0);
     }
 
@@ -94,7 +98,7 @@ class RequestBodyLimitFilterTest {
     @Test
     void aBodyWithoutALengthIsCutAtTheLimit() {
         assertThatThrownBy(() -> send(expenses(), chunked("/api/v1/expenses", MAX + 1)))
-                .isInstanceOfSatisfying(HspException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.FILE_TOO_LARGE));
+                .isInstanceOfSatisfying(HspException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.REQUEST_TOO_LARGE));
         assertThat(reached).hasValue(0);
     }
 
@@ -123,6 +127,26 @@ class RequestBodyLimitFilterTest {
         RequestBodyLimitFilter both = filter(new RequestBodyLimit("/api/v1/**", 100), new RequestBodyLimit("/api/v1/expenses", 10));
         assertThat(send(both, post("/api/v1/expenses", 11)).getStatus()).isEqualTo(413);
         assertThat(send(both, post("/api/v1/other", 11)).getStatus()).isEqualTo(200);
+    }
+
+    /** B-004: a path without a limit of a feature has the general one, a large path its own, and an upload none of the two. */
+    @Test
+    void everyBodyWithoutAFileHasALimit() throws Exception {
+        RequestBodyLimitFilter f = filter(new JsonLimitProperties(100, 1000, List.of("/api/v1/large", "/api/v1/heads/*/flats"), 20_000), new RequestBodyLimit("/api/v1/small", 10),
+                new RequestBodyLimit("/api/v1/large/of-a-feature", 5000));
+        for (String[] c : new String[][] {{"/api/v1/other", "100"}, {"/api/v1/small", "10"}, {"/api/v1/large", "1000"}, {"/api/v1/heads/7/flats", "1000"}, {"/api/v1/heads/7", "100"},
+                {"/api/v1/large/of-a-feature", "100"}, {"/api/v1/l%61rge", "1000"}, {"/anything", "100"}}) {
+            int most = Integer.parseInt(c[1]);
+            assertThat(send(f, post(c[0], most)).getStatus()).as(c[0]).isEqualTo(200);
+            assertThat(send(f, post(c[0], most + 1)).getStatus()).as(c[0]).isEqualTo(413);
+            assertThatThrownBy(() -> send(f, chunked(c[0], most + 1))).as(c[0]).isInstanceOf(HspException.class);
+        }
+        MockHttpServletRequest upload = post("/api/v1/other", 5000);
+        upload.setContentType("Multipart/Form-Data; boundary=x");
+        assertThat(send(f, upload).getStatus()).isEqualTo(200);
+        MockHttpServletRequest mixed = post("/api/v1/other", 5000);
+        mixed.setContentType("multipart/mixed; boundary=x");
+        assertThat(send(f, mixed).getStatus()).isEqualTo(413);
     }
 
     /** The web app must be able to read the answer, although the security chain with its CORS filter has not run. */

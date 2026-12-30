@@ -2,7 +2,7 @@
 
 The tool puts a server in a container with a fixed amount of memory, lets 6 threads upload pictures without a pause to three addresses (expenses,
 notices and, as residents, complaints) and 200 threads read, and measures the memory of the process. It gave the figure "Java heap + 1,200 MB" of the main README, section "File storage" (F-009, run of 26 December 2026), and is
-used again for every feature that adds an upload address.
+used again for every feature that adds an upload address, and for the exports of F-012.
 
 **Only against a server and a database of its own.** The scripts make their own containers (`hspload-...`) and use their own ports (48xxx). Never
 point `LOAD_API` at a server that somebody uses.
@@ -49,6 +49,24 @@ at most one upload at a time, and takes every accepted file back at once (`DELET
 The tool logs in with the login code from the mail catcher; a second run within a minute must wait, because a number gets one code a minute and 5 an hour.
 **When more than 1 % of the uploads are answered 429, the run does not count** (`run.sh` ends with 1): it measured refusals.
 
+## With exports (F-012 AC-11.10)
+
+`LOAD_EXPORTS=2` (default 0) before `seed.sh` and `run.sh` adds two threads that ask for the largest file of each kind in turn, without a pause, while the uploads
+and the readers go on: 50,000 payments, 20,000 expenses and 10,000 flats as Excel, 2,000 flats with long names in Devanagari as PDF, and both reports in both
+formats. Two is what one server makes at the same moment. `seed.sh` then also makes these rows and 40 people who are Treasurer and Committee member
+(`LOAD_ACCOUNTS_EXPORTS`, default `9100000301-9100000340`; each may make 30 files an hour, so 40 people carry 1,200). The run is
+
+```
+export LOAD_EXPORTS=2
+./up.sh && ./be.sh && ./seed.sh
+./run.sh X 900               # 15 minutes
+python win.py X
+```
+
+P1, P2 and P3 are judged; P5, G1 and G2 need 120 minutes and are not. An export that is answered 500 counts in P2. The output also has, for each kind, the
+number of files, the largest size and the slowest answer; the answers 200, 409 and 429 apart; and for how long both threads waited for a file at the same moment.
+A run in which one kind was never made does not count (`run.sh` ends with 1).
+
 All other settings, with their defaults, are in `env.sh`. The passwords there are the published local ones of `.env.example`.
 
 ## The marks
@@ -78,3 +96,15 @@ seconds) are intended.
 | `run.sh`, `win.py`, `watch.py`                    | one run, its figures, its watcher                                    |
 | `direct.sh`, `smaps.py`                           | where the memory is: Java's direct buffers; the areas of the process |
 | `awake.ps1`, `down.sh`                            | no sleep on Windows; remove everything                               |
+
+## Do others still get their pictures stored? (B-004, AC-B004.9)
+
+`HeavyPictures` uploads the heaviest pictures with two and three accounts, one and 20 at a time, while another person uploads a phone photo every 4 seconds. After
+`up.sh`, `be.sh` and `seed.sh`:
+
+```
+( . ./env.sh; cd "$LOAD_OUT"; LOAD_SECONDS=120 java -Xmx400m -cp classes HeavyPictures )
+```
+
+It takes about 13 minutes and prints the answers and times of each scene; the result is 1 when the other person was refused. It needs 23 accounts and logs in with each
+of them once, so a second run within an hour needs `LOAD_ACCOUNTS_COMPLAINTS` with a later start.

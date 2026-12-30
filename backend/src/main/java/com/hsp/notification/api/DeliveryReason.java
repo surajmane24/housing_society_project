@@ -8,7 +8,12 @@ public enum DeliveryReason {
     NOT_SET_UP,
     ALREADY_READ,
     TOO_MANY,
+    /** The daily limit of the mail class is reached for the whole installation ({@link MailClass}). */
     DAILY_EMAIL_LIMIT,
+    /** F-025 AC-2.6: the society has used its share of the daily limit of the mail class. */
+    SOCIETY_EMAIL_LIMIT,
+    /** B-091, B-113: its place is one of a later day, so the message waits for that day. Of an attempt only: its Delivery is still Queued. */
+    HELD_FOR_NEXT_DAY,
     PERSON_NOT_ACTIVE,
     /**
      * SEC-7 (T-END): the Notification is of a relation-bound Category with a flat, and its person no longer holds a current link to

@@ -9,6 +9,7 @@ import {
   useSaveSocietyNotificationSettings,
   useSocietyNotificationSettings,
   type SocietyNotificationSettings,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import { societyNotificationSettingsSchema, type SocietyNotificationSettingsFormInput } from '@hsp/shared/validation';
@@ -45,7 +46,8 @@ function ReminderSettings() {
   const { t } = useTranslation();
   const settings = useSocietyNotificationSettings(useHspClient());
   if (settings.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
-  if (!settings.data) return <FormAlert>{t('reminderSettings.loadFailed')}</FormAlert>;
+  if (!settings.data)
+    return <FormAlert>{describeFailedRead(settings.error, t, t('reminderSettings.loadFailed'))}</FormAlert>;
   return <ReminderForm settings={settings.data} />;
 }
 

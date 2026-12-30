@@ -8,11 +8,18 @@ type Resident = S['ResidentComplaintListItem'];
 /** `C-1042`, the number as a person says it (Q23). */
 export const complaintNumber = (number: number): string => `C-${number}`;
 
-/** "A-302", or "Common area (B wing lift)". The place is what a person typed, so it is never given to `t`. */
-export function complaintAbout(c: Pick<Resident, 'about' | 'flatLabel' | 'place'>, t: Translate): string {
+/**
+ * "A-302", or "Common area (B wing lift)". The place is what a person typed, so it is never given to `t`. The details of a complaint also say that the place was
+ * taken away, and when (B-074); a list says "Common area" only.
+ */
+export function complaintAbout(
+  c: Pick<Resident, 'about' | 'flatLabel' | 'place'> & { placeRemovedAt?: string | null },
+  t: Translate,
+): string {
   if (c.about === 'FLAT') return c.flatLabel ?? '–';
   const area = t('complaints.commonArea') as string;
-  return c.place ? `${area} (${c.place})` : area;
+  const place = c.placeRemovedAt ? removedText(c.placeRemovedAt, t) : c.place;
+  return place ? `${area} (${place})` : area;
 }
 
 /** The status as words; a closed complaint says how it was closed (AC-9.2, 9.4, 9.5). */

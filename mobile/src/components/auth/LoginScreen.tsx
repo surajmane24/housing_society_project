@@ -100,7 +100,9 @@ function MobileStep({ onSubmit }: { onSubmit: (mobile: string) => Promise<void> 
         disabled={form.formState.isSubmitting}
         onPress={() => void submit()}
       />
-      <Text style={styles.muted}>{t('login.help')}</Text>
+      <Text testID="mail-hint" style={styles.muted}>
+        {t('login.help')}
+      </Text>
     </View>
   );
 }
@@ -150,7 +152,15 @@ function CodeStep({
   return (
     <View style={styles.form}>
       <Text style={styles.title}>{t('code.title')}</Text>
-      <Text testID="code-sent-to">{t('code.sentTo', { mobile: step.masked })}</Text>
+      <Text testID="code-sent-to">{t('code.sentTo')}</Text>
+      <View>
+        <Text testID="code-number" style={styles.muted}>
+          {t('code.number', { mobile: step.masked })}
+        </Text>
+        <Text testID="code-valid-for" style={styles.muted}>
+          {t('code.validFor', { minutes: step.validMinutes })}
+        </Text>
+      </View>
       <Controller
         control={form.control}
         name="code"
@@ -163,7 +173,7 @@ function CodeStep({
             onBlur={field.onBlur}
             keyboardType="number-pad"
             textContentType="oneTimeCode"
-            autoComplete="sms-otp"
+            autoComplete="one-time-code"
             maxLength={6}
             placeholder="······"
             style={styles.code}
@@ -186,6 +196,9 @@ function CodeStep({
         onPress={() => void sendAgain()}
       />
       <Button testID="change-number" variant="link" label={t('code.change')} onPress={onChangeNumber} />
+      <Text testID="mail-hint" style={styles.hint}>
+        {t('login.help')}
+      </Text>
       <Text testID="several-codes-hint" style={styles.hint}>
         {t('code.severalCodes')}
       </Text>

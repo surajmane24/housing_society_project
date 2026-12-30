@@ -5,12 +5,10 @@ import com.hsp.billing.dto.OpeningBalances.OpeningBalanceRow;
 import com.hsp.billing.dto.OpeningBalancesUpdate;
 import com.hsp.billing.dto.OpeningBalancesUpdate.OpeningBalanceInput;
 import com.hsp.billing.entity.AllocationOrigin;
-import com.hsp.billing.entity.FlatDue;
 import com.hsp.billing.entity.OpeningBalance;
 import com.hsp.billing.entity.OpeningBalanceSetup;
 import com.hsp.billing.entity.OpeningKind;
 import com.hsp.billing.repository.BillingSettingsRepository;
-import com.hsp.billing.repository.FlatDueRepository;
 import com.hsp.billing.repository.MoneyAllocationRepository;
 import com.hsp.billing.repository.OpeningBalanceRepository;
 import com.hsp.billing.repository.OpeningBalanceSetupRepository;
@@ -32,6 +30,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -44,10 +43,13 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Opening balances (F-005 US-8, design 5.6): what each flat owed or had paid ahead on one "As on" date. An opening balance is NOT a bill
  * (trap 1) and not a payment: it is a row of its own, and the ledger gives it a due or a credit. A save is all or nothing: the lock
- * first, then the date, then every row (all errors at once), then the versions, then the writes.
+ * first, then the date, then every row (all errors at once), then the versions, then the writes in chunks, all in one transaction.
  */
 @Service
 public class OpeningBalanceService {
+
+    /** B-062: so many changed rows are read and written together. */
+    private static final int CHUNK = 500;
 
     private final BillingLock lock;
     private final CallerCheck callers;
@@ -56,13 +58,12 @@ public class OpeningBalanceService {
     private final BillingSettingsRepository settings;
     private final FlatBillingFacts facts;
     private final DuesLedger ledger;
-    private final FlatDueRepository dues;
     private final MoneyAllocationRepository allocations;
     private final AuditLog audit;
     private final Clock clock;
 
     public OpeningBalanceService(BillingLock lock, CallerCheck callers, OpeningBalanceRepository balances, OpeningBalanceSetupRepository setups,
-            BillingSettingsRepository settings, FlatBillingFacts facts, DuesLedger ledger, FlatDueRepository dues, MoneyAllocationRepository allocations, AuditLog audit,
+            BillingSettingsRepository settings, FlatBillingFacts facts, DuesLedger ledger, MoneyAllocationRepository allocations, AuditLog audit,
             Clock clock) {
         this.lock = lock;
         this.callers = callers;
@@ -71,7 +72,6 @@ public class OpeningBalanceService {
         this.settings = settings;
         this.facts = facts;
         this.ledger = ledger;
-        this.dues = dues;
         this.allocations = allocations;
         this.audit = audit;
         this.clock = clock;
@@ -154,29 +154,30 @@ public class OpeningBalanceService {
 
         // changed rows only; a row that is the same as the saved one is ignored
         List<OpeningBalanceInput> changed = new ArrayList<>();
-        for (OpeningBalanceInput r : request.rows()) {
+        Map<Integer, OpeningBalance> changedDues = new LinkedHashMap<>();
+        for (int i = 0; i < request.rows().size(); i++) {
+            OpeningBalanceInput r = request.rows().get(i);
             OpeningBalance cur = current.get(r.flatId());
             OpeningKind kind = r.owes() != null ? OpeningKind.DUES : r.advance() != null ? OpeningKind.ADVANCE : null;
             BigDecimal amount = r.owes() != null ? r.owes() : r.advance();
             boolean same = cur == null ? kind == null : kind != null && cur.getKind() == kind && cur.getAmount().compareTo(amount) == 0;
             if (!same) {
                 changed.add(r);
+                if (cur != null && cur.getKind() == OpeningKind.DUES) {
+                    changedDues.put(i, cur);
+                }
             }
         }
         // opening dues that a live payment paid when it was recorded cannot change (AC-8.6)
-        for (int i = 0; i < request.rows().size(); i++) {
-            OpeningBalanceInput r = request.rows().get(i);
-            if (!changed.contains(r)) {
-                continue;
-            }
-            OpeningBalance cur = current.get(r.flatId());
-            if (cur != null && cur.getKind() == OpeningKind.DUES) {
-                FlatDue d = dues.findByOpeningBalanceId(cur.getId()).orElse(null);
-                String receipt = d == null ? null : allocations.livePaymentReceiptOfDue(d.getId(), AllocationOrigin.PAYMENT);
+        if (!changedDues.isEmpty()) {
+            Map<UUID, String> receipts = allocations.livePaymentReceiptsOfOpenings(changedDues.values().stream().map(OpeningBalance::getId).toList(), AllocationOrigin.PAYMENT).stream()
+                    .collect(Collectors.toMap(MoneyAllocationRepository.OpeningReceipt::getOpeningBalanceId, MoneyAllocationRepository.OpeningReceipt::getReceiptNumber));
+            changedDues.forEach((i, cur) -> {
+                String receipt = receipts.get(cur.getId());
                 if (receipt != null) {
                     problems.add(new FieldViolation("rows[" + i + "].owes", "validation.openingHasPayment", Map.of("receiptNumber", receipt)));
                 }
-            }
+            });
         }
         PaymentRules.require(problems);
 
@@ -196,24 +197,37 @@ public class OpeningBalanceService {
             d.put("to", asOn.toString());
             audit.record(AuditAction.OPENING_DATE_CHANGED, setup.getSocietyId(), new AuditLog.Target("opening_balance_setup", setup.getId()), d);
         }
-        for (OpeningBalanceInput r : changed) {
-            OpeningBalance old = current.get(r.flatId());
-            OpeningBalance created = null;
-            if (old != null) {
-                balances.delete(old);
-                balances.flush();
-            }
-            if (r.owes() != null || r.advance() != null) {
-                created = balances.saveAndFlush(new OpeningBalance(r.flatId(), r.owes() != null ? OpeningKind.DUES : OpeningKind.ADVANCE, r.owes() != null ? r.owes() : r.advance()));
-            }
-            ledger.replaceOpening(r.flatId(), old, created, effective);
-            Map<String, Object> d = new LinkedHashMap<>();
-            d.put("flatLabel", refs.get(r.flatId()).label());
-            d.put("from", old == null ? "" : old.getKind().name() + " " + old.getAmount().toPlainString());
-            d.put("to", created == null ? "" : created.getKind().name() + " " + created.getAmount().toPlainString());
-            audit.record(AuditAction.OPENING_BALANCE_CHANGED, setup.getSocietyId(), new AuditLog.Target("opening_balance", created != null ? created.getId() : old.getId()), d);
+        for (int from = 0; from < changed.size(); from += CHUNK) {
+            replace(changed.subList(from, Math.min(from + CHUNK, changed.size())), current, refs, effective, setup.getSocietyId());
         }
         return get();
+    }
+
+    /** One chunk of changed rows (B-062): the old rows go, the new ones come, the ledger follows, one audit row for each flat. */
+    private void replace(List<OpeningBalanceInput> rows, Map<UUID, OpeningBalance> current, Map<UUID, FlatRef> refs, LocalDate asOn, UUID society) {
+        balances.deleteAll(rows.stream().map(r -> current.get(r.flatId())).filter(Objects::nonNull).toList());
+        balances.flush(); // before the inserts: a flat has one live row
+        Map<UUID, OpeningBalance> created = new HashMap<>();
+        for (OpeningBalanceInput r : rows) {
+            if (r.owes() != null || r.advance() != null) {
+                created.put(r.flatId(), new OpeningBalance(r.flatId(), r.owes() != null ? OpeningKind.DUES : OpeningKind.ADVANCE, r.owes() != null ? r.owes() : r.advance()));
+            }
+        }
+        balances.saveAllAndFlush(created.values());
+        ledger.replaceOpenings(rows.stream().map(r -> new DuesLedger.OpeningChange(r.flatId(), current.get(r.flatId()), created.get(r.flatId()))).toList(), asOn);
+        for (OpeningBalanceInput r : rows) {
+            OpeningBalance before = current.get(r.flatId());
+            OpeningBalance after = created.get(r.flatId());
+            Map<String, Object> d = new LinkedHashMap<>();
+            d.put("flatLabel", refs.get(r.flatId()).label());
+            d.put("from", text(before));
+            d.put("to", text(after));
+            audit.record(AuditAction.OPENING_BALANCE_CHANGED, society, new AuditLog.Target("opening_balance", after != null ? after.getId() : before.getId()), d);
+        }
+    }
+
+    private static String text(OpeningBalance b) {
+        return b == null ? "" : b.getKind().name() + " " + b.getAmount().toPlainString();
     }
 
     /**

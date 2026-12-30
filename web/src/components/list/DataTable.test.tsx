@@ -20,6 +20,24 @@ const columns = (extra: Partial<Column<Row>> = {}): Column<Row>[] => [
   { key: 'roles', header: 'Roles', hideOnSmall: true, cell: (r) => r.roles },
 ];
 
+describe('a column of a few words (B-087)', () => {
+  it('ends a line between two words, never inside one', () => {
+    renderApp(
+      <DataTable
+        columns={[
+          { key: 'a', header: 'A', cell: () => 'name' },
+          { key: 'b', header: 'B', wrap: 'words', cell: () => 'आंशिक भुगतान' },
+        ]}
+        rows={[{ id: '1' }]}
+        rowKey={(r) => r.id}
+      />,
+      { fetch: fetchStub },
+    );
+    expect(screen.getByText('name').className).toContain('overflow-wrap:anywhere');
+    expect(screen.getByText('आंशिक भुगतान').className).not.toMatch(/overflow-wrap|nowrap/);
+  });
+});
+
 describe('DataTable on small screens (BUG-6, BUG-7)', () => {
   it('lets a long name wrap inside its cell instead of widening the page', () => {
     renderApp(<DataTable columns={columns()} rows={rows} rowKey={(r) => r.id} />, { fetch: fetchStub });

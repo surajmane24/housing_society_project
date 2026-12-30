@@ -1,5 +1,6 @@
 package com.hsp.notification.api;
 
+import com.hsp.common.contact.EmailAddress;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -25,6 +26,8 @@ public final class NotificationRequest {
     private final Instant notBefore;
     private final Priority priority;
     private final UUID requestedBy;
+    private final EmailAddress toAddress;
+    private final boolean unnamed;
 
     private NotificationRequest(Builder b) {
         this.type = b.type;
@@ -36,6 +39,8 @@ public final class NotificationRequest {
         this.notBefore = b.notBefore;
         this.priority = b.priority;
         this.requestedBy = b.requestedBy;
+        this.toAddress = b.toAddress;
+        this.unnamed = b.unnamed;
     }
 
     public static Builder of(String type) {
@@ -83,6 +88,19 @@ public final class NotificationRequest {
         return requestedBy;
     }
 
+    /**
+     * F-025 (design 5.7): the address the e-mail goes to, or null for the address of the Recipient. It exists only in memory: it is never stored,
+     * a Delivery keeps its masked form only.
+     */
+    public EmailAddress toAddress() {
+        return toAddress;
+    }
+
+    /** B-097: the texts name no person, because the address was never confirmed ({@code MailNaming}). Only for a type that is sent at once. */
+    public boolean unnamed() {
+        return unnamed;
+    }
+
     @Override
     public String toString() {
         return "NotificationRequest[" + type + " " + key + "]";
@@ -98,6 +116,8 @@ public final class NotificationRequest {
         private Instant notBefore;
         private Priority priority;
         private UUID requestedBy;
+        private EmailAddress toAddress;
+        private boolean unnamed;
 
         private Builder(String type) {
             this.type = Objects.requireNonNull(type, "type");
@@ -143,6 +163,18 @@ public final class NotificationRequest {
 
         public Builder requestedBy(UUID memberId) {
             this.requestedBy = memberId;
+            return this;
+        }
+
+        /** Only for {@code requestNow} and a type built with {@link NotificationTypeDefinition.Builder#addressFromRequest()}, which needs it. */
+        public Builder toAddress(EmailAddress value) {
+            this.toAddress = value;
+            return this;
+        }
+
+        /** The variant of the texts that names no person; put no name into the Values then. Only for {@code requestNow}, like {@link #toAddress}. */
+        public Builder unnamed() {
+            this.unnamed = true;
             return this;
         }
 

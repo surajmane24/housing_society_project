@@ -139,11 +139,12 @@ describe('forms of a household (S-14, S-15, phone)', () => {
     expect(s.count(`POST /api/v1/flats/${FLAT}/owners`)).toBe(0);
     await fireEvent.changeText(screen.getByTestId('owner-person-name'), 'Kiran Patil');
     await fireEvent.changeText(screen.getByTestId('owner-person-mobile'), '98765 43210');
+    await fireEvent.changeText(screen.getByTestId('owner-person-email'), 'new@example.in');
     await fireEvent.changeText(screen.getByTestId('owner-since'), '2020-01-05');
     await fireEvent.press(screen.getByTestId('form-submit'));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/flats/${FLAT}`));
     expect(body(s, `POST /api/v1/flats/${FLAT}/owners`)).toEqual({
-      person: { name: 'Kiran Patil', mobile: '+919876543210' },
+      person: { name: 'Kiran Patil', mobile: '+919876543210', email: 'new@example.in' },
       ownerSince: '2020-01-05',
       flatVersion: 4,
     });
@@ -157,6 +158,7 @@ describe('forms of a household (S-14, S-15, phone)', () => {
     await fireEvent.press(await screen.findByTestId('owner-person-new'));
     await fireEvent.changeText(screen.getByTestId('owner-person-name'), 'Kiran Patil');
     await fireEvent.changeText(screen.getByTestId('owner-person-mobile'), '9876543210');
+    await fireEvent.changeText(screen.getByTestId('owner-person-email'), 'new@example.in');
     await fireEvent.changeText(screen.getByTestId('owner-since'), '2020-01-05');
     await fireEvent.press(screen.getByTestId('form-submit'));
     expect(await screen.findByTestId('invite-text')).toBeTruthy();
@@ -171,12 +173,13 @@ describe('forms of a household (S-14, S-15, phone)', () => {
     await fireEvent.press(await screen.findByTestId('new-owner-0-new'));
     await fireEvent.changeText(screen.getByTestId('new-owner-0-name'), 'Kiran Patil');
     await fireEvent.changeText(screen.getByTestId('new-owner-0-mobile'), '9876543210');
+    await fireEvent.changeText(screen.getByTestId('new-owner-0-email'), 'new@example.in');
     await fireEvent.changeText(screen.getByTestId('transfer-date'), '2026-12-10');
     await fireEvent.press(screen.getByTestId('form-submit'));
     await waitFor(() => expect(s.count(`POST /api/v1/flats/${FLAT}/transfer`)).toBe(1));
     expect(body(s, `POST /api/v1/flats/${FLAT}/transfer`)).toEqual({
       date: '2026-12-10',
-      newOwners: [{ name: 'Kiran Patil', mobile: '+919876543210' }],
+      newOwners: [{ name: 'Kiran Patil', mobile: '+919876543210', email: 'new@example.in' }],
       flatVersion: 4,
     });
   });
@@ -189,6 +192,7 @@ describe('forms of a household (S-14, S-15, phone)', () => {
     await fireEvent.press(await screen.findByTestId('owner-person-new'));
     await fireEvent.changeText(screen.getByTestId('owner-person-name'), 'Kiran Patil');
     await fireEvent.changeText(screen.getByTestId('owner-person-mobile'), '9876543210');
+    await fireEvent.changeText(screen.getByTestId('owner-person-email'), 'new@example.in');
     await fireEvent.changeText(screen.getByTestId('owner-since'), '2020-01-05');
     await fireEvent.press(screen.getByTestId('form-submit'));
     expect(await screen.findByText(/Someone changed this/)).toBeTruthy();
@@ -269,6 +273,7 @@ describe('my flat (S-18, phone)', () => {
     expect(await screen.findByTestId('fam-name-error')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('fam-name'), 'Kiran Patil');
     await fireEvent.changeText(screen.getByTestId('fam-mobile'), '98765 43210');
+    await fireEvent.changeText(screen.getByTestId('fam-email'), 'new@example.in');
     await fireEvent.press(screen.getByTestId('fam-relation-SPOUSE'));
     await fireEvent.press(screen.getByTestId('fam-save'));
     expect(await screen.findByText('This mobile number cannot be added here. Ask the Society Admin.')).toBeTruthy();
@@ -278,8 +283,31 @@ describe('my flat (S-18, phone)', () => {
     expect(body(s, `POST /api/v1/my-flats/${FLAT}/family`)).toEqual({
       name: 'Kiran Patil',
       mobile: '+919876543210',
+      email: 'new@example.in',
       familyRelation: 'SPOUSE',
     });
+  });
+
+  it('at the limit of a day it says how long to wait (F-025 AC-12.8)', async () => {
+    const s = setup(
+      RESIDENT,
+      {},
+      {
+        'GET /api/v1/my-flats': () => json([mine()]),
+        [`POST /api/v1/my-flats/${FLAT}/family`]: () =>
+          problem(429, 'RATE_LIMITED', { limit: 'FAMILY_ADD', retryAfterSeconds: 7200 }),
+      },
+    );
+    await renderApp(<MyFlatScreen />, { fetch: s.fetch });
+    await fireEvent.press(await screen.findByTestId('add-family'));
+    await fireEvent.changeText(screen.getByTestId('fam-name'), 'Kiran Patil');
+    await fireEvent.changeText(screen.getByTestId('fam-mobile'), '98765 43210');
+    await fireEvent.changeText(screen.getByTestId('fam-email'), 'new@example.in');
+    await fireEvent.press(screen.getByTestId('fam-relation-SPOUSE'));
+    await fireEvent.press(screen.getByTestId('fam-save'));
+    expect(
+      await screen.findByText('You tried to add family members too often today. Please try again in about 2 hours.'),
+    ).toBeTruthy();
   });
 
   it('removes a family member with the last day and the version of the link', async () => {

@@ -42,7 +42,7 @@ class ImageCleanerTest {
     }
 
     private static StorageProperties properties(int places) {
-        return new StorageProperties(null, null, null, null, null, null, null, false, null, new StorageProperties.Image(places));
+        return new StorageProperties(null, null, null, null, null, null, null, false, null, new StorageProperties.Image(places), null);
     }
 
     private static FilePolicy policy(int maxBytes, int maxSide) {
@@ -334,9 +334,9 @@ class ImageCleanerTest {
     void aPictureThatTakesTooLongIsRefused() {
         ImageCleaner hurried = new ImageCleaner(properties(1), Duration.ZERO);
         BufferedImage picture = TestPhotos.picture(800, 600, BufferedImage.TYPE_INT_RGB);
-        refused(FileRefusal.Reason.UNREADABLE, () -> hurried.clean(TestPhotos.jpeg(picture, false), FileKind.JPEG, BILLS));
-        refused(FileRefusal.Reason.UNREADABLE, () -> hurried.clean(TestPhotos.jpeg(picture, true), FileKind.JPEG, BILLS));
-        refused(FileRefusal.Reason.UNREADABLE, () -> hurried.clean(TestPhotos.png(picture), FileKind.PNG, BILLS));
+        refused(FileRefusal.Reason.TOOK_TOO_LONG, () -> hurried.clean(TestPhotos.jpeg(picture, false), FileKind.JPEG, BILLS));
+        refused(FileRefusal.Reason.TOOK_TOO_LONG, () -> hurried.clean(TestPhotos.jpeg(picture, true), FileKind.JPEG, BILLS));
+        refused(FileRefusal.Reason.TOOK_TOO_LONG, () -> hurried.clean(TestPhotos.png(picture), FileKind.PNG, BILLS));
     }
 
     /** AC-1.3: the heaviest pictures that the header checks let through end within 10 seconds, whatever becomes of them. */
@@ -353,7 +353,7 @@ class ImageCleanerTest {
         try {
             cleaner.clean(sent, FileKind.PNG == FileSniffer.kindOf(sent).orElseThrow() ? FileKind.PNG : FileKind.JPEG, BILLS);
         } catch (FileRefusal e) {
-            assertThat(e.reason()).isEqualTo(FileRefusal.Reason.UNREADABLE);
+            assertThat(e.reason()).isEqualTo(FileRefusal.Reason.TOOK_TOO_LONG);
         }
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(10));
     }

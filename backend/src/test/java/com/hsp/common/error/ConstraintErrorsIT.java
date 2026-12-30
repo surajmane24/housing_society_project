@@ -8,6 +8,7 @@ import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPeople;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.util.Optional;
@@ -54,6 +55,7 @@ class ConstraintErrorsIT extends AbstractIntegrationTest {
     void anInviteThatLosesTheRaceForANumberAnswers409WithoutTheNumberInTheAnswerOrTheLog(CapturedOutput output) throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         String mobile = TestLogin.randomMobile().e164();
+        UUID racer = UUID.randomUUID();
         ExecutorService pool = Executors.newSingleThreadExecutor();
         try {
             String[] body = new String[1];
@@ -62,14 +64,20 @@ class ConstraintErrorsIT extends AbstractIntegrationTest {
             Future<Integer> f;
             try (Connection owner = OwnerJdbc.dataSource().getConnection()) {
                 owner.setAutoCommit(false);
-                try (PreparedStatement insert = owner.prepareStatement("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile) values (?, now(), 'test', now(), 'test', 'Racer', ?)")) {
-                    insert.setObject(1, UUID.randomUUID());
+                try (PreparedStatement insert = owner.prepareStatement("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (?, now(), 'test', now(), 'test', 'Racer', ?, ?)")) {
+                    insert.setObject(1, racer);
                     insert.setString(2, mobile);
+                    insert.setString(3, TestPeople.emailOf(mobile));
+                    insert.executeUpdate();
+                }
+                try (PreparedStatement insert = owner.prepareStatement("insert into society_member (id, society_id, created_at, created_by, updated_at, updated_by, person_id, roles, status, invited_at) values (gen_random_uuid(), ?, now(), 'test', now(), 'test', ?, '{OWNER}', 'ACTIVE', now())")) {
+                    insert.setObject(1, admin.society().getId());
+                    insert.setObject(2, racer);
                     insert.executeUpdate();
                 }
                 f = pool.submit(() -> {
                     var result = mvc.perform(post("/api/v1/people").header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"name\":\"Loser\",\"mobile\":\"" + mobile + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")).andReturn().getResponse();
+                            .content("{\"name\":\"Loser\"," + TestPeople.emailField(mobile) + "\"mobile\":\"" + mobile + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")).andReturn().getResponse();
                     body[0] = result.getContentAsString();
                     return result.getStatus();
                 });

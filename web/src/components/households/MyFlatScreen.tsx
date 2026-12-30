@@ -20,6 +20,7 @@ import { useState } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
+import { EmailAddressField } from '@/components/form/EmailAddressField';
 import { FormAlert } from '@/components/form/FormAlert';
 import { FormField } from '@/components/form/FormField';
 import { NativeSelect } from '@/components/form/NativeSelect';
@@ -177,7 +178,7 @@ function InvitedNote({ name, onClose }: { name: string; onClose: () => void }) {
   );
 }
 
-type FamilyValues = { name: string; mobile: string; familyRelation: string; movedInOn: string };
+type FamilyValues = { name: string; mobile: string; email: string; familyRelation: string; movedInOn: string };
 
 function AddFamilyForm({
   flat,
@@ -193,7 +194,7 @@ function AddFamilyForm({
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<FamilyValues>({
     resolver: zodResolver(myFamilySchema()) as unknown as Resolver<FamilyValues>,
-    defaultValues: { name: '', mobile: '', familyRelation: '', movedInOn: '' },
+    defaultValues: { name: '', mobile: '', email: '', familyRelation: '', movedInOn: '' },
   });
   const e = form.formState.errors;
   const msg = (m?: string) => (m ? t(m) : undefined);
@@ -203,13 +204,14 @@ function AddFamilyForm({
       await add.mutateAsync({
         name: v.name.trim(),
         mobile: normalizeMobile(v.mobile) ?? v.mobile,
+        email: v.email.trim(),
         familyRelation: v.familyRelation as (typeof FAMILY_RELATIONS)[number],
         ...(v.movedInOn ? { movedInOn: v.movedInOn } : {}),
       });
       onDone(v.name.trim());
     } catch (error) {
       const found = fieldErrorTexts(error, t);
-      const fields = ['name', 'mobile', 'familyRelation', 'movedInOn'] as const;
+      const fields = ['name', 'mobile', 'email', 'familyRelation', 'movedInOn'] as const;
       const shown = fields.filter((f) => found[f]);
       shown.forEach((f) => form.setError(f, { message: found[f] as string }));
       if (shown.length === 0) {
@@ -244,6 +246,12 @@ function AddFamilyForm({
           autoComplete="off"
           error={msg(e.mobile?.message)}
           {...form.register('mobile')}
+        />
+        <EmailAddressField
+          id={`fam-email-${flat.flatId}`}
+          audience="resident"
+          error={msg(e.email?.message)}
+          {...form.register('email')}
         />
         <FormField id={`fam-rel-${flat.flatId}`} label={t('myFlat.relation')} error={msg(e.familyRelation?.message)}>
           {(p) => (

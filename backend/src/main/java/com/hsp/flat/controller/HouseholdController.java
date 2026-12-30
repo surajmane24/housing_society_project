@@ -15,6 +15,7 @@ import com.hsp.flat.dto.TenancyUpdate;
 import com.hsp.flat.dto.TransferRequest;
 import com.hsp.flat.dto.VersionOnly;
 import com.hsp.flat.service.LinkCommandService;
+import com.hsp.people.service.PeopleAdminLimit;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -31,35 +32,38 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Owners, tenants, family and links of a flat, for the Society Admin (F-003 design 3.4). The flat in the path must own the link or
- * tenancy in the path, otherwise 404. Every endpoint needs {@code RESIDENTS_MANAGE}.
+ * tenancy in the path, otherwise 404. Every endpoint needs {@code RESIDENTS_MANAGE}. An endpoint that can invite a new person runs inside
+ * {@link PeopleAdminLimit#countingWhatWasLookedAt} (B-116).
  */
 @RestController
 @RequestMapping("/api/v1/flats/{flatId}")
 public class HouseholdController {
 
     private final LinkCommandService commands;
+    private final PeopleAdminLimit limit;
 
-    public HouseholdController(LinkCommandService commands) {
+    public HouseholdController(LinkCommandService commands, PeopleAdminLimit limit) {
         this.commands = commands;
+        this.limit = limit;
     }
 
     @PostMapping("/owners")
     @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
     public ResponseEntity<LinkResult> addOwner(@PathVariable UUID flatId, @Valid @RequestBody AddOwnerRequest request) {
-        LinkResult result = commands.addOwner(CurrentUser.require(), flatId, request);
+        LinkResult result = limit.countingWhatWasLookedAt(() -> commands.addOwner(CurrentUser.require(), flatId, request));
         return ResponseEntity.created(URI.create("/api/v1/flats/" + flatId)).body(result);
     }
 
     @PostMapping("/transfer")
     @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
     public FlatDetails transfer(@PathVariable UUID flatId, @Valid @RequestBody TransferRequest request) {
-        return commands.transfer(CurrentUser.require(), flatId, request);
+        return limit.countingWhatWasLookedAt(() -> commands.transfer(CurrentUser.require(), flatId, request));
     }
 
     @PostMapping("/tenancy")
     @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
     public ResponseEntity<FlatDetails> startTenancy(@PathVariable UUID flatId, @Valid @RequestBody TenancyRequest request) {
-        FlatDetails details = commands.startTenancy(CurrentUser.require(), flatId, request);
+        FlatDetails details = limit.countingWhatWasLookedAt(() -> commands.startTenancy(CurrentUser.require(), flatId, request));
         return ResponseEntity.created(URI.create("/api/v1/flats/" + flatId)).body(details);
     }
 
@@ -72,7 +76,7 @@ public class HouseholdController {
     @PostMapping("/tenancy/{tenancyId}/tenants")
     @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
     public ResponseEntity<LinkResult> addCoTenant(@PathVariable UUID flatId, @PathVariable UUID tenancyId, @Valid @RequestBody CoTenantRequest request) {
-        LinkResult result = commands.addCoTenant(CurrentUser.require(), flatId, tenancyId, request);
+        LinkResult result = limit.countingWhatWasLookedAt(() -> commands.addCoTenant(CurrentUser.require(), flatId, tenancyId, request));
         return ResponseEntity.created(URI.create("/api/v1/flats/" + flatId)).body(result);
     }
 
@@ -85,7 +89,7 @@ public class HouseholdController {
     @PostMapping("/family")
     @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
     public ResponseEntity<LinkResult> addFamily(@PathVariable UUID flatId, @Valid @RequestBody FamilyAddRequest request) {
-        LinkResult result = commands.addFamily(CurrentUser.require(), flatId, request);
+        LinkResult result = limit.countingWhatWasLookedAt(() -> commands.addFamily(CurrentUser.require(), flatId, request));
         return ResponseEntity.created(URI.create("/api/v1/flats/" + flatId)).body(result);
     }
 

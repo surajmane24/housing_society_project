@@ -103,7 +103,13 @@ export function describeError(error: unknown, t: Translate): string {
     // a waiting time is always shown by the one formatter (F-002/BUG-1), as `{{wait}}` in the text
     const seconds = Number(error.details.retryAfterSeconds);
     const wait = Number.isFinite(seconds) ? { wait: formatWait(seconds, t) } : {};
-    return t(`errors.${error.code}`, {
+    // one code can be the answer of more than one limit; a text of its own is used when there is one, else the one for any limited request (B-004)
+    const limit = error.details.limit;
+    const keys = [
+      ...(typeof limit === 'string' ? [`errors.${error.code}_${limit}`, `errors.${error.code}_REQUESTS`] : []),
+      `errors.${error.code}`,
+    ];
+    return t(keys, {
       defaultValue: error.message || t('errors.UNKNOWN_ERROR'),
       ...error.details,
       ...wait,

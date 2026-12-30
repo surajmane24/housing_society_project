@@ -1,6 +1,7 @@
 package com.hsp.complaint.entity;
 
 import com.hsp.common.entity.BaseEntity;
+import com.hsp.common.web.RequestKeys;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -85,7 +86,8 @@ public class ComplaintEntry extends BaseEntity {
     @Column(name = "request_key", updatable = false)
     private UUID requestKey;
 
-    @Column(name = "request_hash", updatable = false, length = 64)
+    /** Of everything the request said. A random value from the moment its text is taken away (B-075). */
+    @Column(name = "request_hash", length = 64)
     private String requestHash;
 
     protected ComplaintEntry() {}
@@ -158,6 +160,17 @@ public class ComplaintEntry extends BaseEntity {
     public void removeText(Instant at) {
         text = null;
         textRemovedAt = at;
+        forgetRequest();
+    }
+
+    /**
+     * The text this request brought is gone, here or on the complaint, so nothing that was made from it may stay (B-075). The key stays: the same request sent again is
+     * "something else" and brings nothing back.
+     */
+    public void forgetRequest() {
+        if (requestHash != null) {
+            requestHash = RequestKeys.randomHash();
+        }
     }
 
     public UUID getComplaintId() { return complaintId; }

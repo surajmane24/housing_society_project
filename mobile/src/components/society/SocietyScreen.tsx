@@ -8,6 +8,7 @@ import {
   useSociety,
   type SocietyProfile,
   type SocietyProfileInput,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import { formatDate } from '@hsp/shared/format';
@@ -84,7 +85,7 @@ export function SocietyScreen() {
   if (!society.data) {
     return (
       <AppScreen>
-        <FormAlert>{t('society.loadFailed')}</FormAlert>
+        <FormAlert>{describeFailedRead(society.error, t, t('society.loadFailed'))}</FormAlert>
       </AppScreen>
     );
   }

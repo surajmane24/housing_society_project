@@ -111,9 +111,12 @@ class BulkDuesReminderIT extends TimeTravelSupport {
                 throw new IllegalStateException(e);
             }
         })).toList();
+        List<Integer> answers = new java.util.ArrayList<>();
         for (CompletableFuture<Integer> c : calls) {
-            assertThat(c.get(60, TimeUnit.SECONDS)).isEqualTo(200);
+            answers.add(c.get(60, TimeUnit.SECONDS));
         }
+        // B-004: the one that comes while the other is sending is told at once (REMINDERS_BUSY) instead of waiting
+        assertThat(answers).contains(200).allMatch(a -> a == 200 || a == 409);
         assertThat(remindersPerFlat()).containsEntry("requests", 3L).containsEntry("flats", 3L);
     }
 

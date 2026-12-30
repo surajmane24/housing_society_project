@@ -34,7 +34,7 @@ class MoneyTextsHostileTest {
             MONEY.billIssuedType(), MONEY.chargeIssuedType(), MONEY.paymentRecordedType(), MONEY.paymentReversedType(), MONEY.billRunFailedType());
     private static final TemplateRenderer RENDERER = new TemplateRenderer(new TemplateCatalogue(
             new NotificationCatalogue(TYPES, List.of(MONEY.billsPaymentsCategory(), F010.accountCategory(), F010.committeeAlertsCategory())),
-            List.of("notifications"), List.of("en", "hi", "mr")));
+            List.of("notifications"), List.of("en", "hi", "mr"), List.of()));
 
     private static final String HOSTILE = "A\u202E-30\n2\r\t$1 {x} <b>x</b>\u0000\u0007\uFEFF\u2066\u200E";
     private static final String BAD = "[\\u0000-\\u0008\\u000B-\\u001F\\u007F\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]";

@@ -258,7 +258,7 @@ public class FlatImportService {
             if (memberId == null) {
                 memberId = people.get(link.mobile().e164());
                 if (memberId == null) {
-                    memberId = access.inviteResidentUnchecked(caller, link.name(), link.mobile(), link.kind().relation.role(), link.email()).memberId();
+                    memberId = access.inviteResidentUnchecked(caller, link.name(), link.mobile(), link.email(), link.kind().relation.role()).memberId();
                     people.put(link.mobile().e164(), memberId);
                 }
             }

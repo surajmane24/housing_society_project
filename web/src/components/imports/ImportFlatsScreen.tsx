@@ -32,6 +32,7 @@ const COUNT_KEYS = [
   'linksToExistingPeople',
   'newLinks',
   'unchangedLinks',
+  'existingPeopleAddressUnchanged',
 ] as const;
 /** The server sends every finding of a small file and the first part of a large one; the error file has all of them. */
 const SHOWN = 100;
@@ -77,7 +78,13 @@ export function ImportFlatsScreen() {
     }
     setFileError(undefined);
     setFile(chosen);
-    preview.mutate(chosen, { onSuccess: setChecked, onError: setFailure });
+    preview.mutate(chosen, {
+      onSuccess: setChecked,
+      onError: (e) => {
+        setFile(null); // B-022: the name of a refused file does not stay under "No file chosen"
+        setFailure(e);
+      },
+    });
   };
 
   const startImport = () => {
@@ -111,6 +118,7 @@ export function ImportFlatsScreen() {
         <CardContent className="space-y-3 pt-6">
           <h2 className="text-lg font-medium">{t('import.step1')}</h2>
           <p className="text-sm">{t('import.step1Text')}</p>
+          <p className="text-sm">{t('import.emailRequired')}</p>
           <Button
             variant="outline"
             disabled={template.isPending}

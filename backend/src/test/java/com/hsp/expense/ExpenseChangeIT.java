@@ -148,7 +148,7 @@ class ExpenseChangeIT extends ExpenseApiSupport {
         cancel(a, id, 1, "older than a year").andExpect(status().isOk()).andExpect(jsonPath("$.allowed.change").value(false)).andExpect(jsonPath("$.allowed.cancel").value(false));
     }
 
-    /** AC-2.10: a file that was taken away is unreadable at once, and the audit row counts it. Kept files keep their place. */
+    /** AC-2.10: a file that was taken away is unreadable at once, and the audit row counts it. The files stand in the order of the form (B-069). */
     @Test
     void removedFile() throws Exception {
         LoggedIn a = treasurer();
@@ -158,7 +158,7 @@ class ExpenseChangeIT extends ExpenseApiSupport {
         download(a, id, first).andExpect(status().isOk());
         String third = pdf(a);
         String fourth = pdf(a);
-        change(a, id, 0, "fileIds", List.of(second, third, fourth)).andExpect(status().isOk()).andExpect(jsonPath("$.files[0].id").value(third)).andExpect(jsonPath("$.files[1].id").value(second))
+        change(a, id, 0, "fileIds", List.of(second, third, fourth)).andExpect(status().isOk()).andExpect(jsonPath("$.files[0].id").value(second)).andExpect(jsonPath("$.files[1].id").value(third))
                 .andExpect(jsonPath("$.files[2].id").value(fourth)).andExpect(jsonPath("$.files[2].position").value(3));
         refused(download(a, id, first), 404, "FILE_NOT_FOUND");
         assertThat(db.queryForMap("select status, remove_reason from stored_file where id = ?::uuid", first)).containsEntry("status", "REMOVED").containsEntry("remove_reason", "DETACHED");

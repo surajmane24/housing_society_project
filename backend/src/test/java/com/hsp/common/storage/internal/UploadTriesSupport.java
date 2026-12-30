@@ -1,7 +1,12 @@
 package com.hsp.common.storage.internal;
 
+import com.hsp.common.audit.AuditLog;
 import com.hsp.common.db.AdvisoryLock;
+import com.hsp.common.export.ExportTries;
+import com.hsp.common.limit.ActionLimiter;
+import com.hsp.common.limit.LimitProperties;
 import com.hsp.common.storage.FilePolicy;
+import com.hsp.common.storage.FileScanner;
 import com.hsp.common.storage.FileStorageService;
 import com.hsp.common.storage.FileStorageSupport;
 import com.hsp.common.storage.StoredFileInfo;
@@ -23,6 +28,11 @@ abstract class UploadTriesSupport extends FileStorageSupport {
     @Autowired MutableClock clock;
     @Autowired StorageProperties properties;
     @Autowired UploadTries tries;
+    @Autowired ExportTries exports;
+    @Autowired ActionLimiter limiter;
+    @Autowired LimitProperties limits;
+    @Autowired FileScanner scanner;
+    @Autowired AuditLog audit;
 
     /** The real check behind a counter. It also proves that no transaction and no connection is held while a file is worked on. */
     static class CountingCheck extends FileUploadCheck {
@@ -55,7 +65,7 @@ abstract class UploadTriesSupport extends FileStorageSupport {
     }
 
     FileStorageService server(FileUploadCheck check, UploadTurns turns) {
-        return new FileStorageService(files, store, check, locks, tx, clock, properties, new UploadTries(jdbc, locks, tx, clock), turns);
+        return new FileStorageService(files, store, check, locks, tx, clock, properties, new UploadTries(jdbc, locks, tx, clock, limiter, limits), turns, scanner, audit);
     }
 
     StoredFileInfo upload(FileStorageService server, LoggedIn who, FilePolicy policy, byte[] bytes) {

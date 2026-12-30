@@ -256,6 +256,16 @@ public final class TestPhotos {
         return ByteBuffer.allocate(typed.length + 8).putInt(content.length).put(typed).putInt((int) crc.getValue()).array();
     }
 
+    /**
+     * A PDF with the harmless standard test file of virus scanners as an attachment inside. The text is put together here at run time: no file of the repository
+     * and no class holds it whole, so nobody's scanner reports them.
+     */
+    public static byte[] infectedPdf(String text) {
+        String test = new StringBuilder("X5O!P%@AP[4\\PZX54(P^)7CC)7}$").append("EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*").toString();
+        return ("%PDF-1.4\n% " + text + "\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n3 0 obj\n<< /Type /EmbeddedFile /Length "
+                + test.length() + " >>\nstream\n" + test + "\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n").getBytes(StandardCharsets.US_ASCII);
+    }
+
     /** A PDF as far as HSP looks at one, with the text inside so that two of them differ. */
     public static byte[] pdf(String text) {
         return ("%PDF-1.7\n% " + text + "\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n").getBytes(StandardCharsets.US_ASCII);

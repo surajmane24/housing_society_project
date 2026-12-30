@@ -107,7 +107,7 @@ class ComplaintEntryPhotoIT extends ComplaintApiSupport {
         String one = photo(raiser);
         String two = photo(raiser);
         ResultActions refused = refused(comment(raiser, one, two), 409, "COMPLAINT_PHOTO_LIMIT");
-        assertThat(ComplaintEntryPhotoIT.<String>read(refused, "$.detail")).isEqualTo("This complaint already has 15 photos.");
+        assertThat(ComplaintEntryPhotoIT.<String>read(refused, "$.detail")).isEqualTo("This complaint cannot take more photos.");
         comment(raiser, one).andExpect(status().isCreated());
         refused(comment(raiser, two), 409, "COMPLAINT_PHOTO_LIMIT");
         String mine = photo(handler);

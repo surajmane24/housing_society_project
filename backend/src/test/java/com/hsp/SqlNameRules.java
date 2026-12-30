@@ -27,7 +27,11 @@ final class SqlNameRules {
             Map.entry("set_config", "DatabaseSocietyBinder.java"),
             Map.entry("hsp.society_id", "DatabaseSocietyBinder.java"),
             Map.entry("binding_key", "DatabaseSocietyBinder.java"),
-            Map.entry("access_by_mobile", "AccessDirectory.java"),
+            // F-025 (V30): replaces access_by_mobile; and the confirmation of an address by a login
+            Map.entry("login_by_mobile", "AccessDirectory.java"),
+            Map.entry("confirm_login_email", "AccessDirectory.java"),
+            // F-025 (V31): two numbers for the log at the start
+            Map.entry("login_email_report", "AccessDirectory.java"),
             Map.entry("access_by_member", "AccessDirectory.java"),
             Map.entry("record_login", "AccessDirectory.java"),
             Map.entry("mobile_in_use", "AccessDirectory.java"),
@@ -39,12 +43,32 @@ final class SqlNameRules {
             // F-010 (V18, design 4.2): the four narrow functions, each in its one store
             Map.entry("societies_with_notification_work", "NotificationStore.java"),
             Map.entry("purge_old_notifications", "NotificationStore.java"),
+            // B-091 (V38): messages that found no place for 3 days
+            Map.entry("purge_held_mail", "NotificationStore.java"),
+            // B-096 (V38): two questions about one member of the own society
+            Map.entry("member_had_role_since", "AuditTrail.java"),
+            Map.entry("login_changes_by_others", "AuditTrail.java"),
             Map.entry("release_push_token", "DeviceStore.java"),
+            // B-044 (V40): which society has rows with which data key, and how many
+            Map.entry("push_token_keys", "DeviceStore.java"),
+            // F-025 (V29): how many societies share a mail limit, and the old mail counters
+            Map.entry("active_society_count", "MailBudgetStore.java"),
+            Map.entry("purge_mail_counters", "MailBudgetStore.java"),
             Map.entry("societies_with_auto_dues_reminders", "BillingSocietyStore.java"),
             // F-007 (V21, X-10): the societies with files to delete from the storage
             Map.entry("societies_with_file_work", "StoredFileStore.java"),
             // F-009 (V24, X-11): upload tries older than 24 hours
             Map.entry("purge_upload_attempts", "UploadTries.java"),
+            // F-012 (V28): export counts older than 24 hours
+            Map.entry("purge_export_attempts", "ExportTries.java"),
+            // F-025 (V32): counted actions older than 48 hours
+            Map.entry("purge_action_attempts", "ActionTries.java"),
+            // B-073 (V36): warnings to the operator that ended 30 days ago
+            Map.entry("purge_operator_warnings", "OperatorWarningStore.java"),
+            // F-025 (V33): known devices without a login for 90 days
+            Map.entry("purge_known_devices", "KnownDeviceStore.java"),
+            // B-089 (V37): passes of the operator that ended 24 hours ago
+            Map.entry("purge_operator_passes", "OperatorPassStore.java"),
             // F-009 (V25, X-12): the societies with work for the complaint clock (the class comes with its job, slice 4)
             Map.entry("societies_with_complaint_work", "ComplaintStore.java"));
 

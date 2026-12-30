@@ -1,5 +1,6 @@
 package com.hsp.people.service;
 
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileSearch;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.NotFoundException;
@@ -9,8 +10,10 @@ import com.hsp.common.paging.PageResponse;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
 import com.hsp.common.security.Role;
+import com.hsp.people.dto.EmailSummary;
 import com.hsp.people.dto.PersonDetails;
 import com.hsp.people.dto.PersonListItem;
+import com.hsp.people.entity.EmailState;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.Person;
 import com.hsp.people.mapper.PeopleMapper;
@@ -19,6 +22,7 @@ import com.hsp.people.repository.PersonRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -58,7 +62,7 @@ public class PeopleQueryService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<PersonListItem> list(CurrentUser caller, String search, String role, String status, Boolean linked, PageQuery page) {
+    public PageResponse<PersonListItem> list(CurrentUser caller, String search, String role, String status, Boolean linked, String emailState, PageQuery page) {
         List<FieldViolation> errors = new ArrayList<>();
         String text = search == null ? "" : search.trim();
         if (text.length() > MAX_SEARCH) {
@@ -72,6 +76,10 @@ public class PeopleQueryService {
         if (!statusName.isEmpty() && !STATUSES.contains(statusName)) {
             errors.add(new FieldViolation("status", "validation.invalid"));
         }
+        String emailStateName = emailState == null || emailState.isBlank() ? "" : emailState.trim();
+        if (!emailStateName.isEmpty() && Arrays.stream(EmailState.values()).noneMatch(e -> e.name().equals(emailStateName))) {
+            errors.add(new FieldViolation("emailState", "validation.invalid"));
+        }
         if (!errors.isEmpty()) {
             throw new ValidationFailedException("invalid list filters", errors);
         }
@@ -80,7 +88,7 @@ public class PeopleQueryService {
         int expired = statusName.equals("INVITE_EXPIRED") ? 1 : statusName.equals("INVITED") ? 2 : 0;
         Instant now = clock.instant();
         int linkedFilter = linked == null ? 0 : linked ? 1 : 2;
-        Page<Member> found = members.search(stored, linkedFilter, expired, now, roleName, text, namePattern(text),
+        Page<Member> found = members.search(stored, linkedFilter, expired, now, roleName, emailStateName, EmailAddress.SQL_FORMAT, text, namePattern(text),
                 MobileSearch.pattern(text, caller.can(Permission.PEOPLE_VIEW_MOBILE)),
                 page.toPageable(SORT_PATHS, Sort.by(Sort.Order.asc("person.name").ignoreCase()), "id"));
         Map<UUID, String> inviters = inviterNames(found.getContent());
@@ -94,12 +102,18 @@ public class PeopleQueryService {
         return details(caller, m);
     }
 
+    /** AC-7.5: the number behind the hint on the people screen. */
+    @Transactional(readOnly = true)
+    public EmailSummary emailSummary() {
+        return new EmailSummary(members.countWithoutAddress(clock.instant(), EmailAddress.SQL_FORMAT));
+    }
+
     /** The details of one member for the answer of a read or a change. */
     PersonDetails details(CurrentUser caller, Member m) {
         Map<UUID, String> inviters = inviterNames(List.of(m));
         List<String> labels = residences.currentFlatLabels(List.of(m.getId())).getOrDefault(m.getId(), List.of());
         return PeopleMapper.toDetails(m, clock.instant(), inviters.get(m.getInvitedBy()), caller.can(Permission.PEOPLE_VIEW_MOBILE),
-                caller.memberId(), labels, residences.residencesOf(m.getId()));
+                caller.can(Permission.PEOPLE_LOGIN_EMAIL), caller.memberId(), labels, residences.residencesOf(m.getId()));
     }
 
     /** Names of the people who invited, in one query. A person who was deleted has no name any more. */

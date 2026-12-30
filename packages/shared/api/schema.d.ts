@@ -255,7 +255,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_2"];
+        post: operations["cancel_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -623,7 +623,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["start"];
+        post: operations["start_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -646,6 +646,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["collections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["complaints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/income-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["incomeExpenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dues": {
         parameters: {
             query?: never;
@@ -654,6 +702,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_13"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dues/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every match, not one page: page and size are ignored. */
+        get: operations["exportDues"];
         put?: never;
         post?: never;
         delete?: never;
@@ -774,6 +839,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/expenses/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every match, not one page: page and size are ignored. */
+        get: operations["exportExpenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses/{id}": {
         parameters: {
             query?: never;
@@ -782,7 +864,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_7"];
-        put: operations["change_1"];
+        put: operations["change_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -815,7 +897,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_1"];
+        post: operations["cancel_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1398,6 +1480,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/login-email/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["state"];
+        put?: never;
+        post: operations["start"];
+        delete: operations["cancel_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/login-email/change/current-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["proveCurrent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/login-email/change/new-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["newAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/login-email/change/new-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notification-settings": {
         parameters: {
             query?: never;
@@ -1424,6 +1570,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/test-notification/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["result"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1806,7 +1968,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["open"];
-        put: operations["change"];
+        put: operations["change_1"];
         post?: never;
         delete: operations["delete_1"];
         options?: never;
@@ -2086,6 +2248,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every match, not one page: page and size are ignored. */
+        get: operations["exportPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/preview": {
         parameters: {
             query?: never;
@@ -2166,6 +2345,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/people/email-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["emailSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/people/{id}": {
         parameters: {
             query?: never;
@@ -2230,6 +2425,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/people/{id}/login-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/people/{id}/mobile": {
         parameters: {
             query?: never;
@@ -2262,6 +2473,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/collections-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["collectionsAndExpenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/collections-expenses/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportCollectionsAndExpenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/complaint-statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["complaintStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/complaint-statistics/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportComplaintStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/society": {
         parameters: {
             query?: never;
@@ -2271,6 +2546,22 @@ export interface paths {
         };
         get: operations["get_1"];
         put: operations["update_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2367,6 +2658,12 @@ export interface components {
             description?: string;
             /** Format: date */
             dueDate?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            earlierDuesAmount?: string;
             /** Format: uuid */
             flatId?: string;
             flatLabel?: string;
@@ -2591,6 +2888,32 @@ export interface components {
             /** @enum {string} */
             paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
         };
+        BilledFigures: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            monthly: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            oneTime: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            outstanding: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            total: string;
+        };
         BillingSettingsUpdate: {
             autoBilling: boolean;
             /** Format: int32 */
@@ -2673,6 +2996,13 @@ export interface components {
         };
         ChangeMobileRequest: {
             mobile: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ChangePersonEmailRequest: {
+            confirmed: boolean;
+            /** Format: email */
+            email: string;
             /** Format: int64 */
             version: number;
         };
@@ -2812,11 +3142,88 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        CollectionsReport: {
+            dues: components["schemas"]["DuesOverview"];
+            /** @example 2026-27 */
+            financialYear: string;
+            /** Format: date-time */
+            madeAt: string;
+            months: components["schemas"]["CollectionsReportMonth"][];
+            spentByCategory?: components["schemas"]["ExpenseSummaryRow"][] | null;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            spentTotal?: string | null;
+            total: components["schemas"]["CollectionsReportTotal"];
+        };
+        CollectionsReportMonth: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            billed?: string | null;
+            month: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            received: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            receivedMinusSpent?: string | null;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            spent?: string | null;
+        };
+        CollectionsReportTotal: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            billed?: string | null;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            received: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            receivedMinusSpent?: string | null;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            spent?: string | null;
+        };
         ComplaintAssigneeForm: {
             /** Format: uuid */
             memberId?: string;
             /** Format: int64 */
             stateVersion: number;
+        };
+        ComplaintCategoryCount: {
+            /** @enum {string} */
+            category: "WATER_PLUMBING" | "ELECTRICITY" | "LIFT" | "SECURITY_SAFETY" | "CLEANING_GARBAGE" | "PARKING" | "COMMON_AMENITIES" | "NOISE_NUISANCE" | "PEST_CONTROL" | "BUILDING_REPAIRS" | "OTHER";
+            /** Format: int64 */
+            notClosed: number;
+            /** Format: int64 */
+            raised: number;
         };
         ComplaintCategoryForm: {
             /** @enum {string} */
@@ -2850,10 +3257,16 @@ export interface components {
             stars: number;
             text?: string;
         };
+        ComplaintRatings: {
+            /** Format: double */
+            average?: number;
+            /** Format: int64 */
+            count: number;
+        };
         ComplaintRemovalForm: {
             reason?: string;
             /** @enum {string} */
-            target: "TITLE" | "DESCRIPTION" | "ENTRY_TEXT" | "RATING_TEXT" | "PHOTO";
+            target: "TITLE" | "DESCRIPTION" | "PLACE" | "ENTRY_TEXT" | "RATING_TEXT" | "PHOTO";
             /** Format: uuid */
             targetId?: string;
         };
@@ -2867,6 +3280,16 @@ export interface components {
             /** Format: int64 */
             stateVersion: number;
         };
+        ComplaintStatistics: {
+            categories: components["schemas"]["ComplaintCategoryCount"][];
+            closed: components["schemas"]["ComplaintsClosed"];
+            /** Format: date-time */
+            madeAt: string;
+            now: components["schemas"]["HandlerComplaintFigures"];
+            period: components["schemas"]["ReportPeriod"];
+            ratings: components["schemas"]["ComplaintRatings"];
+            total: components["schemas"]["ComplaintsRaisedTotal"];
+        };
         ComplaintStepForm: {
             /** Format: int64 */
             stateVersion: number;
@@ -2876,12 +3299,63 @@ export interface components {
             stateVersion: number;
             text?: string;
         };
+        ComplaintsClosed: {
+            /** Format: int64 */
+            auto: number;
+            /** Format: int64 */
+            confirmed: number;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            withdrawn: number;
+        };
+        ComplaintsRaisedTotal: {
+            /** Format: int64 */
+            notClosed: number;
+            /** Format: int64 */
+            raised: number;
+        };
         ConfirmLinksRequest: {
             items: components["schemas"]["Item"][];
         };
         ConfirmLinksResult: {
             /** Format: int32 */
             linked: number;
+        };
+        DashboardCollections: {
+            /** Format: date-time */
+            asOf: string;
+            billed?: components["schemas"]["BilledFigures"];
+            dues: components["schemas"]["DuesOverview"];
+            month: string;
+            received: components["schemas"]["MoneyReceived"];
+        };
+        DashboardComplaints: {
+            /** Format: date-time */
+            asOf: string;
+            closed: components["schemas"]["ComplaintsClosed"];
+            month: string;
+            now: components["schemas"]["HandlerComplaintFigures"];
+            /** Format: int64 */
+            raised: number;
+        };
+        DashboardIncomeExpenses: {
+            byCategory: components["schemas"]["ExpenseSummaryRow"][];
+            month: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            received?: string | null;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            receivedMinusSpent?: string | null;
+            spent: components["schemas"]["ExpenseCountAndAmount"];
+            waiting: components["schemas"]["ExpenseCountAndAmount"];
         };
         DatedVersionRequest: {
             /** Format: date */
@@ -2923,6 +3397,28 @@ export interface components {
             outstandingAfter?: string;
             title?: string;
         };
+        DuesBandRow: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            /** @enum {string} */
+            band: "D1_30" | "D31_60" | "D61_90" | "OVER_90";
+            /** Format: int64 */
+            flats: number;
+        };
+        DuesFlatsAndAmount: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            /** Format: int64 */
+            flats: number;
+        };
         DuesListItem: {
             /**
              * Format: decimal
@@ -2963,6 +3459,12 @@ export interface components {
              */
             totalDues?: string;
         };
+        DuesOverview: {
+            advance: components["schemas"]["DuesFlatsAndAmount"];
+            bands: components["schemas"]["DuesBandRow"][];
+            overdue: components["schemas"]["DuesFlatsAndAmount"];
+            total: components["schemas"]["DuesFlatsAndAmount"];
+        };
         DuesPage: {
             items?: components["schemas"]["DuesListItem"][];
             /** Format: int32 */
@@ -2990,6 +3492,17 @@ export interface components {
              */
             totalOverdue?: string;
         };
+        EmailChangeState: {
+            /** Format: date-time */
+            currentCodeValidUntil?: string;
+            hasAddress: boolean;
+            /** Format: date-time */
+            newCodeValidUntil?: string;
+            /** Format: date-time */
+            proofValidUntil?: string;
+            /** @enum {string} */
+            step: "NONE" | "PROVE_CURRENT" | "ENTER_NEW" | "PROVE_NEW";
+        };
         EmailCodeRequest: {
             /** @example 123456 */
             code: string;
@@ -3000,6 +3513,10 @@ export interface components {
         };
         EmailConfirmed: {
             emailConfirmed: boolean;
+        };
+        EmailSummary: {
+            /** Format: int64 */
+            cannotLogIn: number;
         };
         EndPreview: {
             endingLinks: components["schemas"]["LinkView"][];
@@ -3487,6 +4004,8 @@ export interface components {
             photos: components["schemas"]["ResidentPhoto"][];
             place?: string;
             /** Format: date-time */
+            placeRemovedAt?: string;
+            /** Format: date-time */
             raisedAt: string;
             raiser: components["schemas"]["HandlerRaiser"];
             raiserActions?: components["schemas"]["ResidentActions"];
@@ -3530,7 +4049,7 @@ export interface components {
             /** Format: int32 */
             removedCount?: number;
             /** @enum {string} */
-            removedKind?: "TITLE" | "DESCRIPTION" | "COMMENT" | "NOTE" | "RESOLUTION_NOTE" | "REASON" | "RATING_TEXT" | "PHOTO";
+            removedKind?: "TITLE" | "DESCRIPTION" | "PLACE" | "COMMENT" | "NOTE" | "RESOLUTION_NOTE" | "REASON" | "RATING_TEXT" | "PHOTO";
             /** Format: int32 */
             round: number;
             /** Format: date-time */
@@ -3598,6 +4117,8 @@ export interface components {
             status: string;
         };
         ImportCounts: {
+            /** Format: int32 */
+            existingPeopleAddressUnchanged: number;
             /** Format: int32 */
             linksToExistingPeople: number;
             /** Format: int32 */
@@ -3679,6 +4200,8 @@ export interface components {
             kind: string;
         };
         InviteRequest: {
+            /** Format: email */
+            email: string;
             mobile: string;
             name: string;
             roles: ("SOCIETY_ADMIN" | "TREASURER" | "COMMITTEE_MEMBER" | "OWNER" | "TENANT" | "FAMILY_MEMBER")[];
@@ -3833,6 +4356,8 @@ export interface components {
             code: string;
             /** Format: uuid */
             codeRequestId: string;
+            /** @description MOBILE only: the deviceMark this phone has, sent back as it is, so that the phone stays known for the other people who logged in on it. Ignored on WEB, which has a cookie. An unknown, damaged or longer one is ignored, never refused. */
+            deviceMark?: string;
             mobile: string;
         };
         MeDto: {
@@ -3853,6 +4378,16 @@ export interface components {
             /** Format: int64 */
             version: number;
             webAppUrl: string;
+        };
+        MoneyReceived: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            /** Format: int64 */
+            count: number;
         };
         MyBillFlat: {
             /** Format: uuid */
@@ -3938,6 +4473,8 @@ export interface components {
             confirmed: boolean;
         };
         MyFamilyRequest: {
+            /** Format: email */
+            email: string;
             /** @enum {string} */
             familyRelation: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
             mobile: string;
@@ -4031,6 +4568,16 @@ export interface components {
             size?: number;
             /** Format: int64 */
             totalItems?: number;
+        };
+        NewAddressCodeRequest: {
+            /** @example 123456 */
+            code: string;
+            /** Format: email */
+            email: string;
+        };
+        NewAddressRequest: {
+            /** Format: email */
+            email: string;
         };
         NewRateRequest: {
             /**
@@ -4267,14 +4814,14 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             result?: string | null;
         };
         NotificationLogDelivery: {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "QUEUED" | "HELD" | "SENT" | "FAILED" | "SKIPPED";
         };
@@ -4285,7 +4832,7 @@ export interface components {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "QUEUED" | "HELD" | "SENT" | "FAILED" | "SKIPPED";
             title?: string | null;
@@ -4446,6 +4993,8 @@ export interface components {
              */
             outstanding?: string;
             overdue?: boolean;
+            /** @enum {string} */
+            paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
             title?: string;
         };
         OpeningBalanceInput: {
@@ -4503,6 +5052,8 @@ export interface components {
             setupVersion?: number;
         };
         OtpRequest: {
+            /** @description Phone only: the deviceMark of the last login on this phone, sent back as it is. The web app has it in a cookie that scripts cannot read. An unknown, damaged or longer one is ignored, never refused. */
+            deviceMark?: string;
             mobile: string;
         };
         OtpResponse: {
@@ -4782,6 +5333,8 @@ export interface components {
             name: string;
         };
         PersonChoice: {
+            /** Format: email */
+            email?: string;
             /** Format: uuid */
             memberId?: string;
             mobile?: string;
@@ -4789,6 +5342,9 @@ export interface components {
             reactivate?: boolean;
         };
         PersonDetails: {
+            email?: string;
+            /** @enum {string} */
+            emailState: "MISSING" | "NOT_CONFIRMED" | "CONFIRMED";
             /** Format: date-time */
             firstLoginAt?: string;
             flatLabels: string[];
@@ -4814,6 +5370,8 @@ export interface components {
             version: number;
         };
         PersonListItem: {
+            /** @enum {string} */
+            emailState: "MISSING" | "NOT_CONFIRMED" | "CONFIRMED";
             flatLabels: string[];
             /** Format: uuid */
             id: string;
@@ -4909,6 +5467,10 @@ export interface components {
             /** @example urn:hsp:problem:validation-failed */
             type: string;
         };
+        ProofCodeRequest: {
+            /** @example 123456 */
+            code: string;
+        };
         Proposal: {
             droppedRoles: string[];
             legacyFlatLabel?: string;
@@ -5000,6 +5562,15 @@ export interface components {
             /** Format: int32 */
             remindedRecently?: number;
         };
+        ReportPeriod: {
+            /** Format: date */
+            from: string;
+            /** @enum {string} */
+            kind: "MONTH" | "FINANCIAL_YEAR";
+            /** Format: date */
+            to: string;
+            value: string;
+        };
         Residence: {
             current: boolean;
             /** Format: uuid */
@@ -5070,6 +5641,8 @@ export interface components {
             number: number;
             photos: components["schemas"]["ResidentPhoto"][];
             place?: string;
+            /** Format: date-time */
+            placeRemovedAt?: string;
             /** Format: date-time */
             raisedAt: string;
             rating?: components["schemas"]["ResidentRating"];
@@ -5147,6 +5720,10 @@ export interface components {
         SendReminderRequest: {
             /** Format: uuid */
             requestKey: string;
+        };
+        ServerStatus: {
+            /** @enum {string} */
+            status: "UP";
         };
         SkippedFlat: {
             /** Format: uuid */
@@ -5284,15 +5861,19 @@ export interface components {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
-            status: "SENT" | "NOT_SENT";
+            status: "SENDING" | "SENT" | "NOT_SENT";
         };
         TestNotificationResult: {
+            /** Format: uuid */
+            id: string;
             results: components["schemas"]["TestChannelResult"][];
         };
         TokenResponse: {
             accessToken: string;
+            /** @description After a login on MOBILE: an opaque text. Keep it as it is in the secure store and send it with every code request and every login */
+            deviceMark?: string;
             /** Format: int64 */
             expiresInSeconds: number;
             /** Format: uuid */
@@ -5309,8 +5890,6 @@ export interface components {
             primaryIndex?: number;
         };
         UpdateMeRequest: {
-            /** Format: email */
-            email?: string;
             language: string;
             name: string;
             /** Format: int64 */
@@ -5761,6 +6340,8 @@ export interface operations {
                 /** @description field,asc or field,desc; repeatable */
                 sort?: string[];
                 month?: string;
+                billDateFrom?: string;
+                billDateTo?: string;
                 wingId?: string;
                 flatId?: string;
                 status?: "ISSUED" | "CANCELLED";
@@ -5833,7 +6414,7 @@ export interface operations {
             };
         };
     };
-    cancel_2: {
+    cancel_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6516,7 +7097,7 @@ export interface operations {
             };
         };
     };
-    start: {
+    start_1: {
         parameters: {
             query?: never;
             header?: {
@@ -6572,6 +7153,72 @@ export interface operations {
             };
         };
     };
+    collections: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardCollections"];
+                };
+            };
+        };
+    };
+    complaints: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardComplaints"];
+                };
+            };
+        };
+    };
+    incomeExpenses: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardIncomeExpenses"];
+                };
+            };
+        };
+    };
     list_13: {
         parameters: {
             query?: {
@@ -6600,6 +7247,36 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DuesPage"];
+                };
+            };
+        };
+    };
+    exportDues: {
+        parameters: {
+            query: {
+                /** @description field,asc or field,desc; as in the list */
+                sort?: string[];
+                view?: "DUES" | "ADVANCE";
+                wingId?: string;
+                overdueOnly?: boolean;
+                band?: "D1_30" | "D31_60" | "D61_90" | "OVER_90";
+                search?: string;
+                format: "xlsx" | "pdf";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
         };
@@ -6775,6 +7452,7 @@ export interface operations {
                 /** @description field,asc or field,desc; repeatable */
                 sort?: string[];
                 month?: string;
+                financialYear?: string;
                 category?: "ELECTRICITY" | "WATER" | "SECURITY" | "HOUSEKEEPING" | "REPAIRS_MAINTENANCE" | "LIFT" | "STAFF_SALARIES" | "GARDEN_PEST_CONTROL" | "INSURANCE" | "TAXES_STATUTORY" | "AUDIT_LEGAL_PROFESSIONAL" | "EVENTS_FESTIVALS" | "OFFICE_BANK_CHARGES" | "OTHER";
                 status?: ("RECORDED" | "WAITING_APPROVAL" | "APPROVED" | "REJECTED" | "CANCELLED")[];
                 search?: string;
@@ -6822,6 +7500,35 @@ export interface operations {
             };
         };
     };
+    exportExpenses: {
+        parameters: {
+            query: {
+                /** @description field,asc or field,desc; as in the list */
+                sort?: string[];
+                month?: string;
+                financialYear?: string;
+                category?: "ELECTRICITY" | "WATER" | "SECURITY" | "HOUSEKEEPING" | "REPAIRS_MAINTENANCE" | "LIFT" | "STAFF_SALARIES" | "GARDEN_PEST_CONTROL" | "INSURANCE" | "TAXES_STATUTORY" | "AUDIT_LEGAL_PROFESSIONAL" | "EVENTS_FESTIVALS" | "OFFICE_BANK_CHARGES" | "OTHER";
+                status?: ("RECORDED" | "WAITING_APPROVAL" | "APPROVED" | "REJECTED" | "CANCELLED")[];
+                search?: string;
+                format: "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
     get_7: {
         parameters: {
             query?: never;
@@ -6844,7 +7551,7 @@ export interface operations {
             };
         };
     };
-    change_1: {
+    change_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6896,7 +7603,7 @@ export interface operations {
             };
         };
     };
-    cancel_1: {
+    cancel_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -7962,6 +8669,136 @@ export interface operations {
             };
         };
     };
+    state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailChangeState"];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailChangeState"];
+                };
+            };
+        };
+    };
+    cancel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    proveCurrent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailChangeState"];
+                };
+            };
+        };
+    };
+    newAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAddressRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailChangeState"];
+                };
+            };
+        };
+    };
+    finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAddressCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
     get_5: {
         parameters: {
             query?: never;
@@ -8011,6 +8848,28 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestNotificationResult"];
+                };
+            };
+        };
+    };
+    result: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -8693,7 +9552,7 @@ export interface operations {
             };
         };
     };
-    change: {
+    change_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -9297,6 +10156,37 @@ export interface operations {
             };
         };
     };
+    exportPayments: {
+        parameters: {
+            query: {
+                /** @description field,asc or field,desc; as in the list */
+                sort?: string[];
+                receivedFrom?: string;
+                receivedTo?: string;
+                wingId?: string;
+                flatId?: string;
+                mode?: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
+                status?: "RECORDED" | "REVERSED";
+                search?: string;
+                format: "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
     preview: {
         parameters: {
             query?: never;
@@ -9404,6 +10294,7 @@ export interface operations {
                 role?: string;
                 status?: string;
                 linked?: boolean;
+                emailState?: "MISSING" | "NOT_CONFIRMED" | "CONFIRMED";
             };
             header?: never;
             path?: never;
@@ -9442,6 +10333,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    emailSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailSummary"];
                 };
             };
         };
@@ -9570,6 +10481,32 @@ export interface operations {
             };
         };
     };
+    change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePersonEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
     changeMobile: {
         parameters: {
             query?: never;
@@ -9622,6 +10559,100 @@ export interface operations {
             };
         };
     };
+    collectionsAndExpenses: {
+        parameters: {
+            query?: {
+                financialYear?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CollectionsReport"];
+                };
+            };
+        };
+    };
+    exportCollectionsAndExpenses: {
+        parameters: {
+            query: {
+                financialYear?: string;
+                format: "xlsx" | "pdf";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
+    complaintStatistics: {
+        parameters: {
+            query?: {
+                month?: string;
+                financialYear?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ComplaintStatistics"];
+                };
+            };
+        };
+    };
+    exportComplaintStatistics: {
+        parameters: {
+            query: {
+                month?: string;
+                financialYear?: string;
+                format: "xlsx" | "pdf";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
     get_1: {
         parameters: {
             query?: never;
@@ -9662,6 +10693,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SocietyProfile"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServerStatus"];
                 };
             };
         };

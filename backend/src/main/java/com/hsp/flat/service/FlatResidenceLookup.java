@@ -1,5 +1,6 @@
 package com.hsp.flat.service;
 
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.flat.entity.FlatLink;
 import com.hsp.flat.entity.LinkRelation;
 import com.hsp.flat.repository.FlatLinkRepository;
@@ -37,7 +38,7 @@ public class FlatResidenceLookup implements ResidenceLookup {
         return links.findAllOfMember(memberId).stream()
                 .sorted(java.util.Comparator.comparing((FlatLink l) -> l.getMovedOutOn() != null)
                         .thenComparing(l -> l.getMovedOutOn() == null ? java.time.LocalDate.MIN : l.getMovedOutOn(), java.util.Comparator.reverseOrder())
-                        .thenComparing(l -> l.getFlat().getLabel(), String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(l -> l.getFlat().getLabel(), FlatLabelOrder.NATURAL))
                 .map(l -> new Residence(l.getFlat().getId(), l.getFlat().getLabel(), l.getRelation().name(), l.getHousehold().name(), l.getMovedInOn(),
                         l.getMovedInOn() == null ? l.getCreatedAt().atZone(java.time.ZoneId.of("Asia/Kolkata")).toLocalDate() : null, l.getMovedOutOn(),
                         l.getMovedOutOn() == null))
@@ -65,7 +66,7 @@ public class FlatResidenceLookup implements ResidenceLookup {
         for (MemberLinkRow link : current) {
             String label = labelOf.get(link.getFlatId());
             if (label != null) { // a deleted flat has no label
-                sorted.computeIfAbsent(link.getMemberId(), k -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER)).put(label, label);
+                sorted.computeIfAbsent(link.getMemberId(), k -> new TreeMap<>(FlatLabelOrder.NATURAL)).put(label, label);
             }
         }
         sorted.forEach((id, labels) -> out.put(id, List.copyOf(labels.values())));

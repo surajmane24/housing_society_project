@@ -1,5 +1,6 @@
 package com.hsp.complaint.service;
 
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.complaint.dto.HandlerActions;
 import com.hsp.complaint.dto.HandlerComplaintListItem;
 import com.hsp.complaint.dto.HandlerComplaintView;
@@ -82,7 +83,7 @@ class HandlerComplaintViews {
                 timeline.stream().flatMap(e -> Stream.of(e.getActorMemberId(), e.getAssigneeMemberId()).filter(Objects::nonNull))));
         boolean assigned = c.getAssigneeMemberId() != null && now.contains(c.getAssigneeMemberId());
         Instant at = clock.instant();
-        return new HandlerComplaintView(c.getId(), c.getNumber(), c.getCategory(), c.getAbout(), c.getFlatId(), label(labels(c), c), c.getPlace(), c.getTitle(), c.getTitleRemovedAt(),
+        return new HandlerComplaintView(c.getId(), c.getNumber(), c.getCategory(), c.getAbout(), c.getFlatId(), label(labels(c), c), c.getPlace(), c.getPlaceRemovedAt(), c.getTitle(), c.getTitleRemovedAt(),
                 c.getDescription(), c.getDescriptionRemovedAt(), c.getStatus(), c.getClosedHow(), c.getClosedAt(), c.getRaisedAt(), c.getLastPublicAt(), c.getStateVersion(), ResidentComplaintViews.statusVersion(c),
                 ResidentComplaintViews.reopenedTimes(c), ResidentComplaintViews.confirmUntil(c), places.ofComplaint(), ResidentComplaintViews.rating(c), raiser(c, names), assignee(c, now, names),
                 wasAssignedTo(c, now, names), assigned ? names.person(c.getAssignedByMemberId()) : null, assigned ? c.getAssignedAt() : null, c.getWorkGivenTo(), c.getAnswerBy(), c.getFirstAnswerAt(),
@@ -115,7 +116,7 @@ class HandlerComplaintViews {
         Map<UUID, String> labels = flats.labels(links.keySet());
         List<HandlerRaiserFlat> lines = links.entrySet().stream().filter(l -> labels.containsKey(l.getKey()))
                 .flatMap(l -> l.getValue().stream().map(r -> new HandlerRaiserFlat(labels.get(l.getKey()), r)))
-                .sorted(Comparator.comparing(HandlerRaiserFlat::label).thenComparing(HandlerRaiserFlat::relation)).toList();
+                .sorted(Comparator.comparing(HandlerRaiserFlat::label, FlatLabelOrder.NATURAL).thenComparing(HandlerRaiserFlat::relation)).toList();
         return new HandlerRaiser(id, names.of(id), lines, mark(c, names.isActive(id), links.keySet()));
     }
 

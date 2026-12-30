@@ -14,6 +14,8 @@ public enum AuditAction {
     MOBILE_CHANGED,
     LOGIN,
     LOGIN_FAILED,
+    /** B-089: the operator opened the number of the target for one network address; without the number and the address. */
+    NUMBER_FREED,
     LOGOUT,
     LOGOUT_ALL,
     SESSION_REUSED,
@@ -69,6 +71,30 @@ public enum AuditAction {
     NOTIFICATION_SETTINGS_CHANGED,
     /** F-010: a person confirmed his e-mail address (target member; never the address or the code). */
     EMAIL_CONFIRMED,
+    /** F-025 (AC-14.6): the first address of a person, or another one; detail {@code path} (SELF, ADMIN, OPERATOR), {@code oldHash}, {@code newHash}, {@code confirmed}. */
+    EMAIL_SET,
+    EMAIL_CHANGED,
+    /** F-025: with {@code path} and {@code reason}. */
+    EMAIL_CHANGE_REFUSED,
+    /** F-025: a person started more changes of his address than allowed; once per window, as below. */
+    EMAIL_CHANGE_LIMIT_REACHED,
+    /** F-025: a Society Admin did more administration of people than allowed in an hour. */
+    ADMIN_LIMIT_REACHED,
+    /**
+     * B-094: an invite, a new number or a new address was refused because of the data that is there already (target the Society Admin who tried; detail {@code kind}
+     * INVITE, NUMBER or ADDRESS; never the number, the address, or whose it is).
+     */
+    ADMIN_ACTION_REFUSED,
+    /** F-025 (AC-12.9): a resident's try to add a family member was refused; detail {@code reason}, never the number. */
+    FAMILY_ADD_REFUSED,
+    /** F-025: a resident reached the limit of added people or of refused tries. */
+    FAMILY_ADD_LIMIT_REACHED,
+    /** B-004: a person, or a society, asked for something heavy more often than allowed; detail {@code limit} and {@code most}, once per window. */
+    REQUEST_LIMIT_REACHED,
+    /** B-065: the virus check refused a PDF this person sent. Who and when; nothing about the file (AC-B065.4). */
+    FILE_REFUSED_BY_SCAN,
+    /** B-044: the operator wrote stored push tokens again with another key ({@code rekey-data}); how many and the number of the key. */
+    DATA_KEY_CHANGED,
     /** F-007 (BR-13): an expense entered (category, amount, expense date, status, number of files; never vendor, texts or a reference). */
     EXPENSE_ENTERED,
     /** F-007: an expense changed (names of the changed fields; from and to of amount, date, category and status; files added and removed). */

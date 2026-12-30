@@ -1,11 +1,8 @@
 package com.hsp.expense.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.hsp.common.error.FieldViolation;
-import com.hsp.common.error.HspException;
-import com.hsp.common.error.ValidationFailedException;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.expense.dto.ExpenseForm;
 import com.hsp.expense.entity.ExpenseCategory;
@@ -22,7 +19,6 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -121,8 +117,12 @@ class ExpenseRulesTest {
         assertThat(vendor(" A ")).containsExactly("vendor:validation.size");
         assertThat(vendor("a".repeat(101))).containsExactly("vendor:validation.size");
         assertThat(vendor("   ")).containsExactly("vendor:validation.required");
-        for (String bad : new String[] {"=1+1", "@home", "-5", "<b>x</b>", "Tanker\n", "\tTanker", "a\u0000b", "a\u200Bb", "\uD800ab"}) {
+        for (String bad : new String[] {"Tanker\n", "\tTanker", "a\u0000b", "a\u200Bb", "\uD800ab"}) {
             assertThat(vendor(bad)).as(bad).containsExactly("vendor:validation.text");
+        }
+        // AC-B059.1: the text names the first character
+        for (String bad : new String[] {"=1+1", "@home", "-5", "<b>x</b>", "\u00a0Tanker"}) {
+            assertThat(vendor(bad)).as(bad).containsExactly("vendor:validation.vendorStart");
         }
     }
 
@@ -140,33 +140,6 @@ class ExpenseRulesTest {
         assertThat(problems(form(TODAY, "WATER", "Tanker", "1", "<script>alert(1)</script>", "=1+1", null, "%_\\", null), TODAY)).isEmpty();
     }
 
-    /** AC-4.5: counted after trimming (B-055). */
-    @ParameterizedTest
-    @CsvSource(textBlock = """
-            '',            validation.required
-            '     ',       validation.required
-            'four',        validation.size
-            '  four   ',   validation.size
-            '😀😀😀',      validation.size
-            """)
-    void aShortReasonIsRefused(String reason, String key) {
-        reasonRefused(reason, key);
-    }
-
-    private static void reasonRefused(String reason, String key) {
-        assertThatThrownBy(() -> ExpenseRules.requireReason(reason)).isInstanceOfSatisfying(ValidationFailedException.class,
-                e -> assertThat(((HspException) e).violations()).extracting(FieldViolation::field, FieldViolation::messageKey).containsExactly(org.assertj.core.groups.Tuple.tuple("reason", key)));
-    }
-
-    @Test
-    void aReasonHasFiveTo200Characters() {
-        assertThat(ExpenseRules.requireReason("  typed twice ")).isEqualTo("typed twice");
-        assertThat(ExpenseRules.requireReason("r".repeat(200))).hasSize(200);
-        reasonRefused(null, "validation.required");
-        reasonRefused("r".repeat(201), "validation.size");
-        reasonRefused("typed\ntwice", "validation.text");
-    }
-
     /** The web form refuses exactly what the server refuses: {@code expenses.test.ts} reads the same file. */
     @Test
     void theFormOfTheWebHasTheSameRules() throws Exception {
@@ -179,13 +152,6 @@ class ExpenseRulesTest {
                     "amount".equals(field) ? value : "1", "description".equals(field) ? value : null, "billNumber".equals(field) ? value : null,
                     "paymentMode".equals(field) ? value : null, "paymentReference".equals(field) ? value : null, null);
             assertThat(problems(f, today)).as(field + ": " + c.get("note").asString()).isEqualTo(c.get("key").isNull() ? List.of() : List.of(field + ":" + c.get("key").asString()));
-        }
-        for (JsonNode r : data.get("reasons").values()) {
-            if (r.get("key").isNull()) {
-                assertThat(ExpenseRules.requireReason(r.get("value").asString())).isNotBlank();
-            } else {
-                reasonRefused(r.get("value").asString(), r.get("key").asString());
-            }
         }
     }
 

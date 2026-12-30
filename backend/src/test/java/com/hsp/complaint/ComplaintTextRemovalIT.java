@@ -87,6 +87,54 @@ class ComplaintTextRemovalIT extends ComplaintApiSupport {
         assertThat(his()).isEqualTo(expected);
     }
 
+    /** B-074 (AC-B074.1, .3, .4): the place, on every address that shows it, in every status; the category, the numbers and "Common area" stay. */
+    @Test
+    void thePlace() throws Exception {
+        for (String status : STATUSES) {
+            UUID c = complaint(raiser, null, with(Map.of("place", MARKER + " gate"), state(status)).entrySet().stream().flatMap(e -> java.util.stream.Stream.of(e.getKey(), e.getValue())).toArray());
+            assertThat(content(fetch(raiser, MINE, "show", "ALL"))).contains(MARKER + " gate");
+            Map<String, Object> before = row(c);
+            Map<String, Object> view = read(remove(handler, c, "PLACE", null, REASON).andExpect(status().isOk()), "$");
+            assertThat(view).containsEntry("place", null).containsEntry("about", "COMMON_AREA").containsEntry("title", "Lift stops");
+            assertThat(view.get("placeRemovedAt")).isNotNull();
+            Map<String, Object> hisView = read(fetch(raiser, MINE + "/" + c), "$");
+            assertThat(hisView).containsEntry("place", null).containsEntry("placeRemovedAt", view.get("placeRemovedAt"));
+            assertThat(content(fetch(raiser, MINE + "/" + c))).as("not why, and not who").doesNotContain(REASON).doesNotContain("Handler Joshi");
+            for (ResultActions list : List.of(fetch(raiser, MINE, "show", "ALL"), fetch(handler, ALL))) {
+                assertThat(content(list.andExpect(status().isOk()))).doesNotContain(MARKER + " gate");
+            }
+            Map<String, Object> after = row(c);
+            for (String column : List.of("number", "category", "about", "status", "state_version", "last_public_at", "answer_by", "solve_by", "round")) {
+                assertThat(after.get(column)).as(column).isEqualTo(before.get(column));
+            }
+            assertThat(after.toString() + db.queryForList("select * from complaint_entry where complaint_id = ?", c) + db.queryForList("select * from audit_log where target_id = ?", c))
+                    .doesNotContain("gate").contains("PLACE", REASON);
+            refused(remove(handler, c, "PLACE", null, REASON), 409, "COMPLAINT_ALREADY_REMOVED");
+        }
+    }
+
+    /** B-074: a place that was never given, or a complaint about a flat, has none; nobody but the Committee of this society takes it away. */
+    @Test
+    void whoTakesThePlaceAway() throws Exception {
+        refused(remove(handler, id, "PLACE", null, REASON), 404, "NOT_FOUND");
+        refused(remove(handler, complaint(raiser, flat(handler)), "PLACE", null, REASON), 404, "NOT_FOUND");
+        UUID c = complaint(raiser, null, "place", MARKER + " gate");
+        invalid(remove(handler, c, "PLACE", c, REASON), "targetId");
+        invalid(remove(handler, c, "PLACE", null, null), "reason");
+        LoggedIn neighbour = owner(handler, "Asha Rao");
+        LoggedIn elsewhere = handler();
+        for (LoggedIn who : List.of(raiser, neighbour, owner(elsewhere, "Stranger"))) {
+            refused(remove(who, c, "PLACE", null, REASON), 403, "FORBIDDEN");
+        }
+        refused(remove(elsewhere, c, "PLACE", null, REASON), 404, "NOT_FOUND");
+        assertThat(row(c)).containsEntry("place", MARKER + " gate").containsEntry("place_removed_at", null);
+        remove(handler, c, "PLACE", null, REASON).andExpect(status().isOk());
+        // nobody else sees that something was taken away
+        refused(fetch(neighbour, MINE + "/" + c), 404, "NOT_FOUND");
+        refused(fetch(elsewhere, ALL + "/" + c), 404, "NOT_FOUND");
+        assertThat(content(fetch(elsewhere, ALL))).doesNotContain(c.toString());
+    }
+
     /** Every kind of entry with a text; for a note the raiser notices nothing at all. */
     @Test
     void theTextOfAnEntry() throws Exception {
@@ -150,10 +198,10 @@ class ComplaintTextRemovalIT extends ComplaintApiSupport {
         UUID removal = db.queryForObject("select id from complaint_entry where complaint_id = ? and kind = 'TEXT_REMOVED'", UUID.class, id);
         refused(remove(handler, id, "ENTRY_TEXT", removal, REASON), 404, "NOT_FOUND");
 
-        for (String target : new String[] {null, "", "title", "NUMBER", "PLACE"}) {
+        for (String target : new String[] {null, "", "title", "NUMBER", "Place"}) {
             invalid(remove(handler, id, target, null, REASON), "target");
         }
-        for (String reason : new String[] {null, " ", " 1234 ", "x".repeat(201), "two\nlines", "bell\u0007 rings"}) {
+        for (String reason : new String[] {null, " ", " 1234 ", "x\u00a0\u00a0\u00a0\u00a0", "x\u200b\u200b\u200b\u200b", "\u200b\ufeff\u2060\u200c\u200d", "x".repeat(201), "two\nlines", "bell\u0007 rings"}) {
             invalid(remove(handler, id, "DESCRIPTION", null, reason), "reason");
         }
         invalid(remove(handler, id, "ENTRY_TEXT", null, "x"), "targetId", "reason");

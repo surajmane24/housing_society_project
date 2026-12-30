@@ -15,6 +15,7 @@ public class HspException extends RuntimeException {
     private final transient Object[] detailArgs;
     private final transient Map<String, Object> properties = new LinkedHashMap<>();
     private String detailKey;
+    private transient Runnable afterRollback;
 
     public HspException(ErrorCode code, String logMessage) {
         this(code, logMessage, List.of());
@@ -37,6 +38,25 @@ public class HspException extends RuntimeException {
     public HspException withDetail(String messageKey) {
         this.detailKey = messageKey;
         return this;
+    }
+
+    /**
+     * For an error that has to leave a record although the transaction of the request was rolled back (F-025: a limit was reached). The {@link
+     * GlobalExceptionHandler} calls it once, when that transaction has ended.
+     */
+    public HspException recordAfterRollback(Runnable record) {
+        Runnable before = afterRollback;
+        afterRollback = before == null ? record : () -> {
+            before.run();
+            record.run();
+        };
+        return this;
+    }
+
+    protected void afterRollback() {
+        if (afterRollback != null) {
+            afterRollback.run();
+        }
     }
 
     /** The message key of the text, or null for the default of the code. */

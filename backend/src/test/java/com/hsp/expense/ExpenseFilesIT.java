@@ -1,6 +1,7 @@
 package com.hsp.expense;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -52,6 +53,23 @@ class ExpenseFilesIT extends ExpenseApiSupport {
         BufferedImage upright = ImageIO.read(new ByteArrayInputStream(back));
         assertThat(upright.getWidth()).isEqualTo(300);
         assertThat(upright.getHeight()).isEqualTo(400);
+    }
+
+    /** AC-B069.2, .3: the first of three is taken away and one is added at the end: it is the last one, for everybody who sees the expense. */
+    @Test
+    void theFilesStandInTheOrderOfTheForm() throws Exception {
+        LoggedIn a = treasurer();
+        String one = pdf(a);
+        String two = pdf(a);
+        String three = pdf(a);
+        String id = expense(a, "fileIds", List.of(one, two, three));
+        String added = pdf(a);
+        change(a, id, 0, "fileIds", List.of(two, three, added)).andExpect(status().isOk());
+        LoggedIn colleague = login.active(a.society(), java.util.Set.of(com.hsp.common.security.Role.TREASURER));
+        for (LoggedIn who : List.of(a, colleague)) {
+            fetch(who, API + "/" + id).andExpect(status().isOk()).andExpect(jsonPath("$.files[*].id", contains(two, three, added))).andExpect(jsonPath("$.files[*].position", contains(1, 2, 3)));
+        }
+        download(a, id, added).andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, org.hamcrest.Matchers.containsString("-3.pdf")));
     }
 
     /** AC-2.5: the name of the user is nowhere; the download has a made one with the place of the file. */

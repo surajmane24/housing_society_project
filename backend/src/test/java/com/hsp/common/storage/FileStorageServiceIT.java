@@ -100,7 +100,7 @@ class FileStorageServiceIT extends FileStorageSupport {
     // ---- the files of a record
 
     @Test
-    void aSaveSetsExactlyTheseFilesAndPlacesStay() {
+    void aSaveSetsExactlyTheseFilesInThisOrder() {
         LoggedIn a = treasurer();
         OwnerRef owner = expense();
         UUID one = pdf(a);
@@ -111,8 +111,8 @@ class FileStorageServiceIT extends FileStorageSupport {
 
         UUID four = pdf(a);
         UUID five = pdf(a);
-        assertThat(attach(a, owner, five, three, one, four)).isEqualTo(new AttachResult(2, 1, 2));
-        assertThat(filesOf(a, owner)).extracting(StoredFileInfo::id).containsExactly(one, five, three, four);
+        assertThat(attach(a, owner, five, three, one, four)).isEqualTo(new AttachResult(2, 1, 2, true));
+        assertThat(filesOf(a, owner)).extracting(StoredFileInfo::id).containsExactly(five, three, one, four);
         assertThat(filesOf(a, owner)).extracting(StoredFileInfo::position).containsExactly(1, 2, 3, 4);
 
         // AC-2.10: the removed file is unreadable from this moment, and its id is worth nothing any more
@@ -123,6 +123,27 @@ class FileStorageServiceIT extends FileStorageSupport {
 
         assertThat(attach(a, owner)).isEqualTo(new AttachResult(0, 4, 0));
         assertThat(filesOf(a, owner)).isEmpty();
+    }
+
+    /** B-069: every order of the files that stay, from every other one: two change places, all move round, the first one goes. Each place holds one file at any moment. */
+    @Test
+    void everyOrderCanBeSaved() {
+        LoggedIn a = treasurer();
+        OwnerRef owner = expense();
+        List<UUID> f = java.util.stream.Stream.generate(() -> pdf(a)).limit(5).toList();
+        attach(a, owner, f.toArray(UUID[]::new));
+        for (int[] order : new int[][] {{1, 0, 2, 3, 4}, {4, 3, 2, 1, 0}, {3, 4, 0, 1, 2}, {0, 1, 2, 3, 4}, {1, 2, 3, 4, 0}}) {
+            UUID[] ids = java.util.Arrays.stream(order).mapToObj(f::get).toArray(UUID[]::new);
+            assertThat(attach(a, owner, ids)).isEqualTo(new AttachResult(0, 0, 5, true)).matches(AttachResult::changed);
+            assertThat(filesOf(a, owner)).extracting(StoredFileInfo::id).containsExactly(ids);
+            assertThat(filesOf(a, owner)).extracting(StoredFileInfo::position).containsExactly(1, 2, 3, 4, 5);
+            assertThat(attach(a, owner, ids)).as("the same again changes nothing").matches(r -> !r.changed());
+        }
+        UUID added = pdf(a);
+        assertThat(attach(a, owner, f.get(3), added, f.get(2))).isEqualTo(new AttachResult(1, 3, 2, true));
+        assertThat(filesOf(a, owner)).extracting(StoredFileInfo::id).containsExactly(f.get(3), added, f.get(2));
+        assertThat(attach(a, owner, added, f.get(2))).as("only taken away: no other order").isEqualTo(new AttachResult(0, 1, 2));
+        assertThat(filesOf(a, owner)).extracting(StoredFileInfo::position).as("the others keep their number").containsExactly(2, 3);
     }
 
     /** Nothing half-done: a wrong id in the list leaves the record as it was, also the files that were to be removed. */

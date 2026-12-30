@@ -173,7 +173,7 @@ public class PaymentService {
             throw new HspException(ErrorCode.PAYMENT_ALREADY_REVERSED, "Payment is already reversed", List.of(), p.getReceiptNumber()).with("receiptNumber", p.getReceiptNumber());
         }
         p.requireVersion(version);
-        p.reverse(kind, reason.strip(), clock.instant(), caller.memberId());
+        p.reverse(kind, reason, clock.instant(), caller.memberId());
         payments.saveAndFlush(p);
         ledger.reversePayment(p);
         Map<String, Object> d = new LinkedHashMap<>();
@@ -181,7 +181,7 @@ public class PaymentService {
         d.put("flatLabel", p.getFlatLabel());
         d.put("amount", p.getAmount().toPlainString());
         d.put("kind", kind.name());
-        d.put("reason", reason.strip());
+        d.put("reason", reason);
         audit.record(AuditAction.PAYMENT_REVERSED, p.getSocietyId(), new AuditLog.Target("payment", p.getId()), d);
         notifications.paymentReversed(p, kind); // F-010 8.1: the kind only, never the typed reason
         return views.committee(p);

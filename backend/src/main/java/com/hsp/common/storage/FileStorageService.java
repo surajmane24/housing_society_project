@@ -1,5 +1,7 @@
 package com.hsp.common.storage;
 
+import com.hsp.common.audit.AuditAction;
+import com.hsp.common.audit.AuditLog;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
@@ -19,14 +21,18 @@ import com.hsp.common.storage.internal.UploadTurns;
 import com.hsp.common.tenancy.SocietyContext;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,9 +62,11 @@ public class FileStorageService {
     private final StorageProperties properties;
     private final UploadTries tries;
     private final UploadTurns turns;
+    private final FileScanner scanner;
+    private final AuditLog audit;
 
     public FileStorageService(StoredFileRepository files, ObjectStore store, FileUploadCheck check, AdvisoryLock locks, TransactionTemplate tx, Clock clock,
-            StorageProperties properties, UploadTries tries, UploadTurns turns) {
+            StorageProperties properties, UploadTries tries, UploadTurns turns, FileScanner scanner, AuditLog audit) {
         this.files = files;
         this.store = store;
         this.check = check;
@@ -68,16 +76,28 @@ public class FileStorageService {
         this.properties = properties;
         this.tries = tries;
         this.turns = turns;
+        this.scanner = scanner;
+        this.audit = audit;
     }
 
     /**
      * Checks, cleans and stores one file. It waits, unattached, for {@code hsp.storage.pending-ttl} and is then deleted. Every call is a
-     * try that counts towards 60 an hour, whatever becomes of it (B-063), and one person's files are worked on one after the other.
+     * try that counts towards 60 an hour, whatever becomes of it (B-063), and one person's files are worked on one after the other. A PDF is
+     * stored only when the virus check found nothing in it (B-065).
      *
      * @throws FileRefusal  the content is not accepted (422 with the reason)
-     * @throws HspException {@code FILE_TOO_LARGE}, {@code FILE_LIMIT_REACHED}, {@code RATE_LIMITED}, {@code FILE_STORAGE_UNAVAILABLE}
+     * @throws HspException {@code FILE_TOO_LARGE}, {@code FILE_LIMIT_REACHED}, {@code RATE_LIMITED}, {@code FILE_STORAGE_UNAVAILABLE},
+     *                      {@code FILE_SCAN_UNAVAILABLE}
      */
     public StoredFileInfo upload(FilePolicy policy, CurrentUser caller, byte[] bytes) {
+        try {
+            return keep(policy, caller, bytes);
+        } catch (FileRefusal e) {
+            throw e.at(policy);
+        }
+    }
+
+    private StoredFileInfo keep(FilePolicy policy, CurrentUser caller, byte[] bytes) {
         requireNoTransaction("upload");
         UUID society = SocietyContext.require();
         UUID member = caller.memberId();
@@ -89,14 +109,16 @@ public class FileStorageService {
             throw tooLarge();
         }
         requireRoom(policy, member); // before the expensive work; counted again under the lock below
-        Checked file = turns.oneAtATime(member, () -> check.check(bytes, policy));
+        Accepted accepted = turns.oneAtATime(member, () -> accept(policy, member, bytes));
+        Checked file = accepted.file();
         if (file.bytes().length > policy.maxBytes()) {
             throw tooLarge();
         }
         UUID id = tx.execute(status -> {
             locks.lock(UploadTries.lockKey(society, member));
             requireRoom(policy, member);
-            return files.saveAndFlush(new StoredFile(policy.purpose(), file.kind(), file.bytes().length, file.sha256(), file.width(), file.height(), member)).getId();
+            return files.saveAndFlush(new StoredFile(policy.purpose(), file.kind(), file.bytes().length, file.sha256(), file.width(), file.height(), member,
+                    accepted.foundCleanAt())).getId();
         });
         try {
             store.put(key(society, policy.purpose(), id), file.bytes(), file.kind().contentType());
@@ -112,6 +134,41 @@ public class FileStorageService {
         });
     }
 
+    /** @param foundCleanAt null for a picture */
+    private record Accepted(Checked file, Instant foundCleanAt) {}
+
+    /** What may be stored. Without a transaction and without a connection of the database: a scan may take 32 seconds. */
+    private Accepted accept(FilePolicy policy, UUID member, byte[] bytes) {
+        Checked file = checked(policy, member, bytes);
+        if (file.kind().isPicture()) {
+            return new Accepted(file, null); // made anew, so nothing of a stranger is left in it
+        }
+        return switch (scanner.scan(file.bytes())) {
+            case CLEAN -> new Accepted(file, clock.instant());
+            case INFECTED -> {
+                UUID society = SocietyContext.require();
+                tx.executeWithoutResult(status -> audit.record(AuditAction.FILE_REFUSED_BY_SCAN, society, new AuditLog.Target("member", member), Map.of()));
+                throw new FileRefusal(FileRefusal.Reason.VIRUS);
+            }
+            case NOT_AVAILABLE -> throw new HspException(ErrorCode.FILE_SCAN_UNAVAILABLE, "A PDF was refused: the virus check is not available");
+        };
+    }
+
+    /** B-004 (F-009 SEC-2): somebody whose pictures end at the time limit again and again keeps the few places for pictures busy, so he gets none for a while. */
+    private Checked checked(FilePolicy policy, UUID member, byte[] bytes) {
+        if (FileUploadCheck.isPicture(bytes)) {
+            tries.requirePictureRoom(member);
+        }
+        try {
+            return check.check(bytes, policy);
+        } catch (FileRefusal e) {
+            if (e.reason() == FileRefusal.Reason.TOOK_TOO_LONG) {
+                tries.countAtTheTimeLimit(member);
+            }
+            throw e;
+        }
+    }
+
     /** The person took back a file that was never saved. Unreadable at once (it always was); the bytes go with the next purge run. */
     @Transactional
     public void discard(FilePolicy policy, CurrentUser caller, UUID fileId) {
@@ -120,9 +177,9 @@ public class FileStorageService {
     }
 
     /**
-     * Gives the owner exactly these files, in the transaction of the feature: files that are already there stay in their place, new ones
-     * (uploaded by this person, for this purpose, not expired) take the lowest free places in the given order, the others are removed and
-     * unreadable from now on. Any other id is {@code FILE_NOT_FOUND}, whatever the reason, and nothing of the save happens.
+     * Gives the owner exactly these files in exactly this order, in the transaction of the feature: the place of a file is its place in the list
+     * (B-069); when files are only taken away, the order is the same and the others keep their number. A file is already there, or new (uploaded by this person, for this purpose, not expired); the others are removed and unreadable
+     * from now on. Any other id is {@code FILE_NOT_FOUND}, whatever the reason, and nothing of the save happens.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public AttachResult attach(FilePolicy policy, OwnerRef owner, List<UUID> fileIds, UUID memberId) {
@@ -141,19 +198,40 @@ public class FileStorageService {
         Set<UUID> keep = Set.copyOf(wanted);
         List<StoredFile> gone = rows.stream().filter(f -> !keep.contains(f.getId())).toList();
         List<StoredFile> added = wanted.stream().map(byId::get).filter(f -> !f.isAttachedTo(owner)).toList();
-        Set<Integer> taken = rows.stream().filter(f -> keep.contains(f.getId()) && f.isAttachedTo(owner)).map(StoredFile::getPosition)
-                .collect(Collectors.toCollection(HashSet::new));
+        List<StoredFile> kept = wanted.stream().map(byId::get).filter(f -> f.isAttachedTo(owner)).toList();
+        boolean reordered = !kept.equals(kept.stream().sorted(Comparator.comparing(StoredFile::getPosition)).toList());
         gone.forEach(f -> f.remove(RemoveReason.DETACHED, now));
         files.flush(); // the places are free in the database before somebody else gets them (unique index)
-        int place = 1;
-        for (StoredFile f : added) {
-            while (!taken.add(place)) {
-                place++;
-            }
-            f.attachTo(owner, place, now);
+        if (!added.isEmpty() || reordered) {
+            move(kept, f -> wanted.indexOf(f.getId()) + 1);
+            added.forEach(f -> f.attachTo(owner, wanted.indexOf(f.getId()) + 1, now));
+            files.flush();
         }
-        files.flush();
-        return new AttachResult(added.size(), gone.size(), wanted.size() - added.size());
+        return new AttachResult(added.size(), gone.size(), kept.size(), reordered);
+    }
+
+    /** One file after the other, each to a place that is free: the unique index looks at every single row. When all wait for each other, one steps aside. */
+    private void move(List<StoredFile> kept, ToIntFunction<StoredFile> target) {
+        Set<Integer> taken = kept.stream().map(StoredFile::getPosition).collect(Collectors.toCollection(HashSet::new));
+        List<StoredFile> waiting = new ArrayList<>(kept);
+        while (true) {
+            waiting.removeIf(f -> f.getPosition() == target.applyAsInt(f));
+            if (waiting.isEmpty()) {
+                return;
+            }
+            StoredFile next = waiting.stream().filter(f -> !taken.contains(target.applyAsInt(f))).findFirst().orElse(null);
+            int place;
+            if (next != null) {
+                place = target.applyAsInt(next);
+            } else {
+                next = waiting.getFirst();
+                place = IntStream.rangeClosed(1, FilePolicy.HARD_MAX_PER_OWNER).filter(p -> !taken.contains(p)).max().orElseThrow();
+            }
+            taken.remove(next.getPosition());
+            taken.add(place);
+            next.moveTo(place);
+            files.flush();
+        }
     }
 
     /** The files of one record, by place. */

@@ -1,5 +1,5 @@
 # ADR-018: Reports and exports: figures from one source, one address per part, one gate for every file
-**Status:** Accepted (design; nothing built or measured yet) · **Date:** 2026-12-26 · **Author:** architect · **Feature:** F-012 · **Design:** `docs/features/F-012-admin-dashboard-reports/02-design.md` (sections 0, 5.5, 5.7, 7)
+**Status:** Accepted (points 1 to 7 built with F-012 slices 1 to 4; the 15-minute proof is open) · **Date:** 2026-12-26 · **Author:** architect · **Feature:** F-012 · **Design:** `docs/features/F-012-admin-dashboard-reports/02-design.md` (sections 0, 5.5, 5.7, 7)
 
 ## Context
 F-012 shows the committee the figures of bills, money received, dues, expenses and complaints on one page, in two reports, and as Excel and PDF files. Three things can go wrong in a way that matters:
@@ -44,6 +44,12 @@ The build allows exactly one permission per address (`hasAuthority('X')`, ADR-00
 - A new technical table with row-level security (`export_attempt`, V28) and one owner function for its purge (ADR-012).
 
 ## To be proven by the developer (none of this was tried in the design stage)
-1. REPEATABLE READ together with the society binding of ADR-012 (first step of the export task).
-2. The memory estimates and the times of each file (measured, written into the dev notes and the README).
-3. Fifteen minutes of the largest exports beside the upload load of the load tool, marks P1 to P3 (F-012 AC-11.10). No mark and not the memory figure is changed to pass.
+1. REPEATABLE READ together with the society binding of ADR-012 (first step of the export task). **Proven 2026-12-26 (T-18):** `ExportGateIT.aFileSeesOneMomentAndOnlyItsSociety`: the society is bound, a row committed after the first read is seen neither through JPA nor by direct SQL, and the next transaction of the pool is READ COMMITTED again.
+2. The memory estimates and the times of each file (measured, written into the dev notes and the README). **Done for the reports and the dues list 2026-12-26 (T-20):** README "Exports"; one of the largest alone was made with a heap of 20 to 24 MB, two at once with 32 MB (two PDFs in Devanagari at once were not tried with so little), below the budget of 64 MB each. **Payments and expenses 2026-12-26 (T-22, T-23):** 50,000 payments 4.2 MB, 16 s, heap 20 MB, two at once 32 MB; 20,000 expenses 1.4 MB, 3 s, heap 16 MB. R-6 (slow offset reads at the end) did not happen; no keyset read is needed. PDFBox worked out the joining of Devanagari letters for every text, also for amounts: 2,000 rows took 20.8 s. A report now draws text without Devanagari with a plain font object (same glyphs, `PdfPageSetupTest`): 0.5 s.
+3. Fifteen minutes of the largest exports beside the upload load of the load tool, marks P1 to P3 (F-012 AC-11.10). No mark and not the memory figure is changed to pass. **Done 2026-12-26 (T-26):** 148 files, two at a time, no 500, not stopped, highest 1,391.1 MB of 1,712 (81.3 %; mark 1,540.8 MB). The exports take processor time from the uploads: about half as many pictures a minute, and good pictures of 50 megapixels were mostly refused, most likely by their time limit of 6 seconds.
+
+## Amended 2026-12-28 (Phase 1 fix round, architect): one place for a society, files of other kinds, the time limit
+Design: `docs/phases/P1-core/02-design.md` (sections 5.2, 5.7).
+- One society holds at most one export place of a server (B-004); a second file of the same society waits for the place and is then told to try again.
+- `ExportGate.guard` holds the checks of the gate without the rendering, for a file that is not a `ReportDocument`; the flat export goes through it (B-085).
+- A file that passes the time limit is answered with its own code `EXPORT_TOOK_TOO_LONG` and counts in "30 an hour" (B-083).

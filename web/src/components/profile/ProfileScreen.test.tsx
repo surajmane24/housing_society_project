@@ -20,6 +20,7 @@ describe('profile screen (AC-7.1, 2.4, 2.5)', () => {
     expect(await screen.findByTestId('profile-name')).toHaveTextContent('Asha Patil');
     expect(screen.getByTestId('profile-mobile')).toHaveTextContent('+919000000101');
     expect(screen.getByText('asha@example.test')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Change e-mail address' })).toHaveAttribute('href', '/profile/email');
     expect(screen.getByText('A-302')).toBeInTheDocument();
     expect(screen.getByText('Society Admin')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'System status' })).toHaveAttribute('href', '/status');
@@ -71,7 +72,7 @@ describe('profile screen (AC-7.1, 2.4, 2.5)', () => {
   });
 
   describe('edit (AC-7.2, 7.4, 7.5)', () => {
-    it('saves name, email and language with the version, and shows the new values', async () => {
+    it('saves name and language with the version, never an address (F-025 AC-8.1), and shows the new values', async () => {
       let saved = false;
       const server = fakeServer({
         'GET /api/v1/me': () =>
@@ -91,31 +92,25 @@ describe('profile screen (AC-7.1, 2.4, 2.5)', () => {
       const name = screen.getByLabelText('Name');
       await user.clear(name);
       await user.type(name, 'Asha P');
-      const email = screen.getByLabelText('Email');
-      await user.clear(email);
-      await user.type(email, 'a@b.in');
+      expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(screen.getByTestId('profile-name')).toHaveTextContent('Asha P'));
       expect(server.calls.find((c) => c.key === 'PUT /api/v1/me')!.body).toEqual({
         name: 'Asha P',
-        email: 'a@b.in',
         language: 'en',
         version: 3,
       });
       expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
     });
 
-    it('shows an error on the field and sends nothing for an empty name or a bad email', async () => {
+    it('shows an error on the field and sends nothing for an empty name', async () => {
       const server = fakeServer({ ...me, 'PUT /api/v1/me': () => json(ME) });
       const user = userEvent.setup();
       renderApp(<ProfileScreen />, { fetch: server.fetch });
       await user.click(await screen.findByRole('button', { name: 'Edit profile' }));
       await user.clear(screen.getByLabelText('Name'));
-      await user.clear(screen.getByLabelText('Email'));
-      await user.type(screen.getByLabelText('Email'), 'nope');
       await user.click(screen.getByRole('button', { name: 'Save' }));
       expect(await screen.findByText('This field is required')).toBeInTheDocument();
-      expect(screen.getByText('Enter a valid email address')).toBeInTheDocument();
       expect(server.count('PUT /api/v1/me')).toBe(0);
     });
 

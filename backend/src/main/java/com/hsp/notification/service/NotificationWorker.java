@@ -37,6 +37,7 @@ public class NotificationWorker {
     private final Semaphore wake = new Semaphore(0);
     private volatile Thread loop;
     private volatile boolean running;
+    private volatile boolean stopping;
 
     public NotificationWorker(NotificationStore store, NotificationProcessor processor, DeliveryWorker deliveries, NotificationProperties properties) {
         this.store = store;
@@ -47,7 +48,7 @@ public class NotificationWorker {
 
     @EventListener(ApplicationReadyEvent.class)
     public void start() {
-        if (!properties.workerEnabled() || loop != null) {
+        if (!properties.workerEnabled() || loop != null || stopping) {
             return;
         }
         running = true;
@@ -88,6 +89,9 @@ public class NotificationWorker {
         for (int round = 0; round < MAX_ROUNDS; round++) {
             int work = 0;
             for (UUID society : store.societiesWithWork()) {
+                if (stopping) {
+                    return total + work;
+                }
                 try {
                     work += SocietyContext.runAs(society, this::runFor);
                 } catch (RuntimeException e) {
@@ -107,9 +111,27 @@ public class NotificationWorker {
         return processor.processDue() + deliveries.sendDue();
     }
 
-    @PreDestroy
-    void stop() {
+    /** B-115, first step of a stop: the loop ends after what it is doing now. It is not interrupted, because it may be writing the result of a send. */
+    public void stopTaking() {
+        stopping = true;
         running = false;
+        wake();
+    }
+
+    /** Second step: waits for the end of the loop, at most until {@code deadline} ({@link System#nanoTime}); false when it still runs. */
+    public boolean awaitEnd(long deadline) throws InterruptedException {
+        Thread t = loop;
+        long left = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
+        if (t != null && left > 0) {
+            t.join(left);
+        }
+        return t == null || !t.isAlive();
+    }
+
+    /** Last step, also the only one when a bean is destroyed without an ordered stop. */
+    @PreDestroy
+    public void end() {
+        stopTaking();
         Thread t = loop;
         if (t != null) {
             t.interrupt();

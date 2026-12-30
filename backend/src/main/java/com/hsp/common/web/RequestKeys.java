@@ -6,6 +6,7 @@ import com.hsp.common.error.HspException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
@@ -20,6 +21,8 @@ public final class RequestKeys {
 
     /** The field name of a missing or wrong header in a validation error. */
     public static final String FIELD = "idempotencyKey";
+
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private RequestKeys() {}
 
@@ -37,6 +40,13 @@ public final class RequestKeys {
 
     private static HspException refused(String messageKey) {
         return new HspException(ErrorCode.VALIDATION_FAILED, "1 field(s) are invalid", List.of(new FieldViolation(FIELD, messageKey)), 1);
+    }
+
+    /** Takes the place of a hash whose text was taken away for good: it has the form of one, equals none, and says nothing (B-075). */
+    public static String randomHash() {
+        byte[] value = new byte[32];
+        RANDOM.nextBytes(value);
+        return HexFormat.of().formatHex(value);
     }
 
     /** SHA-256 (64 hex characters) of the parts, joined with U+001F; a null part counts as an empty text. Pass amounts as plain text. */

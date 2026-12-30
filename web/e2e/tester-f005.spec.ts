@@ -17,8 +17,8 @@ const reset = () =>
     DELETE FROM charge_head_flat; DELETE FROM charge_rate; DELETE FROM charge_head; DELETE FROM billing_settings;
     DELETE FROM inbox_item; DELETE FROM notification_request; DELETE FROM flat_link; DELETE FROM tenancy; DELETE FROM flat; DELETE FROM wing;
     DELETE FROM refresh_token; DELETE FROM login_session; DELETE FROM login_code;
-    DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile LIKE '+91900000070_');
-    DELETE FROM person WHERE mobile LIKE '+91900000070_';
+    DELETE FROM action_attempt; DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile LIKE '+91900000070_');
+    DELETE FROM known_device; DELETE FROM person WHERE mobile LIKE '+91900000070_';
   `);
 const todayIst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 

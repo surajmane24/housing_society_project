@@ -7,7 +7,9 @@ import com.hsp.common.text.SearchText;
 import com.hsp.common.text.TextRules;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.common.time.FinancialYear;
+import com.hsp.common.time.ReportPeriod;
 import com.hsp.expense.dto.ExpenseDetails;
+import com.hsp.expense.dto.ExpenseListFilter;
 import com.hsp.expense.dto.ExpenseListItem;
 import com.hsp.expense.dto.ExpensePage;
 import com.hsp.expense.dto.ExpenseSummary;
@@ -24,14 +26,13 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,30 +62,45 @@ public class ExpenseQueryService {
         this.clock = clock;
     }
 
-    /**
-     * @param month    absent = all months
-     * @param statuses absent or empty = all
-     * @param callerId for the number of expenses that wait for him
-     * @param search   2 to 100 characters in vendor, description or bill number, in any case; blank = absent
-     */
-    public ExpensePage list(YearMonth month, ExpenseCategory category, Collection<ExpenseStatus> statuses, String search, PageQuery page, UUID callerId) {
+    /** What the queries of {@link ExpenseRepository#FILTER} need; the same for the list, its sum and its file. {@code search} is a pattern in lower case. */
+    record Match(LocalDate from, LocalDate to, Set<ExpenseCategory> categories, Set<ExpenseStatus> statuses, String search) {
+
+        @Override
+        public String toString() {
+            return "Match";
+        }
+    }
+
+    /** @throws com.hsp.common.error.HspException for a wrong period or search text; names all wrong fields at once */
+    Match match(ExpenseListFilter filter) {
+        YearMonth month = filter.month();
+        String search = filter.search();
         List<FieldViolation> problems = new ArrayList<>();
         checkMonth(problems, month);
+        checkFinancialYear(problems, filter);
         checkSearch(problems, search);
         ExpenseRules.require(problems);
-        LocalDate from = (month == null ? FIRST_MONTH : month).atDay(1);
-        LocalDate to = (month == null ? LAST_MONTH : month).atEndOfMonth();
-        Set<ExpenseCategory> categories = category == null ? EnumSet.allOf(ExpenseCategory.class) : EnumSet.of(category);
-        Set<ExpenseStatus> wanted = EnumSet.noneOf(ExpenseStatus.class);
-        if (statuses != null) {
-            statuses.stream().filter(Objects::nonNull).forEach(wanted::add);
-        }
+        ReportPeriod year = filter.financialYear() == null ? null : ReportPeriod.financialYear(filter.financialYear(), clock);
+        LocalDate from = year != null ? year.from() : (month == null ? FIRST_MONTH : month).atDay(1);
+        LocalDate to = year != null ? year.to() : (month == null ? LAST_MONTH : month).atEndOfMonth();
+        Set<ExpenseCategory> categories = filter.category() == null ? EnumSet.allOf(ExpenseCategory.class) : EnumSet.of(filter.category());
+        Set<ExpenseStatus> wanted = filter.chosenStatuses();
         if (wanted.isEmpty()) {
             wanted = EnumSet.allOf(ExpenseStatus.class);
         }
-        String text = search == null || search.isBlank() ? "%" : SearchText.contains(search);
-        Page<Expense> found = expenses.find(from, to, categories, wanted, text, page.toPageable(Map.of(), Sort.by(Sort.Direction.DESC, "expenseDate"), "id"));
-        BigDecimal total = expenses.sumOf(from, to, categories, wanted, text, ExpenseStatus.COUNTED);
+        return new Match(from, to, categories, wanted, search == null || search.isBlank() ? "%" : SearchText.contains(search));
+    }
+
+    /** The order of the list, also of its file. */
+    static Pageable pageable(PageQuery page) {
+        return page.toPageable(Map.of(), Sort.by(Sort.Direction.DESC, "expenseDate"), "id");
+    }
+
+    /** @param callerId for the number of expenses that wait for him */
+    public ExpensePage list(ExpenseListFilter filter, PageQuery page, UUID callerId) {
+        Match m = match(filter);
+        Page<Expense> found = expenses.find(m.from(), m.to(), m.categories(), m.statuses(), m.search(), pageable(page));
+        BigDecimal total = expenses.sumOf(m.from(), m.to(), m.categories(), m.statuses(), m.search(), ExpenseStatus.COUNTED);
         Map<UUID, Integer> bills = files.counts(found.map(Expense::getId).getContent());
         List<ExpenseListItem> items = found.map(e -> new ExpenseListItem(e.getId(), e.getExpenseDate(), e.getCategory(), e.getVendor(), e.getDescription(), e.getAmount(), e.getStatus(),
                 bills.get(e.getId()))).getContent();
@@ -102,7 +118,7 @@ public class ExpenseQueryService {
         ExpenseRules.require(problems);
         YearMonth m = month == null ? YearMonth.from(BusinessTime.today(clock)) : month;
         List<CategoryRow> rows = figures.countedByCategory(m);
-        CountAndAmount total = new CountAndAmount(rows.stream().mapToLong(CategoryRow::count).sum(), sum(rows.stream().map(CategoryRow::amount).toList()));
+        CountAndAmount total = ExpenseFigures.total(rows);
         YearMonth april = YearMonth.from(FinancialYear.firstDay(m.atDay(1)));
         List<MonthAmount> months = figures.countedByMonth(april, april.plusMonths(11)).entrySet().stream().map(e -> new MonthAmount(e.getKey(), e.getValue())).toList();
         return new ExpenseSummary(m, rows, total, figures.waiting(m), new Year(FinancialYear.of(m.atDay(1)), months, sum(months.stream().map(MonthAmount::amount).toList())));
@@ -115,6 +131,18 @@ public class ExpenseQueryService {
     private static void checkMonth(List<FieldViolation> problems, YearMonth month) {
         if (month != null && (month.isBefore(FIRST_MONTH) || month.isAfter(LAST_MONTH))) {
             problems.add(new FieldViolation("month", "validation.monthRange", Map.of("min", FIRST_MONTH.toString(), "max", LAST_MONTH.toString())));
+        }
+    }
+
+    /** F-012 AC-10.3: one of the two at a time. */
+    private void checkFinancialYear(List<FieldViolation> problems, ExpenseListFilter filter) {
+        if (filter.month() != null && filter.financialYear() != null) {
+            problems.add(ReportPeriod.onlyOne());
+            return;
+        }
+        FieldViolation problem = ReportPeriod.problemOfFinancialYear(filter.financialYear(), clock);
+        if (problem != null) {
+            problems.add(problem);
         }
     }
 

@@ -85,10 +85,10 @@ class ComplaintStepsIT extends ComplaintApiSupport {
     void wrongTextsAndMissingNumbers() throws Exception {
         UUID open = in("OPEN");
         UUID resolved = in("RESOLVED");
-        for (String bad : new String[] {null, "", "\u00a0 1234 \u3000", "x".repeat(1001), "bell\u0007 rings", "hidden\u202e text"}) {
+        for (String bad : new String[] {null, "", "\u00a0 1234 \u3000", "x\u00a0\u00a0\u00a0\u00a0", "x\u200b\u200b\u200b\u200b", "x".repeat(1001), "bell\u0007 rings", "hidden\u202e text"}) {
             invalid(act(handler, open, "resolve", "note", bad), "note");
         }
-        for (String bad : new String[] {null, "1234", "x".repeat(201), "two\nlines", "zero\u200bwidth"}) {
+        for (String bad : new String[] {null, "1234", "x\u00a0\u00a0\u00a0\u00a0", "x\u200b\u200b\u200b\u200b", "x".repeat(201), "two\nlines", "zero\u200bwidth"}) {
             invalid(act(handler, resolved, "reopen", "reason", bad), "reason");
         }
         for (Object bad : new Object[] {null, "", "BILLS", "lift"}) {
@@ -100,7 +100,7 @@ class ComplaintStepsIT extends ComplaintApiSupport {
         assertThat(entries(open) + entries(resolved)).isZero();
         assertThat(stateVersion(open) + stateVersion(resolved)).isZero();
         done(handler, open, "resolve", "note", "\uD83D\uDE00".repeat(1000));
-        done(handler, resolved, "reopen", "reason", "\u0915".repeat(200));
+        done(handler, resolved, "reopen", "reason", "\u200b" + "\u0915".repeat(200) + "\u00a0");
     }
 
     /** AC-8.6: every step in every status; the text names the status in the language of the caller. */

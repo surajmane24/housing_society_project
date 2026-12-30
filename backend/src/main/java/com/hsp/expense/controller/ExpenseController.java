@@ -1,21 +1,27 @@
 package com.hsp.expense.controller;
 
+import com.hsp.common.export.ExcelAnswer;
+import com.hsp.common.export.ExportFormat;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PagingParameters;
+import com.hsp.common.paging.SortParameter;
 import com.hsp.common.paging.SortableFields;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.expense.dto.ExpenseApproveRequest;
 import com.hsp.expense.dto.ExpenseChange;
 import com.hsp.expense.dto.ExpenseDetails;
 import com.hsp.expense.dto.ExpenseForm;
+import com.hsp.expense.dto.ExpenseListFilter;
 import com.hsp.expense.dto.ExpensePage;
 import com.hsp.expense.dto.ExpenseReasonRequest;
 import com.hsp.expense.entity.ExpenseCategory;
 import com.hsp.expense.entity.ExpenseStatus;
 import com.hsp.expense.service.ExpenseCommandService;
 import com.hsp.expense.service.ExpenseCommandService.Entered;
+import com.hsp.expense.service.ExpenseExportService;
 import com.hsp.expense.service.ExpenseQueryService;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import java.time.YearMonth;
 import java.util.List;
@@ -43,8 +49,10 @@ public class ExpenseController {
 
     private final ExpenseQueryService queries;
     private final ExpenseCommandService commands;
+    private final ExpenseExportService exports;
 
-    public ExpenseController(ExpenseQueryService queries, ExpenseCommandService commands) {
+    public ExpenseController(ExpenseQueryService queries, ExpenseCommandService commands, ExpenseExportService exports) {
+        this.exports = exports;
         this.queries = queries;
         this.commands = commands;
     }
@@ -52,10 +60,23 @@ public class ExpenseController {
     @GetMapping
     @PreAuthorize("hasAuthority('EXPENSES_VIEW')")
     @PagingParameters
-    public ExpensePage list(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) ExpenseCategory category,
-            @RequestParam(required = false) List<ExpenseStatus> status, @RequestParam(required = false) String search,
+    public ExpensePage list(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) String financialYear,
+            @RequestParam(required = false) ExpenseCategory category, @RequestParam(required = false) List<ExpenseStatus> status, @RequestParam(required = false) String search,
             @Parameter(hidden = true) @SortableFields({"expenseDate", "amount"}) PageQuery page) {
-        return queries.list(month, category, status, search, page, CurrentUser.require().memberId());
+        return queries.list(new ExpenseListFilter(month, financialYear, category, status, search), page, CurrentUser.require().memberId());
+    }
+
+    /** F-012 E10: every expense of the list with these filters in this order, as Excel; only for a month or a financial year. */
+    @GetMapping("/export")
+    @PreAuthorize("hasAuthority('EXPENSES_VIEW')")
+    @SortParameter
+    @ExcelAnswer
+    public ResponseEntity<byte[]> exportExpenses(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) String financialYear,
+            @RequestParam(required = false) ExpenseCategory category, @RequestParam(required = false) List<ExpenseStatus> status, @RequestParam(required = false) String search,
+            @Parameter(required = true, schema = @Schema(allowableValues = "xlsx")) @RequestParam(required = false) String format,
+            @Parameter(hidden = true) @SortableFields({"expenseDate", "amount"}) PageQuery order) {
+        ExportFormat f = ExportFormat.parse(format, ExportFormat.XLSX);
+        return exports.export(CurrentUser.require(), new ExpenseListFilter(month, financialYear, category, status, search), order, f).response();
     }
 
     @GetMapping("/{id}")

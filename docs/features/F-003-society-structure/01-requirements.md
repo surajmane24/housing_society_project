@@ -453,5 +453,12 @@ The Architect estimates; the Manager decides the split.
 | Business decisions not guessed | ✅ | Q1 to Q18 with defaults; 7 block the architect (Q1, Q2, Q3, Q4, Q5, Q7, Q9) |
 | No technical design | ⚠️ | Only where B-012 names code (test names, method), as given by the Manager |
 
+## Remark 2026-12-27 (architect, F-025 design): what F-025 changes here
+Nothing above is rewritten. F-025 "Login codes by e-mail" (`docs/features/F-025-login-codes-by-email/02-design.md` sections 3 and 7.5) changes these points once it is built:
+- **S-14 (add and move-in forms):** a new person (name and number) needs an e-mail address; an existing person has no address field and keeps the stored address.
+- **S-18 "Add family member":** the address is required. Decision D-1 (the answer 409 for a number that is in HSP) stays; new are a limit per resident (5 refused tries, 10 added people in 24 hours) and the records `FAMILY_ADD_REFUSED` and `FAMILY_ADD_LIMIT_REACHED` (SEC-3, B-017).
+- **S-17 and the import file:** the e-mail column is required for a row that creates a person; a row that matches an existing person never changes the stored address; sharing rules (at most 4 people of a society per address, none for committee roles) are row errors.
+The limits and the sharing rules are defaults that are applied and not approved by the product owner.
+
 ## ▶ START NEXT AGENT
 See the block at the end of the latest note in `HANDOFF.md`. Next: **You, the product owner** (Q1, Q2, Q3, Q4, Q5, Q7, Q9, or "defaults OK"), then `architect`.

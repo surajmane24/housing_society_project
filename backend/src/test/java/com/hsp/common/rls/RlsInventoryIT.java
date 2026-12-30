@@ -60,10 +60,15 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("inbox_item", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("delivery", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("delivery_attempt", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // B-091 (V38): messages that wait for the next day, with their address; only the time of the next try can be changed (a column grant)
+            Map.entry("held_mail", new Line("S", true, Set.of("society_isolation"), "SID")),
             Map.entry("notification_preference", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("email_confirmation", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("device_registration", new Line("S", true, Set.of("society_isolation"), "SIUD")),
             Map.entry("email_daily_count", new Line("T", false, Set.of(), "SIU")),
+            // F-025 V29: mails per day and class, codes per target address (keyed hashes); no row can be deleted by the application
+            Map.entry("mail_daily_count", new Line("T", false, Set.of(), "SIU")),
+            Map.entry("mail_address_attempt", new Line("T", false, Set.of(), "SI")),
             // F-007 V21: the file store (a row is never deleted, so no D)
             Map.entry("stored_file", new Line("S", true, Set.of("society_isolation"), "SIU")),
             // F-007 V22: expenses and the approval setting (an expense is cancelled, never deleted)
@@ -74,6 +79,10 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("notice_read", new Line("S", true, Set.of("society_isolation"), "SIU")),
             // F-009 V24: tries to upload a file; the application can neither change nor delete one
             Map.entry("upload_attempt", new Line("S", true, Set.of("society_isolation"), "SI")),
+            // F-012 V28: files made by an export; the same
+            Map.entry("export_attempt", new Line("S", true, Set.of("society_isolation"), "SI")),
+            // F-025 V32: actions with a limit per person; the same
+            Map.entry("action_attempt", new Line("S", true, Set.of("society_isolation"), "SI")),
             // F-009 V25: complaints; nothing is ever deleted, and a reminder that was made is never changed
             Map.entry("complaint", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("complaint_entry", new Line("S", true, Set.of("society_isolation"), "SIU")),
@@ -90,9 +99,16 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("login_code", new Line("T", false, Set.of(), "SIUD")),
             Map.entry("login_failure", new Line("T", false, Set.of(), "SID")),
             Map.entry("login_session", new Line("T", false, Set.of(), "SIUD")),
+            // F-025 V33: the devices a number logged in on (keyed hashes), asked before the login
+            Map.entry("known_device", new Line("T", false, Set.of(), "SIUD")),
+            // B-089 (V37): a number the operator opened for one network address (keyed hashes), asked before the login; no UPDATE
+            Map.entry("operator_pass", new Line("T", false, Set.of(), "SID")),
             Map.entry("refresh_token", new Line("T", false, Set.of(), "SIU")),
             Map.entry("audit_log", new Line("T", false, Set.of(), "I")),
-            Map.entry("flyway_schema_history", new Line("F", false, Set.of(), "")),
+            // B-073 (V36): warnings to the operator, ids only
+            Map.entry("operator_warning", new Line("T", false, Set.of(), "SIU")),
+            // B-030 (V36): a server compares it with its own version
+            Map.entry("flyway_schema_history", new Line("F", false, Set.of(), "S")),
             Map.entry("hsp_rls.binding_key", new Line("K", false, Set.of(), ""))));
 
     private static final String TABLES = """

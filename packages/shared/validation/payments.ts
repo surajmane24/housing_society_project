@@ -1,4 +1,5 @@
 import { z } from './zod';
+import { reasonSchema } from './reason';
 import { isSafeText } from './text';
 
 export const PAYMENT_MODES = ['CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE'] as const;
@@ -118,13 +119,5 @@ export function paymentBody(flatId: string, v: PaymentFormValues, confirmDuplica
   };
 }
 
-/** A reason to reverse a payment: 5 to 200 characters, the same rule as for cancelling bills (AC-5.1). */
-export const reverseReasonSchema = z.object({
-  kind: z.enum(REVERSAL_KINDS),
-  reason: z
-    .string()
-    .trim()
-    .min(5, { error: 'validation.size' })
-    .max(200, { error: 'validation.size' })
-    .refine(isSafeText, { error: 'validation.text' }),
-});
+/** Reverse a payment: the kind and the reason (AC-5.1). */
+export const reverseReasonSchema = reasonSchema.extend({ kind: z.enum(REVERSAL_KINDS) });

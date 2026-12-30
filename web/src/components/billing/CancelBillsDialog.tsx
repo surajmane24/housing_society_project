@@ -1,6 +1,6 @@
 'use client';
 
-import { cancelReasonSchema, type cancelTypedSchema } from '@hsp/shared/validation';
+import { reasonSchema, type cancelTypedSchema } from '@hsp/shared/validation';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '@/components/form/FormAlert';
@@ -18,7 +18,7 @@ import {
 import { Button } from '@/components/ui/button';
 
 /** What a schema of the reason answers; zod schemas of any kind of text fit. */
-interface ReasonSchema {
+interface TextSchema {
   safeParse: (
     form: unknown,
   ) =>
@@ -40,7 +40,7 @@ export function CancelBillsDialog({
   describe,
   extra,
   keepLabel,
-  reasonSchema,
+  textSchema = reasonSchema,
   reasonLabel,
   reasonHint,
   initialReason = '',
@@ -62,8 +62,8 @@ export function CancelBillsDialog({
   extra?: ReactNode;
   /** The label of the button that closes the dialog without acting. */
   keepLabel?: string;
-  /** Another rule for the reason, e.g. one that counts characters as the server does. Then the field itself cuts nothing off. */
-  reasonSchema?: ReasonSchema;
+  /** Another rule for the text, e.g. for a resolution note; the rule of every reason when not given. The field itself cuts nothing off. */
+  textSchema?: TextSchema;
   /** Another label for the reason. */
   reasonLabel?: string;
   reasonHint?: string;
@@ -91,9 +91,7 @@ export function CancelBillsDialog({
   const submit = async () => {
     setFailure(null);
     const parsed =
-      confirmation === undefined
-        ? (reasonSchema ?? cancelReasonSchema).safeParse({ reason })
-        : confirmation.schema.safeParse({ reason, typed });
+      confirmation === undefined ? textSchema.safeParse({ reason }) : confirmation.schema.safeParse({ reason, typed });
     if (!parsed.success) {
       const next: { reason?: string; typed?: string } = {};
       for (const issue of parsed.error.issues) {
@@ -123,7 +121,6 @@ export function CancelBillsDialog({
     label: reasonLabel ?? t('billing.bill.reason'),
     hint: reasonHint,
     value: reason,
-    maxLength: reasonSchema ? undefined : 200,
     autoComplete: 'off',
     error: errors.reason,
   };

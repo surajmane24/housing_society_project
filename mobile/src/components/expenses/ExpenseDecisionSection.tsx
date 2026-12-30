@@ -1,6 +1,6 @@
 import { ApiError, describeExpenseError, useDecideExpense, type ExpenseDetails } from '@hsp/shared/api';
 import { formatInr } from '@hsp/shared/format';
-import { expenseReasonSchema } from '@hsp/shared/validation';
+import { reasonSchema } from '@hsp/shared/validation';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -19,7 +19,7 @@ import { colors } from '@/theme';
 export function ExpenseDecisionSection({ expense }: { expense: ExpenseDetails }) {
   const { t } = useTranslation();
   const decide = useDecideExpense(useHspClient(), expense.id);
-  const form = useSimpleForm(expenseReasonSchema, { reason: '' });
+  const form = useSimpleForm(reasonSchema, { reason: '' });
   /** The version the reason is written for; null while the form is closed. */
   const [rejecting, setRejecting] = useState<number | null>(null);
 

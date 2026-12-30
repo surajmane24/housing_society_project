@@ -1,4 +1,4 @@
-import { expect, test, ADMIN, logInWithCode, shot } from './support';
+import { expect, test, ADMIN, emailOf, logInWithCode, shot } from './support';
 
 /**
  * F-002 slice B (T-17): the people screens in the production build, with screenshots at 1280 and 390 px (AC-6.1, 5.1 to
@@ -61,6 +61,7 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   await shot(page, 'S-6-invite-errors');
   await page.getByLabel('Name').fill(newcomer.name);
   await page.getByLabel('Mobile number').fill('9000000201'); // a QA person: AC-5.4
+  await page.getByLabel('E-mail address').fill(emailOf(newcomer.mobile));
   await page.getByRole('checkbox', { name: 'Treasurer' }).check();
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
@@ -70,7 +71,9 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
   await expect(page.getByText('Invitation saved')).toBeVisible();
   await expect(page.getByTestId('invite-text')).toContainText('Green Meadows Society');
-  await expect(page.getByTestId('invite-text')).toContainText('log in with this mobile number');
+  await expect(page.getByTestId('invite-text')).toContainText(
+    'log in with this mobile number; the code comes to the e-mail address you gave the committee',
+  );
   await shot(page, 'S-6-invite-saved');
   await page.getByRole('link', { name: 'Back to the list' }).click();
   await page.getByLabel('Search by name or mobile number').fill(newcomer.name);
@@ -82,6 +85,9 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   await page.getByRole('link', { name: `Open ${newcomer.name}` }).click();
   await expect(page.getByTestId('person-name')).toHaveText(newcomer.name);
   await expect(page.getByTestId('person-mobile')).toHaveText(`+91${newcomer.mobile}`); // the admin may see the full number
+  // F-025 AC-9.2: the Society Admin sees the full address and its state
+  await expect(page.getByTestId('person-email')).toContainText(emailOf(newcomer.mobile));
+  await expect(page.getByTestId('person-email')).toContainText('Not confirmed');
   await shot(page, 'S-7-person-invited');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByRole('form', { name: 'Edit this person' })).toBeVisible();
@@ -140,13 +146,15 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   // ---- S-8 edit the own profile (AC-7.2, 7.5) ----
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Edit profile' }).click();
-  await page.getByLabel('Email').fill('not-an-email');
+  await expect(page.locator('form input[type=email]')).toHaveCount(0); // the login address has its own screen (F-025, login-email.spec.ts)
+  await page.getByLabel('Name').fill('');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Enter a valid email address')).toBeVisible();
+  await expect(page.getByText('This field is required')).toBeVisible();
   await shot(page, 'S-8-profile-edit-error');
-  await page.getByLabel('Email').fill('asha@example.test');
+  await page.getByLabel('Name').fill(ADMIN.name);
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('asha@example.test')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit profile' })).toBeVisible();
+  await expect(page.getByTestId('profile-name')).toHaveText(ADMIN.name);
   await shot(page, 'S-8-profile-saved');
 
   // ---- the list when the server fails (the page keeps working and offers "Try again") ----

@@ -1,10 +1,12 @@
 package com.hsp.people.entity;
 
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.entity.AuditedEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import java.util.Objects;
 import org.hibernate.annotations.SQLRestriction;
 
 /**
@@ -36,11 +38,20 @@ public class Person extends AuditedEntity {
     @Column(name = "email_confirmed_at", insertable = false)
     private java.time.Instant emailConfirmedAt;
 
+    /**
+     * F-025 (V31, D-5): true only for a person from before F-025 who has no address. The database refuses every other person without one. No code
+     * sets it to true: it is not part of an insert, and there is no setter. The first address ends it.
+     */
+    @Column(name = "email_exempt", nullable = false, insertable = false)
+    private boolean emailExempt;
+
     protected Person() {}
 
-    public Person(String name, MobileNumber mobile) {
+    /** Every new person has an address, because his login codes go there (BR-2). */
+    public Person(String name, MobileNumber mobile, EmailAddress email) {
         this.name = name;
         this.mobile = mobile.e164();
+        setEmail(email);
     }
 
     public String getName() {
@@ -63,19 +74,17 @@ public class Person extends AuditedEntity {
         return email;
     }
 
-    /** A different address (ignoring case and surrounding spaces) is not confirmed any more (AC-6.5); the same address keeps its state. */
-    public void setEmail(String email) {
-        if (!sameAddress(this.email, email)) {
+    /**
+     * A different address (ignoring case and surrounding spaces) is not confirmed any more (AC-6.5); the same address keeps its state. An address
+     * is only replaced, never removed (BR-10). Outside the creation of a person only {@code com.hsp.people.service} calls this.
+     */
+    public void setEmail(EmailAddress email) {
+        Objects.requireNonNull(email, "An e-mail address cannot be removed");
+        if (!email.normalised().equals(EmailAddress.normalise(this.email))) {
             this.emailConfirmedAt = null;
         }
-        this.email = email;
-    }
-
-    private static boolean sameAddress(String a, String b) {
-        if (a == null || b == null) {
-            return a == b;
-        }
-        return a.strip().equalsIgnoreCase(b.strip());
+        this.email = email.value();
+        this.emailExempt = false;
     }
 
     /** The person typed the right code for the current address (US-6). Refused when there is no address. */
@@ -88,6 +97,10 @@ public class Person extends AuditedEntity {
 
     public String getLanguage() {
         return language;
+    }
+
+    public boolean isEmailExempt() {
+        return emailExempt;
     }
 
     public void setLanguage(String language) {

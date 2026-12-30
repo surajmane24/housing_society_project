@@ -135,7 +135,7 @@ public class NotificationProcessor {
      * are loaded with one query, the Recipients of all of them are found together ({@link RecipientFinder#findAll}), the Preferences
      * are read once per Category, and the Notifications, Inbox items and Deliveries are written at the end with one statement per
      * table ({@link NotificationStore#insertExpansion}). A failure anywhere fails the whole batch, which is then tried one by one, as
-     * before. Never in a caller's transaction except one request through {@link #expand(NotificationRequestRecord, Map)} (trap 1).
+     * before. Never in a caller's transaction except one request through {@link #expand(NotificationRequestRecord, Map, boolean)} (trap 1).
      */
     private void expandClaimed(List<UUID> ids) {
         if (ids.isEmpty()) {
@@ -151,7 +151,7 @@ public class NotificationProcessor {
             }
             Map<String, Value> values = readable(r);
             if (values != null) {
-                work.add(new Claimed(r, values));
+                work.add(new Claimed(r, values, false));
             }
         }
         ExpansionRows rows = new ExpansionRows();
@@ -160,7 +160,7 @@ public class NotificationProcessor {
     }
 
     /** A claimed request and its Values, ready to expand. */
-    private record Claimed(NotificationRequestRecord request, Map<String, Value> values) {}
+    private record Claimed(NotificationRequestRecord request, Map<String, Value> values, boolean unnamed) {}
 
     /**
      * What the texts of one Recipient of a request depend on besides the request's type: his language as stored and every Value he gets
@@ -230,9 +230,9 @@ public class NotificationProcessor {
      * Step 4: Recipients, texts, Notifications, Inbox items and Deliveries of one request, in the current transaction. All texts are
      * rendered before anything is written, so a Template error leaves nothing but the FAILED request. Returns the Recipients.
      */
-    public List<Recipient> expand(NotificationRequestRecord r, Map<String, Value> values) {
+    public List<Recipient> expand(NotificationRequestRecord r, Map<String, Value> values, boolean unnamed) {
         ExpansionRows rows = new ExpansionRows();
-        List<Recipient> recipients = expandAll(List.of(new Claimed(r, values)), rows).getFirst();
+        List<Recipient> recipients = expandAll(List.of(new Claimed(r, values, unnamed)), rows).getFirst();
         store.insertExpansion(rows);
         return recipients;
     }
@@ -285,7 +285,7 @@ public class NotificationProcessor {
                 RenderKey key = new RenderKey(recipient.language(), own);
                 Rendered rendered = renderedOnce.get(key);
                 if (rendered == null) {
-                    rendered = renderer.render(type, recipient.language(), own);
+                    rendered = renderer.render(type, recipient.language(), own, c.unnamed());
                     renderedOnce.put(key, rendered);
                 }
                 cleaned.addAll(rendered.cleanedPlaceholders());

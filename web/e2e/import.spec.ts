@@ -1,6 +1,16 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, fitsTheWidth, logInAsAdmin, logInWithCode, RESIDENT, SCREENSHOTS_F003, shot, test } from './support';
+import {
+  expect,
+  fitsTheWidth,
+  inEveryLanguage,
+  logInAsAdmin,
+  logInWithCode,
+  RESIDENT,
+  SCREENSHOTS_F003,
+  shot,
+  test,
+} from './support';
 import { sql } from './db';
 
 /**
@@ -11,8 +21,8 @@ const MOBILES = "'+919000000301', '+919000000302', '+919000000303', '+9190000003
 const reset = () =>
   sql(`
     DELETE FROM inbox_item; DELETE FROM notification_request; DELETE FROM flat_link; DELETE FROM tenancy; DELETE FROM flat; DELETE FROM wing;
-    DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile IN (${MOBILES}));
-    DELETE FROM person WHERE mobile IN (${MOBILES});
+    DELETE FROM action_attempt; DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile IN (${MOBILES}));
+    DELETE FROM known_device; DELETE FROM person WHERE mobile IN (${MOBILES});
     UPDATE society_member SET roles_follow_links = false WHERE flat_label IS NOT NULL;
   `);
 test.beforeAll(() => {
@@ -58,6 +68,19 @@ test('S-17 and S-12: import with errors, import, export', async ({ page, request
   await page.getByRole('button', { name: 'Download the file with the errors' }).click();
   expect((await errorDownload).suggestedFilename()).toBe('import-errors.xlsx');
   expect(sql('select count(*) from flat')).toBe('0'); // nothing was saved
+
+  // F-025 AC-6.4, 6.5: a new person without an address or with a wrong one is an error of the row
+  const noAddress = fixture('flats-no-address.xlsx');
+  await page.getByLabel(/Excel file/).setInputFiles(noAddress);
+  await expect(page.getByText('Errors (2)')).toBeVisible();
+  await expect(page.getByText('A new person needs an e-mail address: the login codes go there.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Import', exact: true })).toHaveCount(0);
+  await inEveryLanguage(page, '9000000101', 'S-17-no-address', async () => {
+    await page.locator('input[type=file]').setInputFiles(noAddress);
+    await expect(
+      page.getByText('Meera Joshi').or(page.getByText('9000000301')).or(page.locator('table')).first(),
+    ).toBeVisible();
+  });
 
   // a good file: counts, no errors, then the import (AC-11.4)
   await page.getByLabel(/Excel file/).setInputFiles(fixture('flats-ok.xlsx'));

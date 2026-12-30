@@ -20,10 +20,13 @@ export interface Column<T> {
   /**
    * How the cell wraps. `anywhere` (default): long unbroken text such as a name breaks inside the cell, so it never widens
    * the page (BUG-6). `nowrap`: short values that must stay in one piece (a flat label, a wing code, a number) (F-003/BUG-1).
+   * `words`: a few words of our own, such as a state: a line ends between two words, never inside one (B-087).
    */
-  wrap?: 'anywhere' | 'nowrap';
+  wrap?: 'anywhere' | 'nowrap' | 'words';
   /** With `stackOnSmall`: show the column header before the stacked value ("Floor: 3"), for values that mean little alone. */
   stackLabel?: boolean;
+  /** The header may break into lines: a long heading above short numbers. */
+  wrapHeader?: boolean;
   /** Align the header and the cell to the right (money columns). */
   align?: 'right';
   cell: (row: T) => ReactNode;
@@ -37,6 +40,7 @@ export function DataTable<T>({
   sort,
   onSort,
   busy,
+  total,
 }: {
   columns: Column<T>[];
   rows: T[];
@@ -44,6 +48,8 @@ export function DataTable<T>({
   sort?: string | undefined;
   onSort?: (field: string) => void;
   busy?: boolean;
+  /** A last row in bold with the totals the server sent; nothing is added up here. */
+  total?: T;
 }) {
   const { t } = useTranslation();
   const hiddenOnSmall = (c: Column<T>) => Boolean(c.hideOnSmall || c.stackOnSmall);
@@ -58,7 +64,11 @@ export function DataTable<T>({
               return (
                 <TableHead
                   key={c.key}
-                  className={cn(hiddenOnSmall(c) && 'hidden sm:table-cell', c.align === 'right' && 'text-right')}
+                  className={cn(
+                    hiddenOnSmall(c) && 'hidden sm:table-cell',
+                    c.align === 'right' && 'text-right',
+                    c.wrapHeader && 'whitespace-normal',
+                  )}
                   aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}
                 >
                   {c.sortField && onSort ? (
@@ -80,14 +90,19 @@ export function DataTable<T>({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((row) => (
-            <TableRow key={rowKey(row)}>
+          {(total === undefined ? rows : [...rows, total]).map((row) => (
+            <TableRow
+              key={rowKey(row)}
+              {...(row === total ? { className: 'font-semibold', 'data-testid': 'total-row' } : {})}
+            >
               {columns.map((c, index) => (
                 <TableCell
                   key={c.key}
                   // long unbroken text (a name of 100 characters) wraps inside the cell instead of widening the page (BUG-6)
                   className={cn(
-                    c.wrap === 'nowrap' ? 'whitespace-nowrap' : 'min-w-0 [overflow-wrap:anywhere]',
+                    c.wrap === 'nowrap' && 'whitespace-nowrap',
+                    c.wrap === 'words' && 'whitespace-normal',
+                    (c.wrap ?? 'anywhere') === 'anywhere' && 'min-w-0 [overflow-wrap:anywhere]',
                     hiddenOnSmall(c) && 'hidden sm:table-cell',
                     c.align === 'right' && 'text-right',
                   )}

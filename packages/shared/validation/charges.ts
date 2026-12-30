@@ -1,5 +1,6 @@
 import { cancelTypedSchema } from './billing';
-import { isSafeText } from './text';
+import { cleanText } from './cleanText';
+import { stripSpaces } from './text';
 import { z } from './zod';
 
 /** The same limits as the backend `OneTimeChargeRules` (F-006 design 3.3). */
@@ -27,19 +28,10 @@ function paise(value: string): bigint | null {
 export const chargeFormSchema = (dates: { min: string; max: string }) =>
   z
     .object({
-      title: z
-        .string()
-        .trim()
-        .min(1, { error: 'validation.required', abort: true })
-        .min(CHARGE_LIMITS.titleMin, { error: 'validation.size' })
-        .max(CHARGE_LIMITS.titleMax, { error: 'validation.size' })
-        .refine(isSafeText, { error: 'validation.text' }),
+      // characters, as the server and the database count them: an emoji is one (B-050, D-32)
+      title: cleanText({ min: CHARGE_LIMITS.titleMin, max: CHARGE_LIMITS.titleMax, lineBreaks: false }),
       category: z.enum(CHARGE_CATEGORIES, { error: 'validation.required' }),
-      description: z
-        .string()
-        .trim()
-        .max(CHARGE_LIMITS.descriptionMax, { error: 'validation.size' })
-        .refine(isSafeText, { error: 'validation.text' }),
+      description: cleanText({ min: 0, max: CHARGE_LIMITS.descriptionMax, lineBreaks: false }),
       method: z.enum(ONE_TIME_METHODS, { error: 'validation.methodNotAllowed' }),
       rate: z.string().trim(),
       appliesTo: z.enum(ONE_TIME_APPLIES_TO, { error: 'validation.appliesToNotAllowed' }),
@@ -88,9 +80,9 @@ export function checkCharge(v: ChargeFormValues, dates: { min: string; max: stri
 
 /** What goes to the server: trimmed, an empty description left out, flats only for "Selected flats". */
 export function chargeBody(v: ChargeFormValues) {
-  const description = v.description.trim();
+  const description = stripSpaces(v.description);
   return {
-    title: v.title.trim(),
+    title: stripSpaces(v.title),
     category: v.category as (typeof CHARGE_CATEGORIES)[number],
     ...(description === '' ? {} : { description }),
     method: v.method,

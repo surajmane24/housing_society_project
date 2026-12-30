@@ -36,18 +36,20 @@ public class AuditLog {
         this.json = json;
     }
 
-    public void record(AuditAction action, UUID societyId, Target target, Map<String, ?> detail) {
-        record(action, societyId, target, detail, currentActor());
+    /** @return the id of the row */
+    public UUID record(AuditAction action, UUID societyId, Target target, Map<String, ?> detail) {
+        return record(action, societyId, target, detail, currentActor());
     }
 
     /** For events where nobody is logged in yet, e.g. a login: the actor is named by the caller. */
-    public void record(AuditAction action, UUID societyId, Target target, Map<String, ?> detail, String actor) {
+    public UUID record(AuditAction action, UUID societyId, Target target, Map<String, ?> detail, String actor) {
+        UUID id = UUID.randomUUID();
         String detailJson = detail == null || detail.isEmpty() ? null : json.writeValueAsString(detail);
         jdbc.sql("""
                 insert into audit_log (id, occurred_at, society_id, action, actor, target_type, target_id, request_id, detail)
                 values (:id, :at, :society, :action, :actor, :targetType, :targetId, :requestId, cast(:detail as jsonb))
                 """)
-                .param("id", UUID.randomUUID())
+                .param("id", id)
                 .param("at", java.sql.Timestamp.from(clock.instant()))
                 .param("society", societyId)
                 .param("action", action.name())
@@ -57,6 +59,7 @@ public class AuditLog {
                 .param("requestId", MDC.get(RequestIdFilter.MDC_KEY))
                 .param("detail", detailJson)
                 .update();
+        return id;
     }
 
     /** Person id, {@code operator} or {@code system}: the same text goes into the audit columns of every entity. */

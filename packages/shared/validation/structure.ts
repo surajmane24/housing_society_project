@@ -1,4 +1,5 @@
 import { z } from './zod';
+import { optionalEmailSchema } from './email';
 import { isSafeText, startsWithLetterOrDigit } from './text';
 import { FLAT_TYPES, FLAT_USES, AREA_BASES, INDIAN_STATES } from '../api/structure';
 
@@ -76,12 +77,7 @@ export const societySchema = z.object({
     .trim()
     .min(1, { error: 'validation.required' })
     .regex(/^[1-9][0-9]{5}$/, { error: 'validation.pin' }),
-  email: z
-    .string()
-    .trim()
-    .max(254, { error: 'validation.size' })
-    .refine(isSafeText, { error: 'validation.text' })
-    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), { error: 'validation.email' }),
+  email: optionalEmailSchema,
   phone: z
     .string()
     .trim()

@@ -10,6 +10,7 @@ export function LateFeeDetails({ bill }: { bill: BillDetails }) {
   const { t } = useTranslation();
   const rule = bill.lateFeeRule;
   const items = bill.lateFeeItems ?? [];
+  const earlier = bill.earlierDuesAmount;
   const waiver = bill.lateFeeWaiver;
   return (
     <div className="flex flex-col gap-2" data-testid="late-fee-details">
@@ -22,7 +23,7 @@ export function LateFeeDetails({ bill }: { bill: BillDetails }) {
           })}
         </p>
       )}
-      {items.length > 0 && (
+      {(items.length > 0 || earlier) && (
         <>
           <h2 className="text-lg font-semibold">{t('billing.bill.lateFeeHow')}</h2>
           <Table>
@@ -43,6 +44,15 @@ export function LateFeeDetails({ bill }: { bill: BillDetails }) {
                   <TableCell className="text-right whitespace-nowrap">{formatInr(i.amount ?? '0')}</TableCell>
                 </TableRow>
               ))}
+              {/* the late bills this person may not see are one sum, without number, days or date (B-052) */}
+              {earlier && (
+                <TableRow data-testid="late-fee-earlier">
+                  <TableCell colSpan={3} className="whitespace-normal">
+                    {t('billing.bill.lateFeeEarlier')}
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap">{formatInr(earlier)}</TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </>

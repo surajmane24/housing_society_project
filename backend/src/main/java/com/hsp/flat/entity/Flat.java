@@ -25,6 +25,10 @@ public class Flat extends BaseEntity {
     @Column(name = "number", nullable = false, length = 10)
     private String number;
 
+    /** Made by the database from the label: its natural order (V42, B-043). */
+    @Column(name = "number_sort", insertable = false, updatable = false)
+    private String numberSort;
+
     @Column(name = "floor", nullable = false)
     private short floor;
 

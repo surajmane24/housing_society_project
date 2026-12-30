@@ -5,6 +5,9 @@
 spring:
   application:
     name: hsp-backend
+  lifecycle:
+    # B-115: this, hsp.notification.stop-wait and 10 seconds must fit into stop_grace_period of the API in infra/server/compose.yaml (ProxyDefinitionTest)
+    timeout-per-shutdown-phase: 30s
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -12,6 +15,12 @@ spring:
     hikari:
       # F-024: a wrong application user must reach DatabaseRoleCheck (its message names the fix), not a pool start error
       initialization-fail-timeout: -1
+      # B-046: per server. About 8 for background work (4 messages, 2 login codes, 2 jobs), 2 for exports, 10 for requests; two servers use 40 of
+      # the 100 connections PostgreSQL allows
+      maximum-pool-size: ${HSP_DB_POOL_SIZE:20}
+      # B-046: no statement runs longer; an export sets its own limit (ExportGate). On the connection and never on the database role:
+      # DatabaseRoleCheck refuses a role with own settings. The migration has connections of its own without this limit
+      connection-init-sql: SET statement_timeout TO '${HSP_DB_STATEMENT_TIMEOUT:60s}'
       data-source-properties:
         # SEC-28: the server must not put the offending value (a mobile number) into error texts that reach logs
         logServerErrorDetail: false
@@ -25,6 +34,7 @@ spring:
           time_zone: UTC
           batch_size: 50          # F-003 design 4.4: the import saves thousands of rows
         order_inserts: true
+        order_updates: true       # B-062: updates of one table go out together, in the order of their ids
   flyway:
     locations: classpath:db/migration
     validate-on-migrate: true   # an edited, already applied migration stops the start-up (AC-3.2)
@@ -41,9 +51,9 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
   mail:
-    # F-010 (AC-8.6): no mail server call waits longer than 10 s
+    # F-010 (AC-8.6): no mail server call waits longer than 10 s; F-025 (AC-3.5): 5 s to connect
     properties:
-      "[mail.smtp.connectiontimeout]": 10000
+      "[mail.smtp.connectiontimeout]": 5000
       "[mail.smtp.timeout]": 10000
       "[mail.smtp.writetimeout]": 10000
   messages:
@@ -59,11 +69,31 @@ logging:
     org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
     # F-003/SEC-2: Hibernate 7 writes the same database error under this category
     org.hibernate.orm.jdbc.error: "OFF"
+    # F-025 (AC-14.2, 14.4): at DEBUG or TRACE these libraries write SQL values, request bodies and whole mails, and with them numbers, addresses and login
+    # codes. They stay at INFO, also when somebody sets the root level to TRACE to look for a fault. NoSecretAnywhereIT and LoginCodeMailpitIT hold the list.
+    org.hibernate.orm.jdbc.bind: INFO
+    # every changed object with all its fields, and every answer of the API
+    org.hibernate.orm.core: INFO
+    org.springframework.web.servlet.mvc.method.annotation: INFO
+    # B-093: the body of a request as an object, once by the check of its fields and once as the argument of the method
+    org.hibernate.validator: INFO
+    org.springframework.web.method: INFO
+    org.hibernate.orm.jdbc.extract: INFO
+    # B-093: every statement with its values when it is closed; only on a server that starts at TRACE
+    org.hibernate.orm.resource: INFO
+    org.springframework.jdbc.core.StatementCreatorUtils: INFO
+    org.postgresql: INFO
+    org.apache.coyote: INFO
+    # every cookie: the renewal token and the mark of a known device
+    org.apache.tomcat.util.http: INFO
+    org.eclipse.angus.mail: INFO
 
 server:
   port: 8080
-  # The caller address is the direct connection only. A proxy is set up at the first deployment (B-004), together with
-  # "native" and the remoteip settings; StartupSettingsGuard refuses "framework" and a lone remoteip header.
+  # B-115: an ordinary stop first ends the running requests, at most spring.lifecycle.timeout-per-shutdown-phase
+  shutdown: graceful
+  # The caller address is the direct connection only. Behind the proxy of infra/server the environment sets "native" and the one address of the proxy
+  # (B-004, ADR-019); StartupSettingsGuard refuses "framework", a lone remoteip header and "native" without exactly one trusted address.
   forward-headers-strategy: none
   error:
     include-stacktrace: never
@@ -94,9 +124,100 @@ springdoc:
   group-configs: []
 
 hsp:
+  db:
+    # B-030 (ADR-019): true = the application migrates as the table owner when it starts (local, test, dev). A server sets false, and staging and production refuse true: the
+    # command "migrate" is a step of its own, and the application only compares the database with its version and refuses to start when they differ
+    migrate-at-start: ${HSP_DB_MIGRATE_AT_START:true}
+    # the secret that ties a society to a transaction (ADR-012 D-5, D-11): the migration step stores it, the application needs the same value. Empty = the random one of the
+    # database, which only an application that migrates itself can read
+    binding-key: ${HSP_DB_BINDING_KEY:}
+  data-key:
+    # B-044: encrypts the push tokens in the database. 32 bytes in base64 with their number (README "The data key"); old = number:key,... while the key is changed
+    value: ${HSP_DATA_KEY:}
+    number: ${HSP_DATA_KEY_ID:1}
+    old: ${HSP_DATA_KEY_OLD:}
+  # B-004 (design P1 fix round 5.2): how often one person, and one society, may ask for something heavy. Counted in the database, so the figures hold for
+  # all servers together and after a restart. One more is 429 with the time to try again
+  limits:
+    flat-import-preview:
+      person: ${HSP_LIMIT_IMPORT_PREVIEW:20}
+      person-window: 10m
+      society: ${HSP_LIMIT_IMPORT_PREVIEW_SOCIETY:60}
+      society-window: 1h
+    flat-import:
+      person: ${HSP_LIMIT_IMPORT:10}
+      person-window: 10m
+      society: ${HSP_LIMIT_IMPORT_SOCIETY:30}
+      society-window: 1h
+    flat-import-error-file:
+      person: ${HSP_LIMIT_IMPORT_ERROR_FILE:20}
+      person-window: 10m
+      society: ${HSP_LIMIT_IMPORT_ERROR_FILE_SOCIETY:60}
+      society-window: 1h
+    bill-run-preview:
+      person: ${HSP_LIMIT_BILL_RUN_PREVIEW:6}
+      person-window: 1m
+    reminder-preview:
+      person: ${HSP_LIMIT_REMINDER_PREVIEW:6}
+      person-window: 1m
+    reminder-send:
+      person: ${HSP_LIMIT_REMINDER_SEND:6}
+      person-window: 1m
+    # the dashboard and the reports together
+    reads:
+      person: ${HSP_LIMIT_READS:120}
+      person-window: 1m
+    # SEC-25: audit rows "a renewal token was used again" of one person over all sessions; more are left out, nothing is refused
+    session-renewed-again:
+      person: ${HSP_LIMIT_SESSION_RENEWED_AGAIN:60}
+      person-window: 1h
+    # pictures of one person that ended at the time limit of the server; then he can upload no picture until the oldest is an hour old
+    heavy-picture:
+      person: ${HSP_LIMIT_HEAVY_PICTURE:5}
+      person-window: 1h
+    # B-120 (ADR-019, D-46): requests of one person at the same moment on this server, counted in memory before a database connection is taken: so many at work, so many
+    # more wait for their turn, each at most this long. One more is 429 at once. The same for one network address without a login. Together with the two figures of
+    # file-transfers at most three quarters of the pool of connections, or the server does not start
+    requests-at-a-time:
+      running: ${HSP_LIMIT_REQUESTS_RUNNING:4}
+      waiting: ${HSP_LIMIT_REQUESTS_WAITING:46}
+      wait: ${HSP_LIMIT_REQUESTS_WAIT:5s}
+    # B-120 (D-47): requests of one society that wait for each other's change; the next one is refused at once and has changed nothing
+    society-waits:
+      waiting: ${HSP_LIMIT_SOCIETY_WAITS:3}
+    # B-107 (ADR-019, D-36): files of one person at the same moment on this server, counted in memory: uploads and large bodies, and stored files to download. One more is
+    # 429 at once, before its body is read
+    file-transfers:
+      uploads-at-a-time: ${HSP_LIMIT_UPLOADS_AT_A_TIME:3}
+      downloads-at-a-time: ${HSP_LIMIT_DOWNLOADS_AT_A_TIME:8}
+  web:
+    # B-004: the largest body of a request without a file (413 above it, before it is read). A feature may set less for its paths
+    json-max-bytes: ${HSP_WEB_JSON_MAX_BYTES:65536}
+    # the addresses that may carry one row for every flat: 5,000 rows of opening balances are about 560 KB
+    json-large-max-bytes: ${HSP_WEB_JSON_LARGE_MAX_BYTES:1048576}
+    json-large-paths:
+      - /api/v1/opening-balances
+      - /api/v1/one-time-charges
+      - /api/v1/one-time-charges/preview
+      - /api/v1/charge-heads/*/flats
+    # characters of one text in a body; the longest text HSP takes is a notice with 5,000 characters (10,000 when all are emoji)
+    json-max-string: ${HSP_WEB_JSON_MAX_STRING:20000}
+  people:
+    # F-025 BR-11: so many invited or active people of a society may have the same e-mail address; a person with a committee role shares it with nobody
+    max-people-per-email: ${HSP_PEOPLE_MAX_PER_EMAIL:4}
+    # F-025 AC-12.7: so many administrative actions on people by one Society Admin in one hour
+    admin-actions-per-hour: ${HSP_PEOPLE_ADMIN_ACTIONS_PER_HOUR:50}
+  account:
+    # F-025 AC-8.9: so many times in 24 hours a person may start to change his own login address
+    email-changes-per-day: ${HSP_ACCOUNT_EMAIL_CHANGES_PER_DAY:3}
+    # B-096 (D-28): the other Society Admins hear of a changed login address or number of a person who has a committee role, or had or got one within this time
+    committee-lookback: 7d
   flat:
     # F-003 BR-12: most family members in one household (the code keeps it between 1 and 50)
     max-family-per-household: ${HSP_FLAT_MAX_FAMILY:20}
+    # F-025 AC-12.8: in 24 hours one resident may try so many numbers that are refused, and add so many people
+    family-refused-per-day: ${HSP_FLAT_FAMILY_REFUSED_PER_DAY:5}
+    family-added-per-day: ${HSP_FLAT_FAMILY_ADDED_PER_DAY:10}
     # F-003 BR-14, ADR-010: the import file and its rows (the multipart limits of Spring below must not be smaller)
     import:
       max-file-bytes: ${HSP_FLAT_IMPORT_MAX_BYTES:5242880}
@@ -111,12 +232,19 @@ hsp:
   web-app-url: ${HSP_WEB_APP_URL:}
   auth:
     # Login codes (BR-5, BR-6)
-    code-ttl: 5m
+    code-ttl: 10m
     code-max-tries: 5
     resend-after: 60s
     codes-per-number-hour: 5
     codes-per-number-day: 10
     codes-per-address-hour: 30
+    # F-025 AC-12.2: one network address can use only a part of the codes of one number, so that one connection alone cannot use up his day
+    codes-per-number-address-hour: 3
+    codes-per-number-address-day: 5
+    # F-025 AC-12.3: when these limits stop a number, a device on which it logged in within device-ttl still gets so many codes in 24 hours
+    # (over all devices of the number). Together at most 10 + 3 code mails a day for one number.
+    device-reserve-per-day: 3
+    device-ttl: 90d
     # Wrong codes per network address (BR-6, SEC-13); over the limit every code and every code request is refused
     wrong-codes-per-address-hour: 20
     wrong-codes-per-address-day: 60
@@ -136,6 +264,12 @@ hsp:
     hash-key: ${HSP_AUTH_HASH_KEY:}
     cookie-secure: true
     code-delivery: ${HSP_CODE_DELIVERY:}
+    # F-025: after the answer to a code request two stages run, both in memory. A full queue drops the code (one WARN line a minute).
+    resolve-queue: 1000
+    send-queue: 200
+    # when a code mail is tried, counted from the first try, and only while the mail server certainly did not take it; one try ends after 10 s
+    send-tries: 0s,5s,20s
+    send-try-timeout: 10s
   storage:
     # F-007 (ADR-017): the S3-compatible file store. No defaults outside local: StartupSettingsGuard refuses a missing or weak value in
     # staging and production. The bucket is private and has no versioning; StorageStartupCheck looks at both when the server starts.
@@ -160,6 +294,41 @@ hsp:
       # of 1,712 with -Xmx512m, README "File storage");
       # without that variable a staging or production server on Linux refuses to start (B-066)
       max-concurrent: ${HSP_STORAGE_IMAGE_MAX_CONCURRENT:2}
+    scan:
+      # B-065: a PDF is stored only when a ClamAV service found nothing in it; while the service is away PDFs are refused and pictures go on
+      # (README "Virus check of PDFs"). "stub" is a stand-in for local, test and dev that knows only the standard test file
+      mode: ${HSP_SCAN_MODE:clamav}
+      host: ${HSP_SCAN_HOST:}
+      port: ${HSP_SCAN_PORT:3310}
+  export:
+    # F-012 (ADR-018, BR-12): files made at the same moment on this server; each may use 64 MB of heap (the measured figures: README "Exports")
+    max-concurrent: ${HSP_EXPORT_MAX_CONCURRENT:2}
+    # the next one waits this long for a place, then 429
+    slot-wait: 10s
+    per-person-per-hour: 30
+    time-limit: 120s
+    max-rows:
+      pdf: 2000
+      dues: 10000
+      payments: 50000
+      expenses: 20000
+    max-days:
+      payments: 366
+  ops:
+    # B-073 (design 8.2): warnings to the person who runs the server: a line in the log and, with an address, a mail in English (at most 20 a day)
+    operator-email: ${HSP_OPERATOR_EMAIL:}
+    # how a warning names this server; empty = the host name. Give each server a name that stays the same when it is started again
+    server-name: ${HSP_SERVER_NAME:}
+    # a complaint that failed in so many runs of the complaint clock in a row (12 = one hour)
+    clock-fail-runs: 12
+    # once a minute; only with a memory limit, of the container or this one
+    memory-watch: true
+    memory-limit-mb: ${HSP_MEMORY_LIMIT_MB:0}
+    # the pauses before each try to hand over a warning mail
+    mail-tries: 0s,1m,5m
+  notice:
+    # B-067 (D-3): normal notices a society can publish in 24 hours (1 to 200); Urgent ones have their own 3
+    normal-per-day: ${HSP_NOTICE_NORMAL_PER_DAY:20}
   complaint:
     # F-009 (design 8.1): closing after 7 days, reminders, the weekly summary (India time); safe on two servers
     clock-cron: "0 */5 * * * *"
@@ -167,12 +336,33 @@ hsp:
   notification:
     # F-010 R-5 / Q11: the languages whose Templates are sent; product owner 2026-12-21: hi and mr texts approved (Q11)
     approved-languages: ${HSP_NOTIFICATION_LANGUAGES:en,hi,mr}
+    # B-046: codes for an address, messages about a changed address and test messages that wait or are being sent on this server (4 at a time);
+    # one more is answered with 503 NOTIFICATIONS_BUSY at once
+    dispatch-queue: ${HSP_NOTIFICATION_DISPATCH_QUEUE:200}
+    # B-115 (D-43): how long an ordinary stop waits for the messages that are being sent, in all. What still runs then ends as "Interrupted" and is not sent again
+    stop-wait: 15s
+    # F-025 AC-3.8, Q19: the Hindi and Marathi texts of these bundles (p1: B-097) are drafts, so everybody gets them in English. The product owner has not
+    # approved them yet. After the approval set the variable to an empty value (HSP_NOTIFICATION_UNAPPROVED_BUNDLES=); no other text changes
+    unapproved-bundles: ${HSP_NOTIFICATION_UNAPPROVED_BUNDLES:notifications-f025,notifications-p1}
     email:
       # F-010 (AC-19.1): all from environment variables; no default switches e-mail on outside local, dev and test
       sender: smtp
       enabled: ${HSP_MAIL_ENABLED:false}
       from-address: ${HSP_MAIL_FROM:}
-      daily-limit: ${HSP_MAIL_DAILY_LIMIT:2000}
+      # F-025 US-2: four mail classes with a daily limit each (their sum must fit the plan of the mail provider), the smallest daily share
+      # of one society, and the codes to one target address in an hour. B-091: changed-per-day is for the message to the mailbox a person had. The old names (HSP_MAIL_DAILY_LIMIT, daily-limit) set other-per-day.
+      limits:
+        login-per-day: ${HSP_MAIL_LOGIN_PER_DAY:1000}
+        account-per-day: ${HSP_MAIL_ACCOUNT_PER_DAY:160}
+        changed-per-day: ${HSP_MAIL_CHANGED_PER_DAY:40}
+        other-per-day: ${HSP_MAIL_OTHER_PER_DAY:${hsp.notification.email.daily-limit:${HSP_MAIL_DAILY_LIMIT:2000}}}
+        society-floor: 200
+        account-society-floor: 20
+        changed-society-floor: 5
+        login-codes-per-address-hour: 10
+        # B-095: of these ten so many only for a device on which the person logged in before, so that other people cannot use up all of them
+        login-codes-kept-for-known: 2
+        proof-codes-per-address-hour: 3
     # F-010 slice C (design 5.7, 8.4): push. recording = the stand-in that keeps the messages in memory (local, dev, CI; refused
     # in staging and production); providers = FCM (Android) and APNs (iOS) from the environment. A provider without its settings
     # is off (its phones get NOT_SET_UP); nothing here stops the start. No secret has a default.

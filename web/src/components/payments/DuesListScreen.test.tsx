@@ -48,6 +48,14 @@ describe('dues list (S-27; F-005 US-6)', () => {
     expect(queries(s)[0]).toMatchObject({ sort: 'totalDues,desc' });
   });
 
+  it('names each amount that stands under the flat on a small screen (F-012 AC-13.8)', async () => {
+    const s = server();
+    const { container } = renderApp(<DuesListScreen />, { fetch: s.fetch });
+    await screen.findByRole('link', { name: 'Open the account of BL-101' });
+    const stacked = [...container.querySelectorAll('[data-stacked]')].map((line) => line.textContent);
+    expect(stacked).toEqual(['Asha Rao', 'Opening dues: ₹0.00', 'Bills outstanding: ₹0.00', 'Overdue: ₹3,175.00']);
+  });
+
   it('has every column of AC-9.1 in its order, with opening dues and bills outstanding', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(viewer),
@@ -99,5 +107,23 @@ describe('dues list (S-27; F-005 US-6)', () => {
     await userEvent.selectOptions(screen.getByLabelText('Show'), 'ADVANCE');
     await screen.findByRole('columnheader', { name: /Advance/ });
     expect(queries(s).at(-1)).toMatchObject({ view: 'ADVANCE' });
+  });
+
+  it('with "Overdue only" or a band it is the defaulters list and says who decides (F-012 AC-6.4)', async () => {
+    renderApp(<DuesListScreen initial={{ overdueOnly: 'true', band: 'D31_60' }} />, { fetch: server().fetch });
+    await screen.findByTestId('dues-summary');
+    const heading = 'Overdue dues (defaulters list)';
+    const line =
+      'HSP lists flats with dues past the due date. Whether a member is a defaulter under your bye-laws is for the committee to decide.';
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(heading);
+    expect(screen.getByText(line)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Overdue only'), '');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(heading); // the band alone is enough
+    await userEvent.selectOptions(screen.getByLabelText('Overdue by'), '');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pending dues');
+    expect(screen.queryByText(line)).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Overdue only'), 'true');
+    await userEvent.selectOptions(screen.getByLabelText('Show'), 'ADVANCE'); // flats with an advance owe nothing
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pending dues');
   });
 });

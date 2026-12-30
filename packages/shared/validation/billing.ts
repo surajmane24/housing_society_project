@@ -1,4 +1,5 @@
 import { z } from './zod';
+import { reasonSchema } from './reason';
 import { isSafeText, startsWithLetterOrDigit } from './text';
 
 /** The same limits as the backend `ChargeRules` (design 3.3). */
@@ -162,19 +163,9 @@ export const billingSettingsSchema = z
   });
 export type BillingSettingsFormInput = z.input<typeof billingSettingsSchema>;
 
-/** A reason to cancel bills: 5 to 200 characters (AC-11.1). */
-export const cancelReasonSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(5, { error: 'validation.size' })
-    .max(200, { error: 'validation.size' })
-    .refine(isSafeText, { error: 'validation.text' }),
-});
-
 /** Cancel several bills at once: the reason, and `label` typed as shown, ignoring case and spaces at the ends. `message` is the key for a wrong text. */
 export const cancelTypedSchema = (label: string, message: string) =>
-  cancelReasonSchema.extend({
+  reasonSchema.extend({
     typed: z.string().refine((v) => v.trim().toLowerCase() === label.trim().toLowerCase(), { error: message }),
   });
 

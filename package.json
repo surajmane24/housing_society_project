@@ -22,6 +22,10 @@
     "dev:mobile": "pnpm --filter @hsp/mobile start",
     "setup:first-society": "node scripts/setup-command.mjs first-society",
     "setup:change-mobile": "node scripts/setup-command.mjs change-mobile",
+    "setup:change-email": "node scripts/setup-command.mjs change-email",
+    "setup:renew-invite": "node scripts/setup-command.mjs renew-invite",
+    "setup:free-number": "node scripts/setup-command.mjs free-number",
+    "setup:mail-check": "node scripts/setup-command.mjs mail-check",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -39,9 +43,10 @@
       "react": "19.3.0",
       "react-dom": "19.3.0",
       "glob@<14.0.6": "^14.0.6",
-      "minimatch@>=7.0.0 <11.0.8": "^11.0.8",
+      "minimatch@>=7.0.0 <11.0.25": "^11.0.25",
       "plist@<5.0.1": "^5.0.1",
-      "parse5@>=7.0.0 <8.1.1": "^8.1.1"
+      "parse5@>=7.0.0 <8.1.1": "^8.1.1",
+      "node-forge@<1.4.6": "^1.4.6"
     }
   },
   "lint-staged": {

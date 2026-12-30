@@ -26,6 +26,12 @@ describe('StarterStatus (AC-7.1, 7.2, 7.4, 7.5)', () => {
     await waitFor(() => expect(screen.getByTestId('api-status')).toHaveTextContent('Connected'));
   });
 
+  /** B-104 (AC-B104.4) */
+  it('shows Not reachable when the API answers with an error', async () => {
+    renderWith(async () => new Response('{"code":"NOT_FOUND","status":404}', { status: 404 }));
+    await waitFor(() => expect(screen.getByTestId('api-status')).toHaveTextContent('Not reachable'), { timeout: 4000 });
+  });
+
   it('shows "Not reachable" when the API is down, without crashing', async () => {
     renderWith(down);
     await waitFor(() => expect(screen.getByTestId('api-status')).toHaveTextContent('Not reachable'), { timeout: 4000 });

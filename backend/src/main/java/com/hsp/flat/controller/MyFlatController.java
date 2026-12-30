@@ -51,7 +51,7 @@ public class MyFlatController {
     @PostMapping("/{flatId}/family")
     @PreAuthorize("hasAuthority('HOUSEHOLD_FAMILY')")
     public ResponseEntity<MyFamilyResult> addFamily(@PathVariable UUID flatId, @Valid @RequestBody MyFamilyRequest request) {
-        MyFamilyResult result = commands.addFamilyAsResident(CurrentUser.require(), flatId, request);
+        MyFamilyResult result = commands.addFamilyAsResident(CurrentUser.require(), flatId, request).orThrow();
         return ResponseEntity.created(URI.create("/api/v1/my-flats/" + flatId)).body(result);
     }
 

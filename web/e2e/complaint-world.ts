@@ -1,7 +1,7 @@
 import type { Browser, Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { sql } from './db';
-import { API, expect, logIn } from './support';
+import { API, emailOf, expect, logIn } from './support';
 
 /**
  * The invented people of the browser tests of F-009: one flat with two owners who do not see each other's complaints, a Committee member, and a
@@ -37,8 +37,8 @@ export const cleanUp = () =>
     DELETE FROM flat_link WHERE member_id IN (${MEMBERS});
     DELETE FROM flat WHERE id IN ('${ID(30)}', '${ID(31)}');
     DELETE FROM wing WHERE id = '${ID(29)}';
-    DELETE FROM society_member WHERE id IN (${MEMBERS});
-    DELETE FROM person WHERE id IN (${[1, 2, 3, 4].map((n) => `'${ID(n)}'`).join(',')});
+    DELETE FROM action_attempt; DELETE FROM society_member WHERE id IN (${MEMBERS});
+    DELETE FROM known_device; DELETE FROM person WHERE id IN (${[1, 2, 3, 4].map((n) => `'${ID(n)}'`).join(',')});
   `);
 
 const AUDITED = "now(), 'e2e-f009', now(), 'e2e-f009', 0";
@@ -47,7 +47,7 @@ const COLUMNS = 'created_at, created_by, updated_at, updated_by, version';
 export function seedPeople() {
   cleanUp();
   const member = (p: Person, ...roles: string[]) => `
-    INSERT INTO person (id, ${COLUMNS}, name, mobile, language) VALUES ('${ID(p.n)}', ${AUDITED}, '${p.name}', '+91${p.mobile}', 'en');
+    INSERT INTO person (id, ${COLUMNS}, name, mobile, email, language) VALUES ('${ID(p.n)}', ${AUDITED}, '${p.name}', '+91${p.mobile}', '${emailOf(p.mobile)}', 'en');
     INSERT INTO society_member (id, society_id, ${COLUMNS}, person_id, roles, status, invited_at, invite_expires_at, activated_at)
     SELECT '${ID(p.n + 10)}', id, ${AUDITED}, '${ID(p.n)}', ARRAY[${roles.map((r) => `'${r}'`).join(',')}]::varchar[], 'ACTIVE', now(), now() + interval '30 days', now() FROM s;`;
   const flat = (n: number, number: string) => `

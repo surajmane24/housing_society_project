@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import type { ComponentProps } from 'react';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, problem } from '@/test/server';
 import { AllComplaintsScreen } from './AllComplaintsScreen';
@@ -29,7 +30,10 @@ const row = (over: object = {}) => ({
   ratingStars: null,
   ...over,
 });
-async function open(routes: Record<string, () => Response> = {}, props: { pastTarget?: boolean } = {}) {
+async function open(
+  routes: Record<string, () => Response> = {},
+  props: ComponentProps<typeof AllComplaintsScreen> = {},
+) {
   const s = fakeServer({
     'GET /api/v1/me': () => json(handler),
     [LIST]: () => json(page([row()])),
@@ -136,7 +140,7 @@ describe('all complaints on the phone (S-58; F-009 US-6)', () => {
   });
 
   it('from the weekly summary it opens with the late ones; the filter can be cleared (AC-13.11)', async () => {
-    const s = await open({ [LIST]: () => json(page([])) }, { pastTarget: true });
+    const s = await open({ [LIST]: () => json(page([])) }, { initial: { pastTarget: 'true' } });
     await screen.findByText('No complaint matches these filters.');
     expect(asked(s)).toEqual([{ pastTarget: 'true' }]);
     await press('list-clear');

@@ -5,6 +5,7 @@ import {
   useFlatReminderPreview,
   useSendFlatReminder,
   type ReminderSent,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { formatDateTime, formatInr, reminderBlockedText, reminderChannelText } from '@hsp/shared/format';
 import { useState } from 'react';
@@ -62,7 +63,9 @@ export function SendReminderSheet({ flatId, flatLabel }: { flatId: string; flatL
     <View style={styles.box} testID="send-reminder-sheet">
       <Text style={styles.title}>{t('sendReminder.title', { flat: flatLabel })}</Text>
       {preview.isPending ? <Text style={styles.muted}>{t('common.loading')}</Text> : null}
-      {preview.isError ? <FormAlert>{t('sendReminder.loadFailed')}</FormAlert> : null}
+      {preview.isError ? (
+        <FormAlert>{describeFailedRead(preview.error, t, t('sendReminder.loadFailed'))}</FormAlert>
+      ) : null}
       {p ? (
         <>
           <Text style={styles.muted} testID="send-reminder-figures">

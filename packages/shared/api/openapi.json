@@ -118,6 +118,12 @@
             "format" : "date",
             "type" : "string"
           },
+          "earlierDuesAmount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
           "flatId" : {
             "format" : "uuid",
             "type" : "string"
@@ -558,6 +564,36 @@
         },
         "type" : "object"
       },
+      "BilledFigures" : {
+        "properties" : {
+          "monthly" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "oneTime" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "outstanding" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "required" : [ "monthly", "oneTime", "outstanding", "total" ],
+        "type" : "object"
+      },
       "BillingSettingsUpdate" : {
         "properties" : {
           "autoBilling" : {
@@ -780,6 +816,24 @@
           }
         },
         "required" : [ "mobile", "version" ],
+        "type" : "object"
+      },
+      "ChangePersonEmailRequest" : {
+        "properties" : {
+          "confirmed" : {
+            "type" : "boolean"
+          },
+          "email" : {
+            "format" : "email",
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "confirmed", "email", "version" ],
         "type" : "object"
       },
       "ChannelWill" : {
@@ -1091,6 +1145,107 @@
         "required" : [ "movedInOn", "person", "version" ],
         "type" : "object"
       },
+      "CollectionsReport" : {
+        "properties" : {
+          "dues" : {
+            "$ref" : "#/components/schemas/DuesOverview"
+          },
+          "financialYear" : {
+            "example" : "2026-27",
+            "type" : "string"
+          },
+          "madeAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "months" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CollectionsReportMonth"
+            },
+            "type" : "array"
+          },
+          "spentByCategory" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ExpenseSummaryRow"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "spentTotal" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : [ "string", "null" ]
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/CollectionsReportTotal"
+          }
+        },
+        "required" : [ "dues", "financialYear", "madeAt", "months", "total" ],
+        "type" : "object"
+      },
+      "CollectionsReportMonth" : {
+        "properties" : {
+          "billed" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : [ "string", "null" ]
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "received" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "receivedMinusSpent" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : [ "string", "null" ]
+          },
+          "spent" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "month", "received" ],
+        "type" : "object"
+      },
+      "CollectionsReportTotal" : {
+        "properties" : {
+          "billed" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : [ "string", "null" ]
+          },
+          "received" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "receivedMinusSpent" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : [ "string", "null" ]
+          },
+          "spent" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "received" ],
+        "type" : "object"
+      },
       "ComplaintAssigneeForm" : {
         "properties" : {
           "memberId" : {
@@ -1103,6 +1258,24 @@
           }
         },
         "required" : [ "stateVersion" ],
+        "type" : "object"
+      },
+      "ComplaintCategoryCount" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "WATER_PLUMBING", "ELECTRICITY", "LIFT", "SECURITY_SAFETY", "CLEANING_GARBAGE", "PARKING", "COMMON_AMENITIES", "NOISE_NUISANCE", "PEST_CONTROL", "BUILDING_REPAIRS", "OTHER" ],
+            "type" : "string"
+          },
+          "notClosed" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "raised" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "category", "notClosed", "raised" ],
         "type" : "object"
       },
       "ComplaintCategoryForm" : {
@@ -1201,6 +1374,20 @@
         "required" : [ "stars" ],
         "type" : "object"
       },
+      "ComplaintRatings" : {
+        "properties" : {
+          "average" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "count" ],
+        "type" : "object"
+      },
       "ComplaintRemovalForm" : {
         "properties" : {
           "reason" : {
@@ -1209,7 +1396,7 @@
             "type" : "string"
           },
           "target" : {
-            "enum" : [ "TITLE", "DESCRIPTION", "ENTRY_TEXT", "RATING_TEXT", "PHOTO" ],
+            "enum" : [ "TITLE", "DESCRIPTION", "PLACE", "ENTRY_TEXT", "RATING_TEXT", "PHOTO" ],
             "type" : "string"
           },
           "targetId" : {
@@ -1250,6 +1437,37 @@
         "required" : [ "note", "stateVersion" ],
         "type" : "object"
       },
+      "ComplaintStatistics" : {
+        "properties" : {
+          "categories" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComplaintCategoryCount"
+            },
+            "type" : "array"
+          },
+          "closed" : {
+            "$ref" : "#/components/schemas/ComplaintsClosed"
+          },
+          "madeAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "now" : {
+            "$ref" : "#/components/schemas/HandlerComplaintFigures"
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/ReportPeriod"
+          },
+          "ratings" : {
+            "$ref" : "#/components/schemas/ComplaintRatings"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/ComplaintsRaisedTotal"
+          }
+        },
+        "required" : [ "categories", "closed", "madeAt", "now", "period", "ratings", "total" ],
+        "type" : "object"
+      },
       "ComplaintStepForm" : {
         "properties" : {
           "stateVersion" : {
@@ -1274,6 +1492,42 @@
         "required" : [ "stateVersion" ],
         "type" : "object"
       },
+      "ComplaintsClosed" : {
+        "properties" : {
+          "auto" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "confirmed" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "withdrawn" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "auto", "confirmed", "total", "withdrawn" ],
+        "type" : "object"
+      },
+      "ComplaintsRaisedTotal" : {
+        "properties" : {
+          "notClosed" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "raised" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "notClosed", "raised" ],
+        "type" : "object"
+      },
       "ConfirmLinksRequest" : {
         "properties" : {
           "items" : {
@@ -1296,6 +1550,85 @@
           }
         },
         "required" : [ "linked" ],
+        "type" : "object"
+      },
+      "DashboardCollections" : {
+        "properties" : {
+          "asOf" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "billed" : {
+            "$ref" : "#/components/schemas/BilledFigures",
+            "type" : "null"
+          },
+          "dues" : {
+            "$ref" : "#/components/schemas/DuesOverview"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "received" : {
+            "$ref" : "#/components/schemas/MoneyReceived"
+          }
+        },
+        "required" : [ "asOf", "dues", "month", "received" ],
+        "type" : "object"
+      },
+      "DashboardComplaints" : {
+        "properties" : {
+          "asOf" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "closed" : {
+            "$ref" : "#/components/schemas/ComplaintsClosed"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "now" : {
+            "$ref" : "#/components/schemas/HandlerComplaintFigures"
+          },
+          "raised" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "asOf", "closed", "month", "now", "raised" ],
+        "type" : "object"
+      },
+      "DashboardIncomeExpenses" : {
+        "properties" : {
+          "byCategory" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ExpenseSummaryRow"
+            },
+            "type" : "array"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "received" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : [ "string", "null" ]
+          },
+          "receivedMinusSpent" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : [ "string", "null" ]
+          },
+          "spent" : {
+            "$ref" : "#/components/schemas/ExpenseCountAndAmount"
+          },
+          "waiting" : {
+            "$ref" : "#/components/schemas/ExpenseCountAndAmount"
+          }
+        },
+        "required" : [ "byCategory", "month", "spent", "waiting" ],
         "type" : "object"
       },
       "DatedVersionRequest" : {
@@ -1381,6 +1714,42 @@
         },
         "type" : "object"
       },
+      "DuesBandRow" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "band" : {
+            "enum" : [ "D1_30", "D31_60", "D61_90", "OVER_90" ],
+            "type" : "string"
+          },
+          "flats" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amount", "band", "flats" ],
+        "type" : "object"
+      },
+      "DuesFlatsAndAmount" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "flats" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amount", "flats" ],
+        "type" : "object"
+      },
       "DuesListItem" : {
         "properties" : {
           "advance" : {
@@ -1434,6 +1803,27 @@
         },
         "type" : "object"
       },
+      "DuesOverview" : {
+        "properties" : {
+          "advance" : {
+            "$ref" : "#/components/schemas/DuesFlatsAndAmount"
+          },
+          "bands" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DuesBandRow"
+            },
+            "type" : "array"
+          },
+          "overdue" : {
+            "$ref" : "#/components/schemas/DuesFlatsAndAmount"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/DuesFlatsAndAmount"
+          }
+        },
+        "required" : [ "advance", "bands", "overdue", "total" ],
+        "type" : "object"
+      },
       "DuesPage" : {
         "properties" : {
           "items" : {
@@ -1475,6 +1865,31 @@
         },
         "type" : "object"
       },
+      "EmailChangeState" : {
+        "properties" : {
+          "currentCodeValidUntil" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "hasAddress" : {
+            "type" : "boolean"
+          },
+          "newCodeValidUntil" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "proofValidUntil" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "step" : {
+            "enum" : [ "NONE", "PROVE_CURRENT", "ENTER_NEW", "PROVE_NEW" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "hasAddress", "step" ],
+        "type" : "object"
+      },
       "EmailCodeRequest" : {
         "properties" : {
           "code" : {
@@ -1503,6 +1918,16 @@
           }
         },
         "required" : [ "emailConfirmed" ],
+        "type" : "object"
+      },
+      "EmailSummary" : {
+        "properties" : {
+          "cannotLogIn" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cannotLogIn" ],
         "type" : "object"
       },
       "EndPreview" : {
@@ -2585,6 +3010,10 @@
           "place" : {
             "type" : "string"
           },
+          "placeRemovedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
           "raisedAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -2691,7 +3120,7 @@
             "type" : "integer"
           },
           "removedKind" : {
-            "enum" : [ "TITLE", "DESCRIPTION", "COMMENT", "NOTE", "RESOLUTION_NOTE", "REASON", "RATING_TEXT", "PHOTO" ],
+            "enum" : [ "TITLE", "DESCRIPTION", "PLACE", "COMMENT", "NOTE", "RESOLUTION_NOTE", "REASON", "RATING_TEXT", "PHOTO" ],
             "type" : "string"
           },
           "round" : {
@@ -2867,6 +3296,10 @@
       },
       "ImportCounts" : {
         "properties" : {
+          "existingPeopleAddressUnchanged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "linksToExistingPeople" : {
             "format" : "int32",
             "type" : "integer"
@@ -2896,7 +3329,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "linksToExistingPeople", "newFlats", "newLinks", "newPeople", "newWings", "unchangedFlats", "unchangedLinks" ],
+        "required" : [ "existingPeopleAddressUnchanged", "linksToExistingPeople", "newFlats", "newLinks", "newPeople", "newWings", "unchangedFlats", "unchangedLinks" ],
         "type" : "object"
       },
       "ImportPreview" : {
@@ -3082,6 +3515,11 @@
       },
       "InviteRequest" : {
         "properties" : {
+          "email" : {
+            "format" : "email",
+            "minLength" : 1,
+            "type" : "string"
+          },
           "mobile" : {
             "minLength" : 1,
             "type" : "string"
@@ -3102,7 +3540,7 @@
             "uniqueItems" : true
           }
         },
-        "required" : [ "mobile", "name", "roles" ],
+        "required" : [ "email", "mobile", "name", "roles" ],
         "type" : "object"
       },
       "Item" : {
@@ -3413,6 +3851,11 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "deviceMark" : {
+            "description" : "MOBILE only: the deviceMark this phone has, sent back as it is, so that the phone stays known for the other people who logged in on it. Ignored on WEB, which has a cookie. An unknown, damaged or longer one is ignored, never refused.",
+            "maxLength" : 219,
+            "type" : "string"
+          },
           "mobile" : {
             "minLength" : 1,
             "type" : "string"
@@ -3479,6 +3922,22 @@
           }
         },
         "required" : [ "emailConfirmed", "flatLabels", "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
+        "type" : "object"
+      },
+      "MoneyReceived" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amount", "count" ],
         "type" : "object"
       },
       "MyBillFlat" : {
@@ -3696,6 +4155,11 @@
       },
       "MyFamilyRequest" : {
         "properties" : {
+          "email" : {
+            "format" : "email",
+            "minLength" : 1,
+            "type" : "string"
+          },
           "familyRelation" : {
             "enum" : [ "SPOUSE", "SON", "DAUGHTER", "FATHER", "MOTHER", "BROTHER", "SISTER", "OTHER_RELATIVE" ],
             "type" : "string"
@@ -3714,7 +4178,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "familyRelation", "mobile", "name" ],
+        "required" : [ "email", "familyRelation", "mobile", "name" ],
         "type" : "object"
       },
       "MyFamilyResult" : {
@@ -3908,6 +4372,33 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "NewAddressCodeRequest" : {
+        "properties" : {
+          "code" : {
+            "example" : "123456",
+            "pattern" : "^[0-9]{6}$",
+            "type" : "string"
+          },
+          "email" : {
+            "format" : "email",
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "email" ],
+        "type" : "object"
+      },
+      "NewAddressRequest" : {
+        "properties" : {
+          "email" : {
+            "format" : "email",
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
         "type" : "object"
       },
       "NewRateRequest" : {
@@ -4435,7 +4926,7 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "HELD_FOR_NEXT_DAY", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "result" : {
@@ -4452,7 +4943,7 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "HELD_FOR_NEXT_DAY", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
@@ -4482,7 +4973,7 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "HELD_FOR_NEXT_DAY", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
@@ -4823,6 +5314,10 @@
           "overdue" : {
             "type" : "boolean"
           },
+          "paymentStatus" : {
+            "enum" : [ "UNPAID", "PARTLY_PAID", "PAID" ],
+            "type" : "string"
+          },
           "title" : {
             "type" : "string"
           }
@@ -4933,6 +5428,11 @@
       },
       "OtpRequest" : {
         "properties" : {
+          "deviceMark" : {
+            "description" : "Phone only: the deviceMark of the last login on this phone, sent back as it is. The web app has it in a cookie that scripts cannot read. An unknown, damaged or longer one is ignored, never refused.",
+            "maxLength" : 219,
+            "type" : "string"
+          },
           "mobile" : {
             "minLength" : 1,
             "type" : "string"
@@ -5610,6 +6110,10 @@
       },
       "PersonChoice" : {
         "properties" : {
+          "email" : {
+            "format" : "email",
+            "type" : "string"
+          },
           "memberId" : {
             "format" : "uuid",
             "type" : "string"
@@ -5630,6 +6134,13 @@
       },
       "PersonDetails" : {
         "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "emailState" : {
+            "enum" : [ "MISSING", "NOT_CONFIRMED", "CONFIRMED" ],
+            "type" : "string"
+          },
           "firstLoginAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -5695,11 +6206,15 @@
             "type" : "integer"
           }
         },
-        "required" : [ "flatLabels", "id", "invitedAt", "maskedMobile", "name", "residences", "roles", "self", "status", "version" ],
+        "required" : [ "emailState", "flatLabels", "id", "invitedAt", "maskedMobile", "name", "residences", "roles", "self", "status", "version" ],
         "type" : "object"
       },
       "PersonListItem" : {
         "properties" : {
+          "emailState" : {
+            "enum" : [ "MISSING", "NOT_CONFIRMED", "CONFIRMED" ],
+            "type" : "string"
+          },
           "flatLabels" : {
             "items" : {
               "type" : "string"
@@ -5737,7 +6252,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "flatLabels", "id", "invitedAt", "maskedMobile", "name", "roles", "status" ],
+        "required" : [ "emailState", "flatLabels", "id", "invitedAt", "maskedMobile", "name", "roles", "status" ],
         "type" : "object"
       },
       "PreferenceChange" : {
@@ -5899,6 +6414,17 @@
           }
         },
         "required" : [ "code", "status", "title", "type" ],
+        "type" : "object"
+      },
+      "ProofCodeRequest" : {
+        "properties" : {
+          "code" : {
+            "example" : "123456",
+            "pattern" : "^[0-9]{6}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
         "type" : "object"
       },
       "Proposal" : {
@@ -6077,6 +6603,27 @@
         },
         "type" : "object"
       },
+      "ReportPeriod" : {
+        "properties" : {
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "MONTH", "FINANCIAL_YEAR" ],
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "from", "kind", "to", "value" ],
+        "type" : "object"
+      },
       "Residence" : {
         "properties" : {
           "current" : {
@@ -6239,6 +6786,10 @@
             "type" : "array"
           },
           "place" : {
+            "type" : "string"
+          },
+          "placeRemovedAt" : {
+            "format" : "date-time",
             "type" : "string"
           },
           "raisedAt" : {
@@ -6420,6 +6971,16 @@
           }
         },
         "required" : [ "requestKey" ],
+        "type" : "object"
+      },
+      "ServerStatus" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "UP" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
         "type" : "object"
       },
       "SkippedFlat" : {
@@ -6780,11 +7341,11 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "HELD_FOR_NEXT_DAY", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "enum" : [ "SENT", "NOT_SENT" ],
+            "enum" : [ "SENDING", "SENT", "NOT_SENT" ],
             "type" : "string"
           }
         },
@@ -6793,6 +7354,10 @@
       },
       "TestNotificationResult" : {
         "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "results" : {
             "items" : {
               "$ref" : "#/components/schemas/TestChannelResult"
@@ -6800,12 +7365,17 @@
             "type" : "array"
           }
         },
-        "required" : [ "results" ],
+        "required" : [ "id", "results" ],
         "type" : "object"
       },
       "TokenResponse" : {
         "properties" : {
           "accessToken" : {
+            "type" : "string"
+          },
+          "deviceMark" : {
+            "description" : "After a login on MOBILE: an opaque text. Keep it as it is in the secure store and send it with every code request and every login",
+            "maxLength" : 219,
             "type" : "string"
           },
           "expiresInSeconds" : {
@@ -6851,12 +7421,6 @@
       },
       "UpdateMeRequest" : {
         "properties" : {
-          "email" : {
-            "format" : "email",
-            "maxLength" : 254,
-            "minLength" : 0,
-            "type" : "string"
-          },
           "language" : {
             "minLength" : 1,
             "pattern" : "en|hi|mr",
@@ -7583,6 +8147,22 @@
           }
         }, {
           "in" : "query",
+          "name" : "billDateFrom",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "billDateTo",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
           "name" : "wingId",
           "required" : false,
           "schema" : {
@@ -7718,7 +8298,7 @@
     },
     "/api/v1/bills/{id}/cancel" : {
       "post" : {
-        "operationId" : "cancel_2",
+        "operationId" : "cancel_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -8749,7 +9329,7 @@
     },
     "/api/v1/complaints/{id}/start" : {
       "post" : {
-        "operationId" : "start",
+        "operationId" : "start_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -8835,6 +9415,84 @@
         "tags" : [ "complaint-controller" ]
       }
     },
+    "/api/v1/dashboard/collections" : {
+      "get" : {
+        "operationId" : "collections",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardCollections"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dashboard-controller" ]
+      }
+    },
+    "/api/v1/dashboard/complaints" : {
+      "get" : {
+        "operationId" : "complaints",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardComplaints"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dashboard-controller" ]
+      }
+    },
+    "/api/v1/dashboard/income-expenses" : {
+      "get" : {
+        "operationId" : "incomeExpenses",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardIncomeExpenses"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dashboard-controller" ]
+      }
+    },
     "/api/v1/dues" : {
       "get" : {
         "operationId" : "list_13",
@@ -8917,6 +9575,92 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DuesPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dues-controller" ]
+      }
+    },
+    "/api/v1/dues/export" : {
+      "get" : {
+        "description" : "Every match, not one page: page and size are ignored.",
+        "operationId" : "exportDues",
+        "parameters" : [ {
+          "description" : "field,asc or field,desc; as in the list",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "view",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "DUES", "ADVANCE" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "wingId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "overdueOnly",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "band",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "D1_30", "D31_60", "D61_90", "OVER_90" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "xlsx", "pdf" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
                 }
               }
             },
@@ -9149,6 +9893,13 @@
           }
         }, {
           "in" : "query",
+          "name" : "financialYear",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
           "name" : "category",
           "required" : false,
           "schema" : {
@@ -9223,6 +9974,85 @@
         "tags" : [ "expense-controller" ]
       }
     },
+    "/api/v1/expenses/export" : {
+      "get" : {
+        "description" : "Every match, not one page: page and size are ignored.",
+        "operationId" : "exportExpenses",
+        "parameters" : [ {
+          "description" : "field,asc or field,desc; as in the list",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "financialYear",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "ELECTRICITY", "WATER", "SECURITY", "HOUSEKEEPING", "REPAIRS_MAINTENANCE", "LIFT", "STAFF_SALARIES", "GARDEN_PEST_CONTROL", "INSURANCE", "TAXES_STATUTORY", "AUDIT_LEGAL_PROFESSIONAL", "EVENTS_FESTIVALS", "OFFICE_BANK_CHARGES", "OTHER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "enum" : [ "RECORDED", "WAITING_APPROVAL", "APPROVED", "REJECTED", "CANCELLED" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "xlsx" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-controller" ]
+      }
+    },
     "/api/v1/expenses/{id}" : {
       "get" : {
         "operationId" : "get_7",
@@ -9250,7 +10080,7 @@
         "tags" : [ "expense-controller" ]
       },
       "put" : {
-        "operationId" : "change_1",
+        "operationId" : "change_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9324,7 +10154,7 @@
     },
     "/api/v1/expenses/{id}/cancel" : {
       "post" : {
-        "operationId" : "cancel_1",
+        "operationId" : "cancel_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -10862,6 +11692,133 @@
         "tags" : [ "my-inbox-controller" ]
       }
     },
+    "/api/v1/me/login-email/change" : {
+      "delete" : {
+        "operationId" : "cancel_1",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "my-login-email-controller" ]
+      },
+      "get" : {
+        "operationId" : "state",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailChangeState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-login-email-controller" ]
+      },
+      "post" : {
+        "operationId" : "start",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailChangeState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-login-email-controller" ]
+      }
+    },
+    "/api/v1/me/login-email/change/current-code" : {
+      "post" : {
+        "operationId" : "proveCurrent",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProofCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailChangeState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-login-email-controller" ]
+      }
+    },
+    "/api/v1/me/login-email/change/new-address" : {
+      "post" : {
+        "operationId" : "newAddress",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewAddressRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailChangeState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-login-email-controller" ]
+      }
+    },
+    "/api/v1/me/login-email/change/new-code" : {
+      "post" : {
+        "operationId" : "finish",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewAddressCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-login-email-controller" ]
+      }
+    },
     "/api/v1/me/notification-settings" : {
       "get" : {
         "operationId" : "get_5",
@@ -10909,6 +11866,33 @@
     "/api/v1/me/test-notification" : {
       "post" : {
         "operationId" : "send",
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestNotificationResult"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "my-test-notification-controller" ]
+      }
+    },
+    "/api/v1/me/test-notification/{id}" : {
+      "get" : {
+        "operationId" : "result",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -11946,7 +12930,7 @@
         "tags" : [ "notice-controller" ]
       },
       "put" : {
-        "operationId" : "change",
+        "operationId" : "change_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -12887,6 +13871,102 @@
         "tags" : [ "payment-controller" ]
       }
     },
+    "/api/v1/payments/export" : {
+      "get" : {
+        "description" : "Every match, not one page: page and size are ignored.",
+        "operationId" : "exportPayments",
+        "parameters" : [ {
+          "description" : "field,asc or field,desc; as in the list",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "receivedFrom",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "receivedTo",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "wingId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "flatId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "mode",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "CASH", "CHEQUE", "UPI", "BANK_TRANSFER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "RECORDED", "REVERSED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "xlsx" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-controller" ]
+      }
+    },
     "/api/v1/payments/preview" : {
       "post" : {
         "operationId" : "preview",
@@ -13069,6 +14149,14 @@
           "schema" : {
             "type" : "boolean"
           }
+        }, {
+          "in" : "query",
+          "name" : "emailState",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "MISSING", "NOT_CONFIRMED", "CONFIRMED" ],
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -13102,6 +14190,24 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PersonDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/people/email-summary" : {
+      "get" : {
+        "operationId" : "emailSummary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailSummary"
                 }
               }
             },
@@ -13277,6 +14383,43 @@
         "tags" : [ "people-controller" ]
       }
     },
+    "/api/v1/people/{id}/login-email" : {
+      "put" : {
+        "operationId" : "change",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePersonEmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PersonDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-login-email-controller" ]
+      }
+    },
     "/api/v1/people/{id}/mobile" : {
       "put" : {
         "operationId" : "changeMobile",
@@ -13351,6 +14494,154 @@
         "tags" : [ "people-controller" ]
       }
     },
+    "/api/v1/reports/collections-expenses" : {
+      "get" : {
+        "operationId" : "collectionsAndExpenses",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "financialYear",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CollectionsReport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/v1/reports/collections-expenses/export" : {
+      "get" : {
+        "operationId" : "exportCollectionsAndExpenses",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "financialYear",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "xlsx", "pdf" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/v1/reports/complaint-statistics" : {
+      "get" : {
+        "operationId" : "complaintStatistics",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "financialYear",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComplaintStatistics"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/v1/reports/complaint-statistics/export" : {
+      "get" : {
+        "operationId" : "exportComplaintStatistics",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "financialYear",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "xlsx", "pdf" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
     "/api/v1/society" : {
       "get" : {
         "operationId" : "get_1",
@@ -13393,6 +14684,24 @@
           }
         },
         "tags" : [ "society-controller" ]
+      }
+    },
+    "/api/v1/status" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ServerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "status-controller" ]
       }
     },
     "/api/v1/wings" : {

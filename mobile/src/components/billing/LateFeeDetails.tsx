@@ -9,8 +9,9 @@ export function LateFeeDetails({ bill }: { bill: BillDetails }) {
   const { t } = useTranslation();
   const rule = bill.lateFeeRule;
   const items = bill.lateFeeItems ?? [];
+  const earlier = bill.earlierDuesAmount;
   const waiver = bill.lateFeeWaiver;
-  if ((!rule || rule.method === 'OFF') && items.length === 0 && !waiver) return null;
+  if ((!rule || rule.method === 'OFF') && items.length === 0 && !earlier && !waiver) return null;
   return (
     <View style={styles.box} testID="late-fee-details">
       {rule && rule.method && rule.method !== 'OFF' ? (
@@ -22,7 +23,7 @@ export function LateFeeDetails({ bill }: { bill: BillDetails }) {
           })}
         </Text>
       ) : null}
-      {items.length > 0 ? <Text style={styles.title}>{t('billing.bill.lateFeeHow')}</Text> : null}
+      {items.length > 0 || earlier ? <Text style={styles.title}>{t('billing.bill.lateFeeHow')}</Text> : null}
       {items.map((i) => (
         <View key={i.billNumber} style={styles.line} testID={`late-fee-item-${i.billNumber}`}>
           <Text style={styles.text}>
@@ -33,6 +34,13 @@ export function LateFeeDetails({ bill }: { bill: BillDetails }) {
           <Text style={styles.amount}>{formatInr(i.amount ?? '0')}</Text>
         </View>
       ))}
+      {/* the late bills this person may not see are one sum, without number, days or date (B-052) */}
+      {earlier ? (
+        <View style={styles.line} testID="late-fee-earlier">
+          <Text style={styles.text}>{t('billing.bill.lateFeeEarlier')}</Text>
+          <Text style={styles.amount}>{formatInr(earlier)}</Text>
+        </View>
+      ) : null}
       {waiver ? (
         <View testID="late-fee-waiver">
           <Text style={styles.title}>{t('billing.bill.waived', { amount: formatInr(waiver.amount ?? '0') })}</Text>

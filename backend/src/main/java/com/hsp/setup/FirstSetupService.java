@@ -2,8 +2,10 @@ package com.hsp.setup;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.db.AdvisoryLock;
+import com.hsp.common.security.KeyedHasher;
 import com.hsp.common.security.OperatorAuthentication;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.people.entity.Member;
@@ -31,9 +33,9 @@ public class FirstSetupService {
     }
 
     /** The inputs, checked: a message for the operator when one is wrong. */
-    public record Input(String societyName, String adminName, MobileNumber adminMobile) {
+    public record Input(String societyName, String adminName, MobileNumber adminMobile, EmailAddress adminEmail) {
 
-        public static Input validated(String societyName, String adminName, String adminMobile) {
+        public static Input validated(String societyName, String adminName, String adminMobile, String adminEmail) {
             String society = societyName == null ? "" : societyName.trim();
             String admin = adminName == null ? "" : adminName.trim();
             if (society.length() < 2 || society.length() > 150) {
@@ -44,7 +46,9 @@ public class FirstSetupService {
             }
             MobileNumber mobile = MobileNumber.parse(adminMobile).orElseThrow(() -> new IllegalArgumentException(
                     "The admin mobile number is not a valid Indian mobile number (HSP_SETUP_ADMIN_MOBILE)."));
-            return new Input(society, admin, mobile);
+            EmailAddress email = EmailAddress.parse(adminEmail).orElseThrow(() -> new IllegalArgumentException(
+                    "The admin needs a valid e-mail address, the login codes go there (HSP_SETUP_ADMIN_EMAIL)."));
+            return new Input(society, admin, mobile, email);
         }
     }
 
@@ -54,9 +58,11 @@ public class FirstSetupService {
     private final AuditLog audit;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final KeyedHasher hasher;
 
     public FirstSetupService(SocietyStore societies, PeopleCommandService people, AdvisoryLock lock, AuditLog audit,
-            TransactionTemplate tx, Clock clock) {
+            TransactionTemplate tx, Clock clock, KeyedHasher hasher) {
+        this.hasher = hasher;
         this.societies = societies;
         this.people = people;
         this.lock = lock;
@@ -78,9 +84,10 @@ public class FirstSetupService {
                     return Result.ALREADY_SET_UP;
                 }
                 societies.insert(societyId, input.societyName(), clock.instant(), OperatorAuthentication.NAME);
-                Member admin = people.createFirstAdmin(input.adminName(), input.adminMobile());
+                Member admin = people.createFirstAdmin(input.adminName(), input.adminMobile(), input.adminEmail());
                 audit.record(AuditAction.SETUP, societyId, new AuditLog.Target("member", admin.getId()),
-                        Map.of("society", input.societyName(), "adminMobile", input.adminMobile().masked()));
+                        Map.of("society", input.societyName(), "adminMobile", input.adminMobile().masked(), "adminEmail", input.adminEmail().masked(),
+                                "path", "OPERATOR", "emailHash", hasher.hash(input.adminEmail().hashKey())));
                 return Result.CREATED;
             }));
             return result;

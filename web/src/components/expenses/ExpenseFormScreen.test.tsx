@@ -74,6 +74,22 @@ describe('new expense (S-46; F-007 US-1)', () => {
     expect(s.count(CREATE)).toBe(0);
   });
 
+  it('says what to change in the vendor and in an amount with commas (B-059)', async () => {
+    const s = server();
+    renderApp(<ExpenseFormScreen />, { fetch: s.fetch });
+    await type('Paid to', '<b>x</b>');
+    await type('Amount (₹)', '12,500.00');
+    await save();
+    expect(await screen.findByText('Paid to must start with a letter or a digit.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Paid to')).toHaveAccessibleDescription(
+      /Paid to must start with a letter or a digit\./,
+    );
+    expect(screen.getByLabelText('Amount (₹)')).toHaveAccessibleDescription(
+      'Type the amount without commas, for example 12500.00.',
+    );
+    expect(s.count(CREATE)).toBe(0);
+  });
+
   it('saves with the uploaded file and opens the expense', async () => {
     const s = server();
     renderApp(<ExpenseFormScreen />, { fetch: s.fetch });
@@ -113,6 +129,8 @@ describe('new expense (S-46; F-007 US-1)', () => {
     ['the storage does not answer', false, pdf, () => problem(503, 'FILE_STORAGE_UNAVAILABLE')],
     ['the storage does not answer, approval On', true, pdf, () => problem(503, 'FILE_STORAGE_UNAVAILABLE')],
     ['the server refuses it', false, pdf, () => problem(422, 'FILE_REFUSED', { reason: 'UNREADABLE' })],
+    ['the virus check refuses it', false, pdf, () => problem(422, 'FILE_REFUSED', { reason: 'VIRUS' })],
+    ['the virus check is not available', true, pdf, () => problem(503, 'FILE_SCAN_UNAVAILABLE')],
     ['the upload limit is reached', true, pdf, () => problem(429, 'RATE_LIMITED', { retryAfterSeconds: 60 })],
     ['its kind is not accepted', false, gif, () => json({}, 500)],
   ])('saves nothing without the chosen file: %s (F-008 AC-1.13, 1.14)', async (_, approvalRequired, file, answer) => {

@@ -51,14 +51,22 @@ final class GuardRails {
             "com.hsp.people.store.AccessDirectory",
             "com.hsp.auth.store.LoginCodeStore",
             "com.hsp.auth.store.SessionStore",
+            // F-025 (V33): the marks of known devices are no entities, like the sessions; one narrow function
+            "com.hsp.auth.store.KnownDeviceStore",
+            // B-089 (V37): operator_pass is not a JPA entity (keyed hashes, asked before the login), one narrow function
+            "com.hsp.auth.store.OperatorPassStore",
             "com.hsp.common.audit.AuditLog",
+            // B-096 (V38): the application cannot read audit_log; two narrow functions answer two questions about one member
+            "com.hsp.common.audit.AuditTrail",
             "com.hsp.common.db.AdvisoryLock",
             "com.hsp.society.store.SocietyStore",
             "com.hsp.billing.store.BillingSocietyStore",
             // F-010 (ADR-007 amendment 2026-12-21): request insert ON CONFLICT, SKIP LOCKED claims, two narrow functions
             "com.hsp.notification.store.NotificationStore",
-            // F-010 slice B: the e-mail daily counter and the masked address
+            // F-010 slice B: the masked address of a Delivery
             "com.hsp.notification.store.EmailStore",
+            // F-025 (V29): the counters of the mail classes and of the target addresses are no entities (upsert and count), two narrow functions
+            "com.hsp.notification.email.MailBudgetStore",
             // F-010 slice C: device_registration is not a JPA entity (rows really deleted on logout), one narrow function
             "com.hsp.notification.device.DeviceStore",
             // F-007 (ADR-017): one narrow function, the societies with files to delete
@@ -67,11 +75,20 @@ final class GuardRails {
             "com.hsp.complaint.store.ComplaintStore",
             // F-009 (B-063, ADR-017 amendment C): upload_attempt is not a JPA entity (insert and count only), one narrow function
             "com.hsp.common.storage.internal.UploadTries",
+            // F-012 (ADR-018): export_attempt is not a JPA entity (insert and count only), one narrow function
+            "com.hsp.common.export.ExportTries",
+            // F-025 (V32): action_attempt is not a JPA entity (insert and count only), one narrow function
+            "com.hsp.common.limit.ActionTries",
+            // B-073 (V36): operator_warning is not a JPA entity (upserts of one statement), one narrow function
+            "com.hsp.common.ops.OperatorWarningStore",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",
             "com.hsp.common.tenancy.RowLevelSecurityConfig",
             "com.hsp.common.tenancy.DatabaseRoleCheck",
+            // B-030 (ADR-019): migrates as the owner, or compares the version; the command hands it the connection pool
+            "com.hsp.common.tenancy.DatabaseStart",
+            "com.hsp.setup.MigrateCommand",
             "com.hsp.common.tenancy.DatabaseRefusal");
 
     /** The entity manager and the Hibernate session: only the two classes that build the repositories. */
@@ -84,24 +101,28 @@ final class GuardRails {
     /** Changing the society: the whole tenancy package, and these classes with only these calls. */
     static final String TENANCY_PACKAGE = "com.hsp.common.tenancy";
 
-    static final Map<String, Set<String>> SOCIETY_CONTEXT_ALLOWED = Map.of(
-            "com.hsp.common.security.SocietyContextFilter", Set.of("set", "clear"),
-            "com.hsp.setup.FirstSetupService", Set.of("runAs"),
+    static final Map<String, Set<String>> SOCIETY_CONTEXT_ALLOWED = Map.ofEntries(
+            Map.entry("com.hsp.common.security.SocietyContextFilter", Set.of("set", "clear")),
+            Map.entry("com.hsp.setup.FirstSetupService", Set.of("runAs")),
+            // B-004 (P1 fix round, SEC-25): a renewal has no login; the count of its audit rows is written for the society of its session, after its transaction
+            Map.entry("com.hsp.auth.service.RenewedAgainAudit", Set.of("runAs")),
             // F-024: change-mobile finds the society of the person first, then works inside it
-            "com.hsp.setup.SetupCommand", Set.of("runAs"),
+            Map.entry("com.hsp.setup.SetupCommand", Set.of("runAs")),
             // F-004: the automatic bill run works inside each society in turn (design 5.6)
-            "com.hsp.billing.service.BillingAutoRunJob", Set.of("runAs"),
+            Map.entry("com.hsp.billing.service.BillingAutoRunJob", Set.of("runAs")),
             // F-010 (D-12, design 8.2): the automatic Dues reminders work inside each society with them On in turn
-            "com.hsp.billing.service.DuesReminderJob", Set.of("runAs"),
+            Map.entry("com.hsp.billing.service.DuesReminderJob", Set.of("runAs")),
             // F-007 (ADR-017, design 5.1.6): the purge job works inside each society with files to delete in turn
-            "com.hsp.common.storage.internal.FilePurgeJob", Set.of("runAs"),
+            Map.entry("com.hsp.common.storage.internal.FilePurgeJob", Set.of("runAs")),
             // F-009 (design 8.1): the clock of the complaints works inside each society with work in turn
-            "com.hsp.complaint.service.ComplaintClockJob", Set.of("runAs"),
+            Map.entry("com.hsp.complaint.service.ComplaintClockJob", Set.of("runAs")),
             // F-010 (ADR-007 amendment): the worker works inside each society with work in turn (design 5.3); the Delivery worker
             // gives its sender threads the society of the claimed Deliveries (design 5.4 step 3), outside a transaction
-            "com.hsp.notification.service.NotificationWorker", Set.of("runAs"),
-            "com.hsp.notification.delivery.DeliveryWorker", Set.of("runAs"),
-            "com.hsp.notification.delivery.NotificationDispatcher", Set.of("runAs"));
+            Map.entry("com.hsp.notification.service.NotificationWorker", Set.of("runAs")),
+            Map.entry("com.hsp.notification.delivery.DeliveryWorker", Set.of("runAs")),
+            Map.entry("com.hsp.notification.delivery.NotificationDispatcher", Set.of("runAs")),
+            // B-044 (design 5.7): the stored push tokens are encrypted inside each society with such rows in turn
+            Map.entry("com.hsp.notification.device.PushTokenEncryption", Set.of("runAs")));
 
     // ---- F-024 (ADR-007 amendment, ADR-012): the society binding and the narrow cross-society paths ----
 
@@ -116,18 +137,21 @@ final class GuardRails {
     private static final String HSP_REPOSITORY = "com.hsp.common.entity.HspRepository";
 
     /** G-F24-1: the calls that bind the society or load the key. Only the tenancy package may make them. */
-    static final Set<String> BINDER_CALLS = Set.of("bindCurrentSociety", "loadKey");
+    static final Set<String> BINDER_CALLS = Set.of("bindCurrentSociety", "loadKey", "storeKey", "useKey");
 
     /**
      * G-F24-2: each narrow path (owner class + method) and the only classes that may call it (design 5.3). A caller that is not
      * on its line is a violation, so a new caller needs a line here and a line in ADR-007.
      */
     static final Map<String, Set<String>> NARROW_PATH_CALLERS = Map.ofEntries(
-            Map.entry(ACCESS_DIRECTORY + ".findByMobile", Set.of("com.hsp.auth.service.LoginCodeService")),
+            // F-025 (V30, ADR-012 amendment 2026-12-27): the person behind a number with the address of his code, and the confirmation by a login
+            Map.entry(ACCESS_DIRECTORY + ".findForLogin", Set.of("com.hsp.auth.service.LoginCodeResolver", "com.hsp.auth.service.LoginCodeService", "com.hsp.auth.service.OperatorPasses")),
+            Map.entry(ACCESS_DIRECTORY + ".confirmLoginEmail", Set.of("com.hsp.auth.service.LoginCodeService")),
             Map.entry(ACCESS_DIRECTORY + ".recordLogin", Set.of("com.hsp.auth.service.LoginCodeService")),
             Map.entry(ACCESS_DIRECTORY + ".loadAccess", Set.of("com.hsp.auth.service.SessionService", "com.hsp.auth.service.SessionAuthenticator")),
             Map.entry(ACCESS_DIRECTORY + ".mobileInUse", Set.of(PEOPLE_COMMANDS)),
             Map.entry(ACCESS_DIRECTORY + ".societyOfMobile", Set.of(PEOPLE_COMMANDS)),
+            Map.entry(ACCESS_DIRECTORY + ".loginEmailReport", Set.of("com.hsp.auth.service.LoginReadinessReport")),
             Map.entry(ACCESS_DIRECTORY + ".mobilesInUse", Set.of("com.hsp.people.service.ResidentAccessService")),
             Map.entry(SOCIETY_STORE + ".anyExists", Set.of("com.hsp.setup.FirstSetupService")),
             Map.entry(SOCIETY_STORE + ".insert", Set.of("com.hsp.setup.FirstSetupService")),
@@ -138,14 +162,46 @@ final class GuardRails {
             // F-010 (design 4.2): the societies with notification work, and the retention
             Map.entry("com.hsp.notification.store.NotificationStore.societiesWithWork", Set.of("com.hsp.notification.service.NotificationWorker")),
             Map.entry("com.hsp.notification.store.NotificationStore.purgeOld", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
+            // F-025 (ADR-012 amendment 2026-12-27): the number of active societies, and the mail counters of all societies
+            Map.entry("com.hsp.notification.email.MailBudgetStore.activeSocieties", Set.of("com.hsp.notification.email.MailBudget")),
+            Map.entry("com.hsp.notification.email.MailBudgetStore.purge", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
+            // B-091 (V38): messages of all societies that found no place for 3 days; and the place of a code of a change, taken in its request
+            Map.entry("com.hsp.notification.store.NotificationStore.purgeHeldMail", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
+            Map.entry("com.hsp.notification.email.MailBudget.takeInRequest", Set.of("com.hsp.notification.service.DefaultAddressProofs")),
+            // B-096 (V38): what the record of actions says about one member
+            Map.entry("com.hsp.common.audit.AuditTrail.hadRoleSince", Set.of("com.hsp.account.service.AddressChangeMessages")),
+            Map.entry("com.hsp.common.audit.AuditTrail.loginChangesByOthers", Set.of("com.hsp.account.service.AddressChangeMessages")),
+            // F-025 design 5.4: the mail places of a login code go only through the port LoginCodePlaces
+            Map.entry("com.hsp.notification.email.MailBudget.takeForLoginCode", Set.of("com.hsp.notification.email.MailLoginCodePlaces")),
             // F-007 (ADR-012 X-10): the societies with files to delete
             Map.entry("com.hsp.common.storage.internal.StoredFileStore.societiesWithWork", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-009 (ADR-012 X-11): upload tries of all societies older than 24 hours
             Map.entry("com.hsp.common.storage.internal.UploadTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
+            // F-012 (ADR-012 amendment): export counts of all societies older than 24 hours
+            Map.entry("com.hsp.common.export.ExportTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
+            // F-025 (V32): counted actions of all societies older than 48 hours
+            Map.entry("com.hsp.common.limit.ActionTries.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
+            // B-073 (V36): warnings to the operator that ended 30 days ago
+            Map.entry("com.hsp.common.ops.OperatorWarningStore.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
+            // F-025 (V33): known devices of all societies without a login for 90 days
+            Map.entry("com.hsp.auth.store.KnownDeviceStore.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
+            // B-089 (V37): passes of the operator that ended 24 hours ago; and only his command opens a number, no endpoint and no screen (D-5)
+            Map.entry("com.hsp.auth.store.OperatorPassStore.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
+            Map.entry("com.hsp.auth.store.OperatorPassStore.insert", Set.of("com.hsp.auth.service.OperatorPasses")),
+            Map.entry("com.hsp.auth.service.OperatorPasses.open", Set.of("com.hsp.setup.SetupCommand")),
+            // F-025 design 5.8: a login address is replaced in one place, which has proved or confirmed it, holds the locks and tells both mailboxes;
+            // nobody else takes the lock of the logins of a number, so its place in the order of locks stays the first
+            Map.entry("com.hsp.people.entity.Person.setEmail", Set.of("com.hsp.people.entity.Person", "com.hsp.people.service.LoginAddresses")),
+            Map.entry("com.hsp.people.service.LoginAddresses.replace", Set.of("com.hsp.account.service.AddressChanges")),
+            Map.entry("com.hsp.auth.service.LoginGuard.lock", Set.of("com.hsp.account.service.AddressChanges")),
+            Map.entry("com.hsp.auth.service.LoginGuard.afterAddressChange", Set.of("com.hsp.account.service.AddressChanges")),
             // F-009 (ADR-012 X-12): the societies with complaints that are not closed, or closed ones with photos
             Map.entry("com.hsp.complaint.store.ComplaintStore.societiesWithWork", Set.of("com.hsp.complaint.service.ComplaintClockJob")),
             // F-010 slice C (design 4.2): a phone that logs in to another society releases its token there
-            Map.entry("com.hsp.notification.device.DeviceStore.releaseTokenElsewhere", Set.of("com.hsp.notification.device.DeviceRegistrationService")));
+            Map.entry("com.hsp.notification.device.DeviceStore.releaseTokenElsewhere", Set.of("com.hsp.notification.device.DeviceRegistrationService")),
+            // B-044 (V40): the keys of the stored tokens over all societies; and only the command of the operator changes them
+            Map.entry("com.hsp.notification.device.DeviceStore.keysInUse", Set.of("com.hsp.notification.device.PushTokenEncryption")),
+            Map.entry("com.hsp.notification.api.DeviceTokenKeys.renew", Set.of("com.hsp.setup.SetupCommand")));
 
     /** Platform-level entities: not tied to one society (ADR-005, ADR-007 point 4). Every other entity extends BaseEntity. */
     static final List<String> PLATFORM_ENTITIES = List.of("com.hsp.society.entity.Society", "com.hsp.people.entity.Person");
@@ -211,7 +267,9 @@ final class GuardRails {
             // SEC-24 (S24-1): Hibernate's other standard functions, each shown by a good example in com.hsp.goodexamples
             "year", "month", "day", "hour", "minute", "second", "week", "quarter", "epoch", "left", "right", "position",
             "truncate", "trunc", "greatest", "least", "array_contains", "array_length", "array_position", "id", "fk",
-            "local_date", "local_datetime", "instant", "format", "collate");
+            "local_date", "local_datetime", "instant", "format", "collate",
+            // B-098: also a standard function of Hibernate; it reads one text and one pattern, and the pattern is a constant of the code
+            "regexp_like");
     private static final Pattern ENTITY_NAME_SPEL = Pattern.compile("#\\{\\s*#entityName\\s*}");
     /** SEC-24: the whole dotted name before a bracket, so {@code pg_catalog.set_config(} is seen and not skipped after the dot. */
     private static final Pattern NAME_BEFORE_BRACKET =
@@ -484,6 +542,25 @@ final class GuardRails {
     static final ArchRule COMPLAINTS_STAY_ALONE = noClasses()
             .that().resideInAPackage("com.hsp.complaint..")
             .should().dependOnClassesThat().resideInAnyPackage("com.hsp.billing..", "com.hsp.expense..", "com.hsp.notice..")
+            .allowEmptyShould(true);
+
+    /** F-012 (ADR-018, design 5.7): the reports ask services for figures; they have no repository, no entity and so no sum of their own. The kinds and states are entity enums. */
+    static final ArchRule REPORT_ASKS_ONLY_FIGURE_SERVICES = noClasses()
+            .that().resideInAPackage("com.hsp.report..")
+            .should().dependOnClassesThat(DescribedPredicate.describe("are repositories or entities of HSP, no enums",
+                    (JavaClass c) -> c.getPackageName().startsWith("com.hsp.") && (c.getPackageName().contains(".repository") || c.getPackageName().contains(".entity")) && !c.isEnum()))
+            .allowEmptyShould(true);
+
+    /** F-012 (ADR-018): the reports sit above the features; no feature knows them. */
+    static final ArchRule NOBODY_USES_REPORT = noClasses()
+            .that().resideInAPackage("com.hsp..").and().resideOutsideOfPackage("com.hsp.report..")
+            .should().dependOnClassesThat().resideInAPackage("com.hsp.report..")
+            .allowEmptyShould(true);
+
+    /** F-025 design 5.8: only the operator command uses {@code account}, so no feature can reach the change of an address past its rules. */
+    static final ArchRule NOBODY_USES_ACCOUNT = noClasses()
+            .that().resideOutsideOfPackages("com.hsp.account..", "com.hsp.setup..")
+            .should().dependOnClassesThat().resideInAPackage("com.hsp.account..")
             .allowEmptyShould(true);
 
     /** F-009 (trap 5, AC-4.4): the reads that hold internal notes and steps of the committee are for the handler view only. */

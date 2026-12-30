@@ -1,10 +1,10 @@
 package com.hsp.common.tenancy;
 
-import java.sql.Connection;
 import javax.sql.DataSource;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
@@ -32,19 +32,15 @@ public class RowLevelSecurityConfig {
         };
     }
 
-    /** Role check BEFORE Flyway (so no grant goes to a wrong role), migrate, load the binding key, check again. */
+    /** Local, test and dev migrate at the start; a server only compares ({@link DatabaseStart}, ADR-019). */
     @Bean
-    FlywayMigrationStrategy rowLevelSecurityMigration(DataSource dataSource, DatabaseRoleCheck check, DatabaseSocietyBinder binder) {
+    FlywayMigrationStrategy rowLevelSecurityMigration(DataSource dataSource, DatabaseStart start, @Value("${hsp.db.migrate-at-start:true}") boolean migrateAtStart) {
         return flyway -> {
-            // the owner is whoever Flyway really connects as (its configuration does not always carry the user name)
-            check.beforeMigration(dataSource, check.currentUserOf(flyway.getConfiguration().getDataSource()));
-            flyway.migrate();
-            try (Connection owner = flyway.getConfiguration().getDataSource().getConnection()) {
-                binder.loadKey(owner);
-            } catch (java.sql.SQLException e) {
-                throw new IllegalStateException("The server does not start: the society binding key cannot be read through the owner connection.", e);
+            if (migrateAtStart) {
+                start.migrate(flyway, dataSource);
+            } else {
+                start.compare(flyway, dataSource);
             }
-            check.afterMigration(dataSource);
         };
     }
 

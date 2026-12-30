@@ -16,6 +16,7 @@ import com.hsp.common.testsupport.MutableClock;
 import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.society.entity.Society;
 import java.time.Duration;
@@ -52,6 +53,12 @@ class LoginCodeIT extends AbstractIntegrationTest {
     JdbcTemplate jdbc = OwnerJdbc.template();
     @Autowired com.hsp.auth.store.LoginCodeStore codeStore;
     @Autowired com.hsp.auth.store.SessionStore sessionStore;
+    @Autowired com.hsp.common.limit.ActionTries actionTries;
+    @Autowired com.hsp.auth.store.KnownDeviceStore knownDevices;
+    @Autowired com.hsp.auth.store.OperatorPassStore operatorPasses;
+
+    @Autowired
+    com.hsp.common.ops.OperatorWarningStore operatorWarnings;
     @Autowired com.hsp.auth.service.HmacHasher hasher;
 
     private String address;
@@ -84,7 +91,7 @@ class LoginCodeIT extends AbstractIntegrationTest {
         MobileNumber m = activeNumber();
         api.requestCode(m, address).andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.maskedMobile").value(m.masked()))
-                .andExpect(jsonPath("$.expiresInSeconds").value(300))
+                .andExpect(jsonPath("$.expiresInSeconds").value(600))
                 .andExpect(jsonPath("$.resendAfterSeconds").value(60));
         assertThat(sender.count(m)).isEqualTo(1);
         assertThat(code(m)).matches("[0-9]{6}");
@@ -337,12 +344,21 @@ class LoginCodeIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void aCodeOlderThanFiveMinutesIsNotValid() throws Exception {
+    void aCodeOlderThanTenMinutesIsNotValid() throws Exception {
         MobileNumber m = activeNumber();
         api.requestCode(m, address).andExpect(status().isAccepted());
         String code = code(m);
-        clock.advance(Duration.ofMinutes(5).plusSeconds(1));
+        clock.advance(Duration.ofMinutes(10).plusSeconds(1));
         api.login(m, code, "WEB").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_NOT_VALID"));
+    }
+
+    /** F-025 AC-3.3: a mail may take a while, so a code works for ten minutes. */
+    @Test
+    void aCodeStillWorksAfterNineMinutes() throws Exception {
+        MobileNumber m = activeNumber();
+        api.requestCode(m, address).andExpect(status().isAccepted());
+        clock.advance(Duration.ofMinutes(9).plusSeconds(50));
+        api.login(m, code(m), "WEB").andExpect(status().isOk());
     }
 
     @Test
@@ -356,6 +372,98 @@ class LoginCodeIT extends AbstractIntegrationTest {
         api.requestCode(m, address).andExpect(status().isAccepted());
         jdbc.update("update society_member set status = 'DEACTIVATED' where person_id = (select id from person where mobile = ?)", m.e164());
         api.login(m, code(m), "WEB").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_INCORRECT"));
+    }
+
+    private String requestId(MobileNumber m) {
+        return api.lastRequestId(m);
+    }
+
+    private void setEmail(MobileNumber m, String email) {
+        jdbc.update("update person set email = ?, email_confirmed_at = null where mobile = ?", email, m.e164());
+    }
+
+    private Boolean emailConfirmed(MobileNumber m) {
+        return jdbc.queryForObject("select email_confirmed_at is not null from person where mobile = ?", Boolean.class, m.e164());
+    }
+
+    private List<String> confirmations(MobileNumber m) {
+        return jdbc.queryForList("select detail::text from audit_log where action = 'EMAIL_CONFIRMED' and actor = (select id::text from person where mobile = ?)",
+                String.class, m.e164());
+    }
+
+    /** F-025 AC-3.4: the code belongs to the address it was mailed to. After a change it is refused like any code that is not valid, once and for all. */
+    @Test
+    void aCodeMailedToAnotherAddressIsNotValid() throws Exception {
+        MobileNumber m = activeNumber();
+        api.requestCode(m, address).andExpect(status().isAccepted());
+        String old = TestPeople.emailOf(m);
+        setEmail(m, "new" + old);
+        api.login(m, code(m), "WEB").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_NOT_VALID"));
+        assertThat(emailConfirmed(m)).isFalse();
+        assertThat(jdbc.queryForObject("select count(*) from login_session where person_id = (select id from person where mobile = ?)", Integer.class, m.e164()))
+                .isZero();
+        // also not after the address is changed back
+        setEmail(m, old);
+        api.login(m, code(m), "WEB").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_NOT_VALID"));
+    }
+
+    /** Upper and lower case are the same mailbox (AC-6.2 of US-6), so such a change does not refuse the code. */
+    @Test
+    void aChangeOfUpperAndLowerCaseKeepsTheCode() throws Exception {
+        MobileNumber m = activeNumber();
+        api.requestCode(m, address).andExpect(status().isAccepted());
+        setEmail(m, TestPeople.emailOf(m).toUpperCase());
+        api.login(m, code(m), "WEB").andExpect(status().isOk());
+        assertThat(emailConfirmed(m)).isTrue();
+    }
+
+    /** F-025 AC-5.1, 5.2: the code goes to an address that is not confirmed; the login confirms it and says so once; a wrong code confirms nothing. */
+    @Test
+    void aLoginConfirmsTheAddressOnceAndAWrongCodeDoesNot() throws Exception {
+        MobileNumber m = activeNumber();
+        assertThat(emailConfirmed(m)).isFalse();
+        api.requestCode(m, address).andExpect(status().isAccepted());
+        String code = code(m);
+        api.login(m, code.equals("111111") ? "222222" : "111111", "WEB").andExpect(status().isBadRequest());
+        assertThat(emailConfirmed(m)).isFalse();
+        assertThat(confirmations(m)).isEmpty();
+        api.login(m, code, "WEB").andExpect(status().isOk());
+        assertThat(emailConfirmed(m)).isTrue();
+        assertThat(confirmations(m)).singleElement().asString().contains("\"path\": \"login\"").doesNotContain("@");
+        clock.advance(Duration.ofSeconds(61));
+        api.requestCode(m, address).andExpect(status().isAccepted());
+        api.login(m, code(m), "WEB").andExpect(status().isOk());
+        assertThat(confirmations(m)).as("already confirmed: no second record").hasSize(1);
+    }
+
+    /** F-025 AC-7.1, 4.1: a person without an address gets the same answer as an unknown number, and no code can log him in. */
+    @Test
+    void aPersonWithoutAnAddressIsLikeAnUnknownNumber(CapturedOutput output) throws Exception {
+        MobileNumber m = activeNumber();
+        TestPeople.withoutAddress(jdbc, jdbc.queryForObject("select id from person where mobile = ?", UUID.class, m.e164()));
+        MobileNumber unknown = TestLogin.randomMobile();
+        String a = strip(api.requestCode(m, address).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).replace(m.masked(), "N");
+        String b = strip(api.requestCode(unknown, address).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).replace(unknown.masked(), "N");
+        assertThat(a.replace(requestId(m), "ID")).isEqualTo(b.replace(requestId(unknown), "ID"));
+        assertThat(sender.count(m)).isZero();
+        for (MobileNumber number : List.of(m, unknown)) {
+            assertThat(jdbc.queryForObject("select deliverable or mail_hash is not null from login_code where id = ?::uuid", Boolean.class, requestId(number))).isFalse();
+            api.login(number, "123456", "WEB").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_INCORRECT"));
+        }
+        assertThat(output.getAll()).doesNotContain("A login code could not");
+    }
+
+    /** F-025 AC-3.9, 14.3: a code request leaves nothing in the notification service: no request, no Delivery, no Inbox item, and no switch is read. */
+    @Test
+    void aCodeIsNoNotification() throws Exception {
+        // every row of these tables has a society (NOT NULL): the society of this class has none, and other tests or the jobs cannot change that
+        String count = "select (select count(*) from notification_request where society_id = ?) + (select count(*) from delivery where society_id = ?)"
+                + " + (select count(*) from inbox_item where society_id = ?)";
+        UUID own = society.getId();
+        MobileNumber m = activeNumber();
+        api.requestCode(m, address).andExpect(status().isAccepted());
+        assertThat(sender.count(m)).isEqualTo(1);
+        assertThat(jdbc.queryForObject(count, Long.class, own, own, own)).isZero();
     }
 
     @Test
@@ -384,15 +492,15 @@ class LoginCodeIT extends AbstractIntegrationTest {
     void atMostFiveCodesPerNumberInAnHourAndTenInADay() throws Exception {
         MobileNumber m = activeNumber();
         for (int i = 0; i < 5; i++) {
-            api.requestCode(m, address).andExpect(status().isAccepted());
+            api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
             clock.advance(Duration.ofSeconds(61));
         }
         // the first request was 305 seconds ago: the sixth in the hour is refused until it is 60 minutes old
-        api.requestCode(m, address).andExpect(status().isTooManyRequests())
+        api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.retryAfterSeconds").value(60 * 60 - 305));
         clock.advance(Duration.ofMinutes(56));
         for (int i = 0; i < 5; i++) {
-            api.requestCode(m, address).andExpect(status().isAccepted());
+            api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
             clock.advance(Duration.ofSeconds(61));
             if (i == 4) {
                 break;
@@ -400,10 +508,10 @@ class LoginCodeIT extends AbstractIntegrationTest {
         }
         // 10 in 24 hours reached
         clock.advance(Duration.ofMinutes(61));
-        api.requestCode(m, address).andExpect(status().isTooManyRequests());
+        api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isTooManyRequests());
         assertThat(sender.count(m)).isEqualTo(10);
         clock.advance(Duration.ofHours(24));
-        api.requestCode(m, address).andExpect(status().isAccepted());
+        api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
     }
 
     @Test
@@ -518,7 +626,7 @@ class LoginCodeIT extends AbstractIntegrationTest {
         jdbc.update("update login_session set ended_at = now() - interval '2 days', end_reason = 'LOGOUT' where id = ?", recent.sessionId());
         jdbc.update("update login_code set created_at = now() - interval '49 hours' where mobile_hash = (select mobile_hash from login_code order by created_at desc limit 1)");
         // the job is switched off in tests (hsp.auth.cleanup-enabled=false): run it by hand
-        new AuthCleanupJob(codeStore, sessionStore, clock).run();
+        new AuthCleanupJob(codeStore, sessionStore, actionTries, knownDevices, operatorPasses, operatorWarnings, clock).run();
         assertThat(jdbc.queryForObject("select count(*) from login_session where id = ?", Integer.class, old.sessionId())).isZero();
         assertThat(jdbc.queryForObject("select count(*) from login_session where id = ?", Integer.class, recent.sessionId())).isEqualTo(1);
     }

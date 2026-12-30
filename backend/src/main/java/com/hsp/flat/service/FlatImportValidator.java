@@ -1,6 +1,8 @@
 package com.hsp.flat.service;
 
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
+import com.hsp.common.error.ErrorCode;
 import com.hsp.common.spreadsheet.CellValue;
 import com.hsp.common.spreadsheet.RowData;
 import com.hsp.common.spreadsheet.SpreadsheetReader;
@@ -26,6 +28,7 @@ import com.hsp.flat.service.FlatImportPlan.NewFlat;
 import com.hsp.flat.service.FlatImportPlan.NewTenancy;
 import com.hsp.flat.service.FlatImportPlan.NewWing;
 import com.hsp.flat.service.FlatSheets.RowRelation;
+import com.hsp.people.service.LoginAddresses;
 import com.hsp.people.service.ResidentAccessService;
 import com.hsp.people.service.ResidentAccessService.KnownNumber;
 import java.math.BigDecimal;
@@ -65,9 +68,10 @@ public class FlatImportValidator {
 
     public static final int MAX_MESSAGES = 500;
     private static final int SHOW = 50;
+    /** The sheet with the flats first, then by row; what one row has keeps its order. */
+    private static final Comparator<RowMessage> FILE_ORDER = Comparator.comparing((RowMessage m) -> !FlatSheets.FLATS.equals(m.sheet())).thenComparingInt(RowMessage::row);
     private static final Pattern WING_CODE = Pattern.compile("[A-Za-z0-9]{1,10}");
     private static final Pattern FLAT_NUMBER = Pattern.compile("[A-Za-z0-9][A-Za-z0-9/-]{0,9}");
-    private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}");
     private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd-MM-uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
 
     private final WingRepository wings;
@@ -75,16 +79,18 @@ public class FlatImportValidator {
     private final FlatLinkRepository links;
     private final TenancyRepository tenancies;
     private final ResidentAccessService access;
+    private final LoginAddresses addresses;
     private final Clock clock;
     private final int maxFamily;
 
     public FlatImportValidator(WingRepository wings, FlatRepository flats, FlatLinkRepository links, TenancyRepository tenancies,
-            ResidentAccessService access, Clock clock, @Value("${hsp.flat.max-family-per-household:20}") int maxFamily) {
+            ResidentAccessService access, LoginAddresses addresses, Clock clock, @Value("${hsp.flat.max-family-per-household:20}") int maxFamily) {
         this.wings = wings;
         this.flats = flats;
         this.links = links;
         this.tenancies = tenancies;
         this.access = access;
+        this.addresses = addresses;
         this.clock = clock;
         this.maxFamily = Math.max(1, Math.min(50, maxFamily));
     }
@@ -102,7 +108,8 @@ public class FlatImportValidator {
         final FamilyRelation family;
         final MobileNumber mobile;
         final String name;
-        final String email;
+        /** Null for a person who is in the society already. */
+        final EmailAddress email;
         final Boolean primary;
         final LocalDate movedIn;
         final LocalDate agStart;
@@ -112,7 +119,7 @@ public class FlatImportValidator {
         boolean bad;
         boolean skip;
 
-        Cand(RowData row, String flatKey, RowRelation kind, FamilyRelation family, MobileNumber mobile, String name, String email, Boolean primary,
+        Cand(RowData row, String flatKey, RowRelation kind, FamilyRelation family, MobileNumber mobile, String name, EmailAddress email, Boolean primary,
                 LocalDate movedIn, LocalDate agStart, LocalDate agEnd, PoliceVerification police) {
             this.row = row;
             this.flatKey = flatKey;
@@ -151,6 +158,9 @@ public class FlatImportValidator {
             }
             flatRows(file.sheets().getOrDefault(FlatSheets.FLATS, List.of()));
             residentRows(file.sheets().getOrDefault(FlatSheets.RESIDENTS, List.of()));
+            // B-022: the checks find them one kind after the other; people read them in the order of the file
+            plan.errors.sort(FILE_ORDER);
+            plan.warnings.sort(FILE_ORDER);
             return plan;
         }
 
@@ -435,6 +445,8 @@ public class FlatImportValidator {
 
         void residentRows(List<RowData> rows) {
             List<Cand> cands = new ArrayList<>();
+            // who is in HSP already: only a new person needs an address (F-025 AC-6.4)
+            Map<String, KnownNumber> known = access.knownNumbers(numbersOf(rows));
             for (RowData row : rows) {
                 if (isExample(row)) {
                     continue;
@@ -460,11 +472,7 @@ public class FlatImportValidator {
                         c.error(FlatSheets.R_MOBILE, "mobile", "value", shorten(mobileText));
                     }
                 }
-                String email = c.text(FlatSheets.R_EMAIL);
-                if (email != null && (email.length() > 254 || !TextRules.isSafe(email) || !EMAIL.matcher(email).matches())) {
-                    c.error(FlatSheets.R_EMAIL, "email", "value", shorten(email));
-                    email = null;
-                }
+                EmailAddress email = known.containsKey(mobile == null ? "" : mobile.e164()) ? null : newAddress(c, mobile != null);
                 boolean primary = c.yesNo(FlatSheets.R_PRIMARY, false);
                 boolean needsDate = kind != null && kind.relation != LinkRelation.FAMILY;
                 LocalDate movedIn = c.pastDate(FlatSheets.R_MOVED_IN, needsDate);
@@ -482,10 +490,31 @@ public class FlatImportValidator {
                     cands.add(new Cand(row, key, kind, family, mobile, name, email, primary, movedIn, agStart, agEnd, police));
                 }
             }
-            crossChecks(cands);
+            crossChecks(cands, known);
         }
 
-        void crossChecks(List<Cand> cands) {
+        Set<String> numbersOf(List<RowData> rows) {
+            return rows.stream().filter(r -> !isExample(r)).map(r -> MobileNumber.parse(r.cell(FlatSheets.R_MOBILE).text())).flatMap(Optional::stream)
+                    .map(MobileNumber::e164).collect(Collectors.toCollection(LinkedHashSet::new));
+        }
+
+        /** The address of a new person: required, one address of the usual format. A wrong number is reported first, then an empty cell is no second error. */
+        EmailAddress newAddress(Cells c, boolean required) {
+            String text = c.text(FlatSheets.R_EMAIL);
+            if (text == null) {
+                if (required && !c.reported.contains(FlatSheets.R_EMAIL)) {
+                    c.error(FlatSheets.R_EMAIL, "emailRequired");
+                }
+                return null;
+            }
+            Optional<EmailAddress> address = EmailAddress.parse(text);
+            if (address.isEmpty()) {
+                c.error(FlatSheets.R_EMAIL, "email", "value", shorten(text));
+            }
+            return address.orElse(null);
+        }
+
+        void crossChecks(List<Cand> cands, Map<String, KnownNumber> known) {
             // AC-11.8: the same number with two different names
             Map<String, List<Cand>> byMobile = new LinkedHashMap<>();
             cands.forEach(c -> byMobile.computeIfAbsent(c.mobile.e164(), k -> new ArrayList<>()).add(c));
@@ -495,8 +524,6 @@ public class FlatImportValidator {
                     group.forEach(c -> fail(c, FlatSheets.R_MOBILE, "duplicateMobile", "rows", rows));
                 }
             });
-            // who is in HSP already
-            Map<String, KnownNumber> known = access.knownNumbers(byMobile.keySet());
             for (Cand c : cands) {
                 if (c.bad) {
                     continue;
@@ -516,6 +543,8 @@ public class FlatImportValidator {
                     }
                 }
             }
+            addressRules(cands);
+            plan.existingPeopleRows = (int) cands.stream().filter(c -> !c.bad && c.existingMemberId != null).count();
             // per flat
             Map<String, List<Cand>> byFlat = new LinkedHashMap<>();
             cands.stream().filter(c -> !c.bad).forEach(c -> byFlat.computeIfAbsent(c.flatKey, k -> new ArrayList<>()).add(c));
@@ -537,6 +566,34 @@ public class FlatImportValidator {
             // owners and tenants first, family after (the sort is stable)
             planned.sort(Comparator.comparingInt(l -> l.kind().relation == LinkRelation.FAMILY ? 1 : 0));
             plan.links.addAll(planned);
+        }
+
+        /**
+         * F-025 AC-11.6: the sharing rules for the new people of the file, together with the people of the society and with each other. A new person on
+         * several rows (two flats) counts once and has one address. Every new person here is a resident, so only the society can hold a committee role.
+         */
+        void addressRules(List<Cand> cands) {
+            Map<String, List<Cand>> byMobile = new LinkedHashMap<>();
+            cands.stream().filter(c -> !c.bad && c.existingMemberId == null).forEach(c -> byMobile.computeIfAbsent(c.mobile.e164(), k -> new ArrayList<>()).add(c));
+            byMobile.values().stream().filter(rows -> rows.stream().map(c -> c.email).distinct().count() > 1).forEach(rows -> {
+                String numbers = rowList(rows.stream().map(c -> c.row).toList());
+                rows.forEach(c -> fail(c, FlatSheets.R_EMAIL, "emailConflict", "rows", numbers));
+            });
+            Map<String, List<Cand>> byAddress = new LinkedHashMap<>();
+            byMobile.values().stream().flatMap(List::stream).filter(c -> !c.bad)
+                    .forEach(c -> byAddress.computeIfAbsent(c.email.normalised(), k -> new ArrayList<>()).add(c));
+            Map<String, LoginAddresses.Use> uses = addresses.uses(byAddress.keySet());
+            byAddress.forEach((address, rows) -> {
+                int people = (int) rows.stream().map(c -> c.mobile.e164()).distinct().count();
+                addresses.refusal(uses.getOrDefault(address, LoginAddresses.Use.NONE), people, false).ifPresent(code -> {
+                    if (code == ErrorCode.EMAIL_SHARE_LIMIT) {
+                        String max = String.valueOf(addresses.maxPeople());
+                        rows.forEach(c -> fail(c, FlatSheets.R_EMAIL, "emailShareLimit", "max", max));
+                    } else {
+                        rows.forEach(c -> fail(c, FlatSheets.R_EMAIL, "emailCommitteeShared"));
+                    }
+                });
+            });
         }
 
         void flatGroup(String flatKey, List<Cand> group, List<FlatLink> current, Tenancy tenancy, List<Link> planned) {

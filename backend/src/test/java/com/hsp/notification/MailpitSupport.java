@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public abstract class MailpitSupport extends AbstractIntegrationTest {
 
-    static final GenericContainer<?> MAILPIT = new GenericContainer<>(DockerImageName.parse("axllent/mailpit:v1.34.1")).withExposedPorts(1025, 8025);
+    protected static final GenericContainer<?> MAILPIT = new GenericContainer<>(DockerImageName.parse("axllent/mailpit:v1.34.1")).withExposedPorts(1025, 8025);
 
     static {
         MAILPIT.start();

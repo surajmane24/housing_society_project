@@ -9,6 +9,7 @@ import {
   useSaveOpeningBalances,
   useWings,
   type OpeningBalanceRow,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import { checkOpeningRow } from '@hsp/shared/validation';
@@ -55,7 +56,7 @@ export function OpeningBalancesScreen() {
           canEdit={canEdit}
         />
       ) : (
-        <FormAlert>{t('opening.loadFailed')}</FormAlert>
+        <FormAlert>{describeFailedRead(query.error, t, t('opening.loadFailed'))}</FormAlert>
       )}
     </section>
   );

@@ -28,7 +28,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Design 5.2 steps 4.1 to 4.3: the Recipients of a request at processing time (BR-4). The resolver of the rule kind gives the
- * candidates; only Active members stay (not Deactivated, not Invited), each once (AC-1.5, E-2); the society switches apply; the
+ * candidates; only Active members stay (not Deactivated, not Invited, except for a type with {@code anyStatus}), each once (AC-1.5, E-2); the society switches apply; the
  * type's audience (if any) refines and gives each Recipient his own Values. Runs in the society's transaction.
  */
 @Component
@@ -118,9 +118,11 @@ public class RecipientFinder {
         List<Recipient> recipients = new ArrayList<>();
         for (Candidate c : candidates) {
             ContactFacts f = facts.get(c.memberId());
-            if (f != null && f.isActive()) {
+            // F-025: only the e-mails about the own login address also reach a person who is Invited or Deactivated
+            if (f != null && (f.isActive() || type.anyStatus())) {
                 // the e-mail code goes to the address that is being confirmed (US-6); every other type only to a confirmed address (BR-9)
-                boolean emailUsable = type.unconfirmedEmailAllowed() ? f.email() != null && !f.email().isBlank() : f.emailConfirmed();
+                boolean emailUsable = type.addressFromRequest()
+                        || (type.unconfirmedEmailAllowed() ? f.email() != null && !f.email().isBlank() : f.emailConfirmed());
                 // R-6a: the relations he matched by are kept (stored with the Notification and the Inbox item)
                 recipients.add(new Recipient(f.memberId(), f.personId(), f.name(), f.language(), emailUsable, Map.of(), c.relations()));
             }

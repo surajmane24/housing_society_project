@@ -6,6 +6,8 @@ import com.hsp.common.storage.internal.S3ObjectStore;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
@@ -28,6 +30,7 @@ public class FaultyObjectStore implements ObjectStore {
     private volatile boolean loseAnswerOfPut;
     private volatile boolean deleteDoesNothing;
     private volatile String brokenKeyPart;
+    private volatile CountDownLatch held;
 
     public FaultyObjectStore(S3ObjectStore real) {
         this.real = real;
@@ -51,7 +54,17 @@ public class FaultyObjectStore implements ObjectStore {
         deleteDoesNothing = true;
     }
 
+    /** Every GET waits until {@link #repair()}, at most a minute: a slow storage. */
+    public void holdGets() {
+        held = new CountDownLatch(1);
+    }
+
     public void repair() {
+        CountDownLatch waiting = held;
+        held = null;
+        if (waiting != null) {
+            waiting.countDown();
+        }
         broken.clear();
         loseAnswerOfPut = false;
         deleteDoesNothing = false;
@@ -86,6 +99,14 @@ public class FaultyObjectStore implements ObjectStore {
     @Override
     public Optional<byte[]> get(String key) {
         before(Call.GET, key);
+        CountDownLatch waiting = held;
+        if (waiting != null) {
+            try {
+                waiting.await(1, TimeUnit.MINUTES);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         return real.get(key);
     }
 

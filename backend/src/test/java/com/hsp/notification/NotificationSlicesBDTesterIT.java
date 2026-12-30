@@ -55,6 +55,7 @@ class NotificationSlicesBDTesterIT extends AbstractIntegrationTest {
     @Autowired TransactionTemplate tx;
     @Autowired MutableClock clock;
     @Autowired RecordingPushSender phones;
+    @Autowired DeviceTokens tokens;
     @Autowired @org.springframework.beans.factory.annotation.Qualifier("recordingEmailSender") RecordingSender email;
     final JdbcTemplate owner = OwnerJdbc.template();
 
@@ -112,7 +113,7 @@ class NotificationSlicesBDTesterIT extends AbstractIntegrationTest {
         notice(w.society, m, "tok-1");
         nts.process(w.society);
         LoggedIn web = w.as(m);
-        answers.append(mvc.perform(post("/api/v1/me/test-notification").header("Authorization", web.bearer())).andExpect(status().isOk()).andReturn()
+        answers.append(mvc.perform(post("/api/v1/me/test-notification").header("Authorization", web.bearer())).andExpect(status().isAccepted()).andReturn()
                 .getResponse().getContentAsString());
         assertThat(phones.sent()).as("the recording phone got both pushes").hasSize(2);
         String list = w.api.get(w.admin, "/api/v1/notifications").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -128,7 +129,7 @@ class NotificationSlicesBDTesterIT extends AbstractIntegrationTest {
         assertThat(tablesHolding("QATOKEN")).as("tables other than device_registration that hold the token").isEmpty();
         // the person logs out: the registration goes, and still nothing holds the token
         mvc.perform(delete("/api/v1/me/devices/" + installation).header("Authorization", phone.bearer())).andExpect(status().isNoContent());
-        assertThat(owner.queryForObject("select count(*) from device_registration where push_token = ?", Integer.class, token)).isZero();
+        assertThat(owner.queryForObject("select count(*) from device_registration where push_token_hash = ?", Integer.class, tokens.hash(token))).isZero();
         assertThat(tablesHolding("QATOKEN")).isEmpty();
         assertThat(output.getAll()).as("application log").doesNotContain(token).doesNotContain("QATOKEN");
     }
@@ -159,7 +160,7 @@ class NotificationSlicesBDTesterIT extends AbstractIntegrationTest {
                 go.countDown();
                 assertThat(fa.get()).as("A, round " + round).isEqualTo(204);
                 assertThat(fb.get()).as("B, round " + round).isEqualTo(204);
-                assertThat(owner.queryForList("select member_id from device_registration where push_token = ?", UUID.class, token))
+                assertThat(owner.queryForList("select member_id from device_registration where push_token_hash = ?", UUID.class, tokens.hash(token)))
                         .as("one phone, one owner, round " + round).hasSize(1);
             }
         } finally {

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { sql } from './db';
-import { expect, logIn, logInAsAdmin, PDF, test } from './support';
+import { emailOf, expect, logIn, logInAsAdmin, PDF, test } from './support';
 
 /**
  * F-008, security tester: what a manager types also reaches the Inbox, the notification log and the reason of a withdrawal (the other screens are in
@@ -28,8 +28,8 @@ const cleanUp = () =>
     DELETE FROM flat_link WHERE member_id = '${ID(11)}';
     DELETE FROM flat WHERE id = '${ID(30)}';
     DELETE FROM wing WHERE id = '${ID(29)}';
-    DELETE FROM society_member WHERE id = '${ID(11)}';
-    DELETE FROM person WHERE id = '${ID(1)}';
+    DELETE FROM action_attempt; DELETE FROM society_member WHERE id = '${ID(11)}';
+    DELETE FROM known_device; DELETE FROM person WHERE id = '${ID(1)}';
   `);
 
 test.beforeAll(() => {
@@ -39,7 +39,7 @@ test.beforeAll(() => {
     INSERT INTO wing (id, society_id, ${COLUMNS}, code, name) SELECT '${ID(29)}', id, ${AUDITED}, 'NS', 'Notice security' FROM s;
     INSERT INTO flat (id, society_id, ${COLUMNS}, wing_id, number, floor, type, use, area, owner_lives_here)
     SELECT '${ID(30)}', id, ${AUDITED}, '${ID(29)}', '301', 3, 'TWO_BHK', 'RESIDENTIAL', 850, true FROM s;
-    INSERT INTO person (id, ${COLUMNS}, name, mobile, language) VALUES ('${ID(1)}', ${AUDITED}, 'Sita Joshi', '+91${SITA.mobile}', 'en');
+    INSERT INTO person (id, ${COLUMNS}, name, mobile, email, language) VALUES ('${ID(1)}', ${AUDITED}, 'Sita Joshi', '+91${SITA.mobile}', '${emailOf(SITA.digits)}', 'en');
     INSERT INTO society_member (id, society_id, ${COLUMNS}, person_id, roles, status, invited_at, invite_expires_at, activated_at)
     SELECT '${ID(11)}', id, ${AUDITED}, '${ID(1)}', ARRAY['OWNER']::varchar[], 'ACTIVE', now(), now() + interval '30 days', now() FROM s;
     INSERT INTO flat_link (id, society_id, ${COLUMNS}, flat_id, member_id, relation, household, is_primary, moved_in_on)

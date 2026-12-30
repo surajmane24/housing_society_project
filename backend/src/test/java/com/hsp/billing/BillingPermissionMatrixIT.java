@@ -66,9 +66,11 @@ class BillingPermissionMatrixIT extends AbstractPermissionMatrixIT {
         all.add(new Action("POST payments/preview", pay, id -> json(post("/api/v1/payments/preview"), "{\"flatId\":\"" + id + "\",\"amount\":\"100.00\"}")));
         all.add(new Action("POST payments", pay, id -> json(post("/api/v1/payments").header("Idempotency-Key", UUID.randomUUID().toString()), form)));
         all.add(new Action("GET payments", dues, id -> get("/api/v1/payments")));
+        all.add(new Action("GET payments/export", dues, id -> get("/api/v1/payments/export?format=xlsx&receivedFrom=2026-12-01&receivedTo=2026-12-31"))); // F-012 E9
         all.add(new Action("GET payments/{id}", dues, id -> get("/api/v1/payments/" + id)));
         all.add(new Action("POST payments reverse", pay, id -> json(post("/api/v1/payments/" + id + "/reverse"), "{\"kind\":\"PAYMENT_FAILED\",\"reason\":\"Matrix reason\",\"version\":0}")));
         all.add(new Action("GET dues", dues, id -> get("/api/v1/dues")));
+        all.add(new Action("GET dues/export", dues, id -> get("/api/v1/dues/export?format=xlsx"))); // F-012 E8
         all.add(new Action("GET opening-balances", dues, id -> get("/api/v1/opening-balances")));
         all.add(new Action("PUT opening-balances", pay, id -> json(put("/api/v1/opening-balances"), "{\"asOn\":\"" + java.time.LocalDate.now().minusDays(1) + "\",\"setupVersion\":null,\"rows\":[]}")));
         all.add(new Action("POST bills waive-late-fee", manage, id -> json(post("/api/v1/bills/" + id + "/waive-late-fee"), "{\"reason\":\"Matrix reason\",\"version\":0}")));

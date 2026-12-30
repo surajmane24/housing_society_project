@@ -18,7 +18,10 @@ function resetCodes() {
 function resetAdminInvited() {
   sql(readFileSync(path.resolve(import.meta.dirname, 'reset.sql'), 'utf8'));
 }
-/** Five codes for a number in the last hour (each older than 60 s), so that the sixth request meets the limit of BR-6. */
+/**
+ * Five codes for a number in the last hour (each older than 60 s), so that the sixth request meets the limit of BR-6. Each came from another
+ * network address: one address alone gets three (F-025 AC-12.2).
+ */
 async function fillHourLimit(request: APIRequestContext, mobile: string) {
   for (let i = 0; i < 5; i++) {
     const r = await request.post(`${API}/api/v1/auth/otp`, {
@@ -27,7 +30,7 @@ async function fillHourLimit(request: APIRequestContext, mobile: string) {
     });
     expect(r.status()).toBe(202);
     sql(
-      `update login_code set created_at = created_at - interval '2 minutes', expires_at = expires_at - interval '2 minutes'`,
+      `update login_code set created_at = created_at - interval '2 minutes', expires_at = expires_at - interval '2 minutes', address_hash = repeat('${i}', 64)`,
     );
   }
 }
@@ -45,7 +48,7 @@ test('AC-1.5, 1.6, 1.7: five wrong codes in the screen, then the right code is r
   await page.getByLabel('Mobile number').fill(who.mobile);
   await page.getByRole('button', { name: 'Send code' }).click();
   const requestedAt = Date.now();
-  await expect(page.getByTestId('code-sent-to')).toHaveText('Code sent to +91 ******0205');
+  await expect(page.getByTestId('code-number')).toHaveText('Mobile number: +91 ******0205');
   const first = await newLoginCode(request, who.digits, known);
   for (const left of [4, 3, 2, 1, 0]) {
     await page.getByLabel('Code', { exact: true }).fill(first === '000000' ? '111111' : '000000');
@@ -88,7 +91,7 @@ test('AC-1.3: the three notations are the same number (same masked number, same 
     await page.goto('/login');
     await page.getByLabel('Mobile number').fill(typed);
     await page.getByRole('button', { name: 'Send code' }).click();
-    await expect(page.getByTestId('code-sent-to')).toHaveText(`Code sent to +91 ******${last4}`);
+    await expect(page.getByTestId('code-number')).toHaveText(`Mobile number: +91 ******${last4}`);
   }
   // same person in another notation, straight after: the 60-second wait applies (one number, one limit)
   await page.goto('/login');

@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.jayway.jsonpath.JsonPath;
 import java.util.ArrayList;
@@ -168,7 +169,7 @@ class StructureTesterIT extends AbstractIntegrationTest {
             String x = "Asha" + bad[0] + "Patil";
             String what = bad[1];
             // F-002 endpoints
-            assertRefusedWithFieldError(doPost(admin, "/api/v1/people", "{\"name\":\"" + x + "\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}"),
+            assertRefusedWithFieldError(doPost(admin, "/api/v1/people", "{\"name\":\"" + x + "\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}"),
                     "invite " + what, "name");
             assertRefusedWithFieldError(doPut(admin, "/api/v1/people/" + UUID.randomUUID(), "{\"name\":\"" + x + "\",\"roles\":[\"COMMITTEE_MEMBER\"],\"version\":0}"), "edit " + what, "name");
             assertRefusedWithFieldError(mvc.perform(put("/api/v1/me").header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
@@ -197,17 +198,17 @@ class StructureTesterIT extends AbstractIntegrationTest {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         String ksha = "क्‍ष"; // क्‍ष (ZWJ between two Devanagari characters)
         String nameWithZwnj = "क्‌षमा"; // ZWNJ between Devanagari characters
-        String r1 = doPost(admin, "/api/v1/people", "{\"name\":\"" + ksha + "मा Patil\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}").andReturn().getResponse().getContentAsString();
+        String r1 = doPost(admin, "/api/v1/people", "{\"name\":\"" + ksha + "मा Patil\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}").andReturn().getResponse().getContentAsString();
         assertThat(r1).as("joiner between Devanagari letters").contains("\"id\"");
         doPost(admin, "/api/v1/wings", "{\"code\":\"D1\",\"name\":\"" + nameWithZwnj + "\"}").andExpect(status().isCreated());
         // ... but a joiner at the start, at the end, or between a Latin and a Devanagari letter is refused
         for (String bad : new String[] {"‍कष", "कष‍", "a‍ष", "क‍ b"}) {
-            doPost(admin, "/api/v1/people", "{\"name\":\"" + bad + "\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")
+            doPost(admin, "/api/v1/people", "{\"name\":\"" + bad + "\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")
                     .andExpect(status().isBadRequest());
         }
         // ordinary non-Latin names are fine
         for (String ok : new String[] {"अशोक पाटील", "中文名", "Zoë O'Brien-Smith", "احمد"}) {
-            doPost(admin, "/api/v1/people", "{\"name\":\"" + ok + "\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")
+            doPost(admin, "/api/v1/people", "{\"name\":\"" + ok + "\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")
                     .andExpect(status().isCreated());
         }
     }
@@ -216,7 +217,7 @@ class StructureTesterIT extends AbstractIntegrationTest {
     void aNameThatStartsWithASymbolOrASpaceIsRefused() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         for (String bad : new String[] {"=SUM(A1)", "+91", "-x", "@home", "'Asha", "\\\"Asha"}) {
-            doPost(admin, "/api/v1/people", "{\"name\":\"" + bad + " Patil\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")
+            doPost(admin, "/api/v1/people", "{\"name\":\"" + bad + " Patil\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")
                     .andExpect(status().isBadRequest());
         }
     }

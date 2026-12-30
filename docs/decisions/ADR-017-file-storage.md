@@ -175,3 +175,21 @@ Built in T-28 with `expo-image-picker` 58.0.10 and `expo-image-manipulator` 58.0
 | **Peak** | **about 25 to 70 MB**, one photo at a time (the uploads of a form run one after the other) |
 
 A photo of 200 megapixels gives the same numbers, because the sampling grows with the picture. **Not measured.** For DC-14 (B-007): take a 50-megapixel and, if the phone has one, a 200-megapixel photo on an Android phone with 3 to 4 GB of memory and on an iPhone, three in one form, and watch that the app is not closed; and send a photo over a slow network (the 5 MB of bytes stay in the memory until the request has ended).
+
+## Amended 2026-12-28 (Phase 1 fix round, architect): the virus scan of PDFs is built (B-065)
+Design: `docs/phases/P1-core/02-design.md` (A-11, sections 4, 5.6, 8.3). Defaults applied, not approved: D-6, D-20, D-31. This replaces "not built" in "What a virus scan needs" above.
+1. **SPI `FileScanner`** in `com.hsp.common.storage`, called for PDFs in `FileStorageService.upload` after the content check and before the store. Clean: stored, with `scan_result` and `scanned_at`. Infected: refused, nothing stored, an audit row without the file and its name. Service not reachable: 503 for PDFs; pictures go on, because they are made anew (rule 6).
+2. **The service is ClamAV** (1.4, the long-term line), in its own container, asked over the network with `INSTREAM`. HSP links and ships no code of it (GPL-2.0 stays with the service). The definition of a server holds it as the profile `scan`.
+3. **Memory:** 2,048 MB for the container, with `ConcurrentDatabaseReload no` (the official advice without that setting is 3 to 4 GiB). During a reload of the signatures PDFs are refused for some seconds. The figure is measured in the round and corrected here if it differs. It is beside the memory of the API.
+4. **Start:** `StartupSettingsGuard` refuses a staging or production server without the address of the service or with the stand-in. A server **does** start when the service does not answer: one WARN line, and PDFs are refused until it is back.
+5. **Stand-in** for local, test and dev: it refuses only the standard test file. It keeps a laptop free of 2 GB.
+6. **The database is the second guard:** a PDF stored from now on without a clean scan is refused by a check on `stored_file`. PDFs stored before stay as they are (no real society has data).
+
+**Not built (named for the Manager):** point 2 of the old list, scanning stored PDFs again when the signatures change. Residents still attach no PDF.
+
+**Built and measured on 2026-12-29 (developer, batch 7, run 7b), with ClamAV 1.4.7:**
+- **Memory (point 3): the limit of 2,048 MB is enough and stays.** At rest 950 MB, 40 files of 4.9 MB at once 1,144 MB, highest while new signatures were fetched, tried and loaded 1,764 MB. The measurement ran on a laptop with the signatures of that day; they grow with the years.
+- **During a reload (about 20 seconds) a file waits; it is not refused at once.** It is refused only when the 30 seconds are over.
+- **Network:** the service has a network of its own with the application instead of the internal one of the database, because it must fetch signatures. It has no port outside.
+- **`AlertExceedsMax yes`:** a file ClamAV could not read to its end counts as a find. Its default would be to answer "nothing found".
+- **The number of scans at the same moment has no limit of its own** beyond one per person and the 40 upload places of the proxy. Named as an open question in the notes of the round.

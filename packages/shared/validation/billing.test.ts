@@ -4,12 +4,12 @@ import {
   checkLateFee,
   checkOpeningRow,
   cancelMonthSchema,
-  cancelReasonSchema,
   chargeHeadSchema,
   checkRate,
   newRateSchema,
   parseRate,
 } from './billing';
+import { reasonSchema } from './reason';
 
 const head = {
   name: 'Maintenance',
@@ -105,9 +105,9 @@ describe('newRateSchema, settings, cancel reason', () => {
     expect(billingSettingsSchema.safeParse({ ...ok, firstBillingMonth: '' }).success).toBe(true);
   });
   it('a reason is 5 to 200 characters', () => {
-    expect(cancelReasonSchema.safeParse({ reason: 'abcd' }).success).toBe(false);
-    expect(cancelReasonSchema.safeParse({ reason: 'Wrong owner name' }).success).toBe(true);
-    expect(cancelReasonSchema.safeParse({ reason: 'x'.repeat(201) }).success).toBe(false);
+    expect(reasonSchema.safeParse({ reason: 'abcd' }).success).toBe(false);
+    expect(reasonSchema.safeParse({ reason: 'Wrong owner name' }).success).toBe(true);
+    expect(reasonSchema.safeParse({ reason: 'x'.repeat(201) }).success).toBe(false);
   });
 });
 

@@ -33,13 +33,109 @@ function setup(handler: (r: Request) => Promise<Response>) {
 describe('auth hooks', () => {
   it('useRequestCode posts the mobile number', async () => {
     const { client, fetch } = setup(async () =>
-      json(202, { codeRequestId: ID1, maskedMobile: '+91 ******3210', expiresInSeconds: 300, resendAfterSeconds: 60 }),
+      json(202, { codeRequestId: ID1, maskedMobile: '+91 ******3210', expiresInSeconds: 600, resendAfterSeconds: 60 }),
     );
     const { result } = renderHook(() => useRequestCode(client), { wrapper });
     result.current.mutate('9876543210');
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.maskedMobile).toBe('+91 ******3210');
     expect(await fetch.mock.calls[0]![0].clone().json()).toEqual({ mobile: '9876543210' });
+  });
+
+  it('F-025 AC-12.3: the phone keeps the mark of a login and sends it with the next request, also after a log-out; web never has one', async () => {
+    for (const clientType of ['MOBILE', 'WEB'] as const) {
+      let mark: string | null = null;
+      let token: string | null = null;
+      const session = createSession({
+        client: clientType,
+        renewCall: async () => ({ accessToken: 'a', expiresInSeconds: 600, personId: 'p' }),
+        ...(clientType === 'MOBILE' && {
+          refreshTokenStore: {
+            get: async () => token,
+            set: async (v: string) => void (token = v),
+            clear: async () => void (token = null),
+          },
+          deviceMarkStore: { get: async () => mark, set: async (v: string) => void (mark = v) },
+        }),
+      });
+      const bodies: unknown[] = [];
+      const client = createHspClient({
+        baseUrl: 'http://x',
+        session,
+        fetch: (async (r: Request) => {
+          bodies.push(await r.clone().json());
+          return json(202, { codeRequestId: ID1, maskedMobile: 'x', expiresInSeconds: 600, resendAfterSeconds: 60 });
+        }) as unknown as typeof globalThis.fetch,
+      });
+      const { result } = renderHook(() => useLoginFlow(client, session, clientType), { wrapper });
+      await act(() => result.current.askForCode('9876543210'));
+      await session.signIn({
+        accessToken: 'tok',
+        expiresInSeconds: 600,
+        personId: 'p',
+        ...(clientType === 'MOBILE' && { refreshToken: 'r', deviceMark: 'mark-1' }),
+      });
+      await session.signOut();
+      await act(() => result.current.askForCode('9876543210'));
+      expect(bodies).toEqual([
+        { mobile: '9876543210' },
+        clientType === 'MOBILE' ? { mobile: '9876543210', deviceMark: 'mark-1' } : { mobile: '9876543210' },
+      ]);
+    }
+  });
+
+  it('B-090: the phone sends the marks it has back as they are with the login too, and keeps the new text; web sends none', async () => {
+    const old = `${'A'.repeat(43)}.${'b_-'.repeat(14)}c`;
+    const next = Array.from({ length: 5 }, (_, i) => `${i}`.repeat(43)).join('.');
+    for (const clientType of ['MOBILE', 'WEB'] as const) {
+      let mark: string | null = old;
+      const session = createSession({
+        client: clientType,
+        renewCall: async () => ({ accessToken: 'a', expiresInSeconds: 600, personId: 'p' }),
+        ...(clientType === 'MOBILE' && {
+          refreshTokenStore: { get: async () => null, set: async () => undefined, clear: async () => undefined },
+          deviceMarkStore: { get: async () => mark, set: async (v: string) => void (mark = v) },
+        }),
+      });
+      const bodies: unknown[] = [];
+      const client = createHspClient({
+        baseUrl: 'http://x',
+        session,
+        fetch: (async (r: Request) => {
+          bodies.push(await r.clone().json());
+          return json(200, {
+            accessToken: 'tok',
+            expiresInSeconds: 600,
+            personId: 'p',
+            ...(clientType === 'MOBILE' && { refreshToken: 'r', deviceMark: next }),
+          });
+        }) as unknown as typeof globalThis.fetch,
+      });
+      const { result } = renderHook(() => useLogin(client, session, clientType), { wrapper });
+      const input = { codeRequestId: ID1, mobile: '9876543210', code: '123456' };
+      await act(() => result.current.mutateAsync(input));
+      expect(bodies).toEqual([{ ...input, client: clientType, ...(clientType === 'MOBILE' && { deviceMark: old }) }]);
+      expect(await session.getDeviceMark()).toBe(clientType === 'MOBILE' ? next : null);
+    }
+  });
+
+  it('a protected storage that fails stops neither the login nor a code request', async () => {
+    const broken = () => Promise.reject(new Error('locked'));
+    const session = createSession({
+      client: 'MOBILE',
+      renewCall: broken,
+      refreshTokenStore: { get: async () => null, set: async () => undefined, clear: async () => undefined },
+      deviceMarkStore: { get: broken, set: broken },
+    });
+    await session.signIn({
+      accessToken: 'tok',
+      expiresInSeconds: 600,
+      personId: 'p',
+      refreshToken: 'r',
+      deviceMark: 'm',
+    });
+    expect(session.getState().status).toBe('signedIn');
+    expect(await session.getDeviceMark()).toBeNull();
   });
 
   it('useLogin signs the session in', async () => {
@@ -106,7 +202,7 @@ describe('useLoginFlow', () => {
         ? json(202, {
             codeRequestId: ID1,
             maskedMobile: '+91 ******3210',
-            expiresInSeconds: 300,
+            expiresInSeconds: 600,
             resendAfterSeconds: 60,
           })
         : json(200, { accessToken: 'tok', expiresInSeconds: 600, personId: 'p1' }),
@@ -116,7 +212,12 @@ describe('useLoginFlow', () => {
     await expect(result.current.submitCode('123456')).rejects.toThrow('No code was asked for yet');
 
     await act(() => result.current.askForCode('+919876543210'));
-    expect(result.current.step).toEqual({ kind: 'code', mobile: '+919876543210', masked: '+91 ******3210' });
+    expect(result.current.step).toEqual({
+      kind: 'code',
+      mobile: '+919876543210',
+      masked: '+91 ******3210',
+      validMinutes: 10,
+    });
     expect(result.current.secondsLeft).toBeGreaterThan(55);
 
     await act(() => result.current.submitCode('123456'));
@@ -141,7 +242,7 @@ describe('useLoginFlow', () => {
         ? json(202, {
             codeRequestId: ++asked === 1 ? ID1 : ID2,
             maskedMobile: '+91 ******3210',
-            expiresInSeconds: 300,
+            expiresInSeconds: 600,
             resendAfterSeconds: 60,
           })
         : json(200, { accessToken: 'tok', expiresInSeconds: 600, personId: 'p1' }),

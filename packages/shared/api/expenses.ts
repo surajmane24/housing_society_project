@@ -9,7 +9,7 @@ import {
 } from '../validation/expenses';
 import type { HspClient } from './client';
 import { ApiError, describeError, fieldErrorKeys, type Translate } from './errors';
-import { download, multipart, type DownloadedFile } from './files';
+import { download, exportPeriodError, multipart, type DownloadedFile } from './files';
 import type { components } from './schema';
 
 type S = components['schemas'];
@@ -38,6 +38,8 @@ export interface ExpenseFilters {
   sort?: string;
   /** `yyyy-MM`; empty: all months. */
   month?: string;
+  /** `2026-27` (F-012 AC-10.3); not together with `month`. */
+  financialYear?: string;
   category?: string;
   /** One status, or `COUNTED_FILTER`. */
   status?: string;
@@ -45,17 +47,31 @@ export interface ExpenseFilters {
   search?: string;
 }
 
-export async function listExpenses(client: HspClient, filters: ExpenseFilters = {}): Promise<ExpensePage> {
-  const { status, search, ...rest } = filters;
-  const query = Object.fromEntries(
+const given = ({ status, search, ...rest }: ExpenseFilters) =>
+  Object.fromEntries(
     Object.entries({
       ...rest,
       status: status === COUNTED_FILTER ? COUNTED_STATUSES : status,
       search: expenseSearch(search ?? '') ?? '',
     }).filter(([, v]) => v !== undefined && v !== ''),
   );
-  const { data } = await client.GET('/api/v1/expenses', { params: { query: query as never } });
+
+export async function listExpenses(client: HspClient, filters: ExpenseFilters = {}): Promise<ExpensePage> {
+  const { data } = await client.GET('/api/v1/expenses', { params: { query: given(filters) as never } });
   return need(data);
+}
+
+/** The whole list with these filters in this order as Excel (F-012 E10); it needs a month or a financial year. */
+export async function downloadExpensesExport(
+  client: HspClient,
+  filters: Omit<ExpenseFilters, 'page' | 'size'>,
+): Promise<DownloadedFile> {
+  if (!filters.month && !filters.financialYear) throw exportPeriodError('MISSING');
+  const { data, response } = await client.GET('/api/v1/expenses/export', {
+    params: { query: { ...given(filters), format: 'xlsx' } as never },
+    parseAs: 'blob',
+  });
+  return download(response, data as Blob | undefined, 'HSP-expenses.xlsx');
 }
 
 export async function getExpense(client: HspClient, id: string): Promise<ExpenseDetails> {

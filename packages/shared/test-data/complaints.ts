@@ -63,6 +63,7 @@ const common = {
   flatId: 'f1',
   flatLabel: 'A-302',
   place: null,
+  placeRemovedAt: null,
   title: 'Water leaking in the kitchen',
   titleRemovedAt: null,
   description: 'It drips under the sink.\nSince Sunday.',

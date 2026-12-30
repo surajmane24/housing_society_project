@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hsp.billing.service.DuesReminderJob;
 import com.hsp.common.money.InrFormat;
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.OwnerJdbc;
+import com.hsp.common.testsupport.PressAgain;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.notification.NotificationTestSupport;
 import com.hsp.people.entity.Member;
@@ -27,6 +29,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
  * TESTER (F-010 slice E round, design 10.2 to 10.4): the money types end to end through the real endpoints and hooks. Amounts per
@@ -46,12 +49,17 @@ class MoneyTypesTesterIT extends ResidentWorldSupport {
         return admin.society().getId();
     }
 
+    /** More presses than may wait for the lock of the society press again (B-120). */
+    private MockHttpServletResponse press(String flatId, String key) throws Exception {
+        return PressAgain.answer(() -> api.post(admin, "/api/v1/flat-accounts/" + flatId + "/reminder", "{\"requestKey\":\"" + key + "\"}").andReturn().getResponse());
+    }
+
     private String remind(String flatId, String key) throws Exception {
-        return api.post(admin, "/api/v1/flat-accounts/" + flatId + "/reminder", "{\"requestKey\":\"" + key + "\"}").andReturn().getResponse().getContentAsString();
+        return press(flatId, key).getContentAsString();
     }
 
     private int code(String flatId, String key) throws Exception {
-        return api.post(admin, "/api/v1/flat-accounts/" + flatId + "/reminder", "{\"requestKey\":\"" + key + "\"}").andReturn().getResponse().getStatus();
+        return press(flatId, key).getStatus();
     }
 
     private String myDues(Member m) throws Exception {
@@ -312,6 +320,7 @@ class MoneyTypesTesterIT extends ResidentWorldSupport {
     /**
      * TC-15.4-T2 (design 10.4, ten rounds each): bulk pressed twice at the same time with the same form key, and with different form keys.
      * Each round on a new day (more than 24 h later): every flat gets exactly one reminder per round, the two answers agree on the total.
+     * B-004: a press that comes while the other one is sending is answered REMINDERS_BUSY at once; pressed again it gives what it gave before.
      */
     @Test
     void bulkTwiceInParallelTenRoundsEachNoFlatTwice() throws Exception {
@@ -322,12 +331,17 @@ class MoneyTypesTesterIT extends ResidentWorldSupport {
             String shared = UUID.randomUUID().toString();
             List<String> answers = parallel(2, i -> {
                 try {
-                    return api.post(admin, "/api/v1/dues/reminders", "{\"requestKey\":\"" + (sameKey ? shared : UUID.randomUUID().toString()) + "\"}").andExpect(status().isOk())
-                            .andReturn().getResponse().getContentAsString();
+                    return press(sameKey ? shared : UUID.randomUUID().toString());
                 } catch (Exception e) {
                     throw new IllegalStateException(e);
                 }
             });
+            assertThat(answers).as("round " + r + ": one of the two is sent").anyMatch(a -> !a.startsWith("BUSY "));
+            for (int i = 0; i < 2; i++) {
+                if (answers.get(i).startsWith("BUSY ")) {
+                    answers.set(i, press(answers.get(i).substring(5)));
+                }
+            }
             List<Integer> reminded = answers.stream().map(a -> JsonPath.<Integer>read(a, "$.flatsReminded")).toList();
             if (sameKey) {
                 assertThat(reminded).as("round " + r).containsExactly(4, 4);
@@ -339,6 +353,17 @@ class MoneyTypesTesterIT extends ResidentWorldSupport {
         }
         assertThat(owner.queryForObject("select count(*) from (select flat_id, created_at::date from notification_request where society_id = ? and type = 'DUES_REMINDER' "
                 + "group by 1, 2 having count(*) > 1) d", Integer.class, society())).isZero();
+    }
+
+    /** The answer of a bulk send, or {@code BUSY <key>} when another one of the society was running. */
+    private String press(String key) throws Exception {
+        var answer = api.post(admin, "/api/v1/dues/reminders", "{\"requestKey\":\"" + key + "\"}").andReturn().getResponse();
+        if (answer.getStatus() == 409) {
+            assertThat((String) JsonPath.read(answer.getContentAsString(), "$.code")).isEqualTo("REMINDERS_BUSY");
+            return "BUSY " + key;
+        }
+        assertThat(answer.getStatus()).isEqualTo(200);
+        return answer.getContentAsString();
     }
 
     /**
@@ -422,10 +447,13 @@ class MoneyTypesTesterIT extends ResidentWorldSupport {
         owner.update("insert into flat_due (id, society_id, " + audit + ", flat_id, kind, bill_id, bill_number, due_date, charges, outstanding) select gen_random_uuid(), ?, " + now
                 + ", b.flat_id, 'BILL', b.id, b.bill_number, b.due_date, 500.00, 500.00 from bill b where b.society_id = ?", s, s);
         // one owner per flat (one person owning all 500 would also do, but 500 people is the real case)
-        owner.update("insert into person (id, " + audit + ", name, mobile) select gen_random_uuid(), " + now + ", 'QF Owner ' || f.number, '+91' || (6400000000 + f.number::bigint) "
-                + "from flat f where f.society_id = ?", s);
-        owner.update("insert into society_member (id, society_id, " + audit + ", person_id, roles, status, invited_at, roles_follow_links) select gen_random_uuid(), ?, " + now
-                + ", p.id, ARRAY['OWNER']::varchar[], 'ACTIVE', now(), true from person p where p.mobile between '+916400000001' and '+916400000500' and p.name like 'QF Owner %'", s);
+        OwnerJdbc.together(owner, () -> {
+            owner.update("insert into person (id, " + audit + ", name, mobile, email) select gen_random_uuid(), " + now + ", 'QF Owner ' || f.number, '+91' || (6400000000 + f.number::bigint), "
+                    + "'t' || (6400000000 + f.number::bigint) || '@example.in' "
+                    + "from flat f where f.society_id = ?", s);
+            owner.update("insert into society_member (id, society_id, " + audit + ", person_id, roles, status, invited_at, roles_follow_links) select gen_random_uuid(), ?, " + now
+                    + ", p.id, ARRAY['OWNER']::varchar[], 'ACTIVE', now(), true from person p where p.mobile between '+916400000001' and '+916400000500' and p.name like 'QF Owner %'", s);
+        });
         owner.update("insert into flat_link (id, society_id, " + audit + ", flat_id, member_id, relation, household, is_primary, moved_in_on) select gen_random_uuid(), ?, " + now
                 + ", f.id, m.id, 'OWNER', 'OWNER', true, date '2020-01-01' from flat f join person p on p.name = 'QF Owner ' || f.number join society_member m on m.person_id = p.id "
                 + "and m.society_id = ? where f.society_id = ?", s, s, s);

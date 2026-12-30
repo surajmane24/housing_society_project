@@ -143,7 +143,12 @@ describe('household hooks (design 3.4 to 3.6)', () => {
   it('my family, confirming proposals', async () => {
     const s = setup(async () => json(200, { linked: 2, flat: {}, invited: false }));
     const a = renderHook(() => useAddMyFamily(s.client, FLAT), { wrapper: s.wrapper });
-    a.result.current.mutate({ familyRelation: 'SON', mobile: '+919876543210', name: 'Asha Patil' });
+    a.result.current.mutate({
+      familyRelation: 'SON',
+      mobile: '+919876543210',
+      email: 'asha@example.in',
+      name: 'Asha Patil',
+    });
     await waitFor(() => expect(a.result.current.isSuccess).toBe(true));
     const e = renderHook(() => useEndMyFamily(s.client, FLAT), { wrapper: s.wrapper });
     e.result.current.mutate({ linkId: LINK, date: '2026-01-01', version: 2 });

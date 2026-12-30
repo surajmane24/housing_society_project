@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { blobToDataUrl, type PictureKind } from '../../format/files';
+import { loadPicture } from '../atOnce';
 import type { HspClient } from '../client';
 import {
   downloadBillPdf,
@@ -10,7 +11,9 @@ import {
   previewImport,
   runImport,
   type DownloadedFile,
+  type ExportFileFormat,
 } from '../files';
+import { retryWhenRefusedForAMoment } from '../retry';
 import type { FlatFilters } from '../structure';
 import { peopleQueryKey } from './people';
 import { flatsQueryKey, wingsQueryKey } from './structure';
@@ -46,6 +49,14 @@ export function useExportFlats(client: HspClient) {
   return useMutation({ mutationFn: (filters: FlatFilters) => exportFlats(client, filters) });
 }
 
+/**
+ * A report or a list as a file (F-012 E5, E7, E8). `what` is what the file is about (a period, the filters of a list); the screen compares it with
+ * `variables.what`, so that a message about one list does not stand beside another.
+ */
+export function useExport<T>(download: (what: T, format: ExportFileFormat) => Promise<DownloadedFile>) {
+  return useMutation({ mutationFn: (v: { what: T; format: ExportFileFormat }) => download(v.what, v.format) });
+}
+
 /** A receipt or a bill as PDF; the screen saves the file (`saveDownload` on the web, `saveOrShareFile` on the phone). */
 export function useDownloadReceipt(client: HspClient) {
   return useMutation({ mutationFn: (v: { id: string; mine?: boolean }) => downloadReceipt(client, v.id, v.mine) });
@@ -57,14 +68,15 @@ export function useDownloadBillPdf(client: HspClient) {
 
 /**
  * A stored picture as a `data:` address for `AuthImage` (web and phone): fetched with the login of the person at every opening and forgotten when
- * the screen closes. `load` is the download call of the feature, `key` names the file. Not asked again after a failure: the screen says so.
+ * the screen closes. `load` is the download call of the feature, `key` names the file. Asked again only when the server had no place for a moment, not after
+ * a failure: the screen says so. A screen with many pictures loads them a few at a time (`loadPicture`).
  */
 export function useFilePicture(key: readonly string[], kind: PictureKind, load: () => Promise<DownloadedFile>) {
   return useQuery({
     queryKey: ['file-picture', ...key],
-    queryFn: async () => blobToDataUrl((await load()).blob, kind),
+    queryFn: () => loadPicture(async () => blobToDataUrl((await load()).blob, kind)),
     staleTime: Infinity,
     gcTime: 0,
-    retry: false,
+    retry: retryWhenRefusedForAMoment,
   });
 }

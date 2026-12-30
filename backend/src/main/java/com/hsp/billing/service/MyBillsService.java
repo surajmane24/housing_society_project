@@ -7,6 +7,7 @@ import com.hsp.billing.dto.MyBillPage;
 import com.hsp.billing.entity.Bill;
 import com.hsp.billing.repository.BillRepository;
 import com.hsp.common.error.NotFoundException;
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.tenancy.SocietyContext;
@@ -16,7 +17,9 @@ import com.hsp.society.service.SocietyService;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -28,8 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class MyBillsService {
-
-    static final Map<String, String> SORT_PATHS = Map.of("billingMonth", "billingMonth", "billDate", "billDate");
 
     private final BillRepository bills;
     private final FlatBillingFacts facts;
@@ -51,12 +52,12 @@ public class MyBillsService {
     public MyBillPage list(CurrentUser caller, UUID flatId, PageQuery page) {
         List<BillViewerLink> links = facts.billViewerLinks(caller.memberId());
         List<MyBillFlat> flats = links.stream().map(l -> new MyBillFlat(l.flatId(), l.label(), l.relation()))
-                .sorted(Comparator.comparing(MyBillFlat::label, String.CASE_INSENSITIVE_ORDER)).toList();
+                .sorted(Comparator.comparing(MyBillFlat::label, FlatLabelOrder.NATURAL)).toList();
         if (links.isEmpty() || (flatId != null && links.stream().noneMatch(l -> l.flatId().equals(flatId)))) {
             return new MyBillPage(List.of(), page.page(), page.size(), 0, flats);
         }
         Specification<Bill> spec = visibility.bills(links).and((r, q, cb) -> flatId == null ? cb.conjunction() : cb.equal(r.get("flatId"), flatId));
-        Page<Bill> found = bills.findAll(spec, page.toPageable(SORT_PATHS, BillQueryService.NEWEST_FIRST, "id"));
+        Page<Bill> found = bills.findAll(spec, page.toPageableByPaths(FlatLabelOrder.STORED_PATHS, BillQueryService.NEWEST_FIRST, "id"));
         Map<UUID, BillSettlements.Summary> sums = settlements.summaries(found.getContent());
         List<MyBillItem> items = found.getContent().stream().map(b -> new MyBillItem(b.getId(), b.getBillNumber(), b.getKind(), b.getTitle(), b.getFlatId(), b.getFlatLabel(),
                 BillingCalendar.toMonth(b.getBillingMonth()), b.getTotal(), b.getDueDate(), b.getStatus(), sums.get(b.getId()).paymentStatus(), sums.get(b.getId()).overdue(),
@@ -71,6 +72,11 @@ public class MyBillsService {
         if (!visibility.canSeeBill(links, b)) {
             throw new NotFoundException("Bill not found");
         }
-        return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, visibility.credits(links, b.getFlatId())), false);
+        return mapper.forResident(b, societies.letterhead(SocietyContext.require()), settlements.details(b, visibility.credits(links, b.getFlatId())), ids -> visible(links, ids));
+    }
+
+    /** Which of these bills he may see: the same rule and the same query as the list. */
+    private Set<UUID> visible(List<BillViewerLink> links, Set<UUID> ids) {
+        return bills.findAll(visibility.bills(links).and((r, q, cb) -> r.get("id").in(ids))).stream().map(Bill::getId).collect(Collectors.toSet());
     }
 }

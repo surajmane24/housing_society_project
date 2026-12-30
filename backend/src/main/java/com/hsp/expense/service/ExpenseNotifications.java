@@ -1,6 +1,7 @@
 package com.hsp.expense.service;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.time.DateText;
 import com.hsp.expense.entity.Expense;
 import com.hsp.expense.entity.ExpenseStatus;
 import com.hsp.notification.api.NotificationRequest;
@@ -8,6 +9,10 @@ import com.hsp.notification.api.NotificationService;
 import com.hsp.notification.api.RecipientRule;
 import com.hsp.notification.api.Source;
 import com.hsp.notification.api.Value;
+import com.hsp.people.service.NotificationContacts.ContactFacts;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
@@ -37,6 +42,22 @@ class ExpenseNotifications {
                 .recipients(RecipientRule.persons(e.getSenderMemberId())).value("decision", Value.label("notification.expenseDecision." + e.getStatus().name()))
                 .value("vendor", Value.text(e.getVendor())).value("amount", Value.money(e.getAmount()))
                 .value("hint", rejected ? Value.label("notification.expenseDecision.hint") : Value.omit()).build());
+    }
+
+    /**
+     * B-060 (default D-2): to every other Active Society Admin and Treasurer, one message for each real change: the key is the audit row of the change.
+     *
+     * @param approvers who can approve at this moment
+     */
+    void approvalSwitched(UUID auditId, boolean on, Instant at, UUID switchedBy, String who, List<ContactFacts> approvers) {
+        UUID[] others = approvers.stream().map(ContactFacts::memberId).filter(id -> !id.equals(switchedBy)).toArray(UUID[]::new);
+        if (others.length == 0) {
+            return;
+        }
+        String state = on ? "on" : "off";
+        notifications.request(NotificationRequest.of(ExpenseNotificationTypes.EXPENSE_APPROVAL_SWITCHED).key("expense-approval:" + auditId).recipients(RecipientRule.persons(others))
+                .value("who", Value.text(who)).value("state", Value.label("notification.expenseApproval." + state)).value("when", Value.text(DateText.dateTime(at)))
+                .value("effect", Value.label("notification.expenseApproval.effect." + state)).requestedBy(switchedBy).build());
     }
 
     private static Source source(Expense e) {

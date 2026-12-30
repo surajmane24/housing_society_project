@@ -23,6 +23,10 @@ public class BillRunSkip extends BaseEntity {
     @Column(name = "flat_label", length = 30, nullable = false)
     private String flatLabel;
 
+    /** Made by the database from the label: its natural order (V42, B-043). */
+    @Column(name = "flat_label_sort", insertable = false, updatable = false)
+    private String flatLabelSort;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "reason", length = 30, nullable = false)
     private SkipReason reason;

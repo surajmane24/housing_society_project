@@ -5,7 +5,7 @@ import java.util.UUID;
 /**
  * One installed phone app logged in as one member (design 0.2 "Device registration", table {@code device_registration}). Not a JPA
  * entity: only {@link DeviceStore} reads and writes the table. The push token is secret-like (C-8, trap 9): it never goes into an
- * answer, a log, an attempt row or {@link #toString()}.
+ * answer, a log, an attempt row or {@link #toString()}. {@code pushToken} is null when this server cannot read it (B-044: its key is not here).
  */
 public record DeviceRegistration(UUID id, UUID memberId, UUID installationId, Platform platform, String pushToken, String appLanguage) {
 

@@ -38,6 +38,7 @@ public class ComplaintRemovalService {
     enum Target {
         TITLE,
         DESCRIPTION,
+        PLACE,
         ENTRY_TEXT,
         RATING_TEXT,
         PHOTO;
@@ -90,6 +91,9 @@ public class ComplaintRemovalService {
                 removePhoto(s, photo, reason);
             } else {
                 RemovedKind kind = target == Target.ENTRY_TEXT ? removeFromEntry(c, form.targetId(), s.now()) : removeFromComplaint(c, target, s.now());
+                if (target == Target.RATING_TEXT) {
+                    steps.forgetRequests(c, EntryKind.CONFIRMED, EntryKind.RATED); // it came with one of the two
+                }
                 steps.save(s, s.entry(EntryKind.TEXT_REMOVED).removed(kind, form.targetId(), reason));
                 audit.textRemoved(c, kind, reason);
             }
@@ -144,6 +148,11 @@ public class ComplaintRemovalService {
                 requireThere(c.getDescription(), c.getDescriptionRemovedAt());
                 c.removeDescription(at);
                 yield RemovedKind.DESCRIPTION;
+            }
+            case PLACE -> {
+                requireThere(c.getPlace(), c.getPlaceRemovedAt());
+                c.removePlace(at);
+                yield RemovedKind.PLACE;
             }
             case RATING_TEXT -> {
                 requireThere(c.getRatingText(), c.getRatingTextRemovedAt());

@@ -45,9 +45,9 @@ class ComplaintTimingIT extends ComplaintApiSupport {
 
     /** Members with the names "Resident n" or "Handler n"; mobile numbers 7_7xx and 7_8xx, which no other test loads. */
     private void people(UUID society, String name, String role, long mobile, int count) {
-        db.update("with p as (insert into person (id, " + AUDIT + ", name, mobile) select gen_random_uuid(), " + NOW + ", ? || ' ' || i, '+91' || (? + i) from generate_series(1, ?) i returning id)"
+        db.update("with p as (insert into person (id, " + AUDIT + ", name, mobile, email) select gen_random_uuid(), " + NOW + ", ? || ' ' || i, '+91' || (? + i), 't' || (? + i) || '@example.in' from generate_series(1, ?) i returning id)"
                 + " insert into society_member (id, society_id, " + AUDIT + ", person_id, roles, status, invited_at) select gen_random_uuid(), ?, " + NOW + ", id, array[?]::varchar[], 'ACTIVE', now() from p",
-                name, mobile, count, society, role);
+                name, mobile, mobile, count, society, role);
     }
 
     /** Words {@code first} to {@code first + count} of a walk through the list that is another one for every complaint; repeatable. */

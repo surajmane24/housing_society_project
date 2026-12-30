@@ -37,24 +37,58 @@ public class TemplateRenderer {
     }
 
     public Rendered render(NotificationTypeDefinition type, String personLanguage, Map<String, Value> values) {
-        String language = templates.language(personLanguage);
+        return render(type, personLanguage, values, false);
+    }
+
+    /** With {@code unnamed} the texts for an address nobody confirmed: they name no person (B-097). */
+    public Rendered render(NotificationTypeDefinition type, String personLanguage, Map<String, Value> values, boolean unnamed) {
+        String language = templates.languageOfType(type.code(), personLanguage);
         Set<String> cleaned = new LinkedHashSet<>();
         boolean inApp = type.channels().contains(Channel.IN_APP);
         boolean push = type.channels().contains(Channel.PUSH);
         boolean email = type.channels().contains(Channel.EMAIL);
         // the inbox copy is made for every type that has one; push and e-mail texts only for their Channels
-        String inAppTitle = inApp ? PushText.cut(text(type, Part.IN_APP_TITLE, language, values, false, " ", cleaned), TITLE_ROOM) : null;
-        String inAppBody = inApp ? PushText.cut(text(type, Part.IN_APP_BODY, language, values, true, "\n", cleaned), BODY_ROOM) : null;
-        String pushTitle = push ? PushText.cut(text(type, Part.PUSH_TITLE, language, values, false, " ", cleaned), PushText.TITLE_MAX) : null;
-        String pushBody = push ? PushText.cut(text(type, Part.PUSH_BODY, language, values, false, " ", cleaned), PushText.BODY_MAX) : null;
-        String subject = email ? PushText.cut(text(type, Part.EMAIL_SUBJECT, language, values, false, " ", cleaned), TITLE_ROOM) : null;
-        String emailBody = email ? PushText.cut(text(type, Part.EMAIL_BODY, language, values, true, "\n", cleaned), BODY_ROOM) : null;
+        String inAppTitle = inApp ? PushText.cut(text(type, Part.IN_APP_TITLE, language, values, unnamed, false, " ", cleaned), TITLE_ROOM) : null;
+        String inAppBody = inApp ? PushText.cut(text(type, Part.IN_APP_BODY, language, values, unnamed, true, "\n", cleaned), BODY_ROOM) : null;
+        String pushTitle = push ? PushText.cut(text(type, Part.PUSH_TITLE, language, values, unnamed, false, " ", cleaned), PushText.TITLE_MAX) : null;
+        String pushBody = push ? PushText.cut(text(type, Part.PUSH_BODY, language, values, unnamed, false, " ", cleaned), PushText.BODY_MAX) : null;
+        String subject = email ? PushText.cut(text(type, Part.EMAIL_SUBJECT, language, values, unnamed, false, " ", cleaned), TITLE_ROOM) : null;
+        String emailBody = email ? PushText.cut(text(type, Part.EMAIL_BODY, language, values, unnamed, true, "\n", cleaned), BODY_ROOM) : null;
         return new Rendered(language, inAppTitle, inAppBody, pushTitle, pushBody, subject, emailBody, Set.copyOf(cleaned));
     }
 
-    private String text(NotificationTypeDefinition type, Part part, String language, Map<String, Value> values, boolean allowLineBreaks,
+    /**
+     * One text of the bundles that belongs to no Notification type (the login code mail, F-025), in the language of the person when it is
+     * approved, else English. Each Placeholder is replaced once, by a Value made safe and on one line, so a name can neither change the layout
+     * nor bring in another Placeholder.
+     */
+    public String plainText(String key, String personLanguage, Map<String, String> values) {
+        String text = templates.text(key, templates.languageOfText(key, personLanguage));
+        if (text == null) {
+            throw new TemplateException("There is no text " + key);
+        }
+        return TemplateCatalogue.PLACEHOLDER.matcher(text).replaceAll(m -> {
+            String value = values.get(m.group(1));
+            if (value == null) {
+                throw new TemplateException(key + ": no Value for the Placeholder " + m.group(1));
+            }
+            return Matcher.quoteReplacement(SafeMessageText.oneLine(value));
+        });
+    }
+
+    /** The language of a mail made of these texts: that of the person, or English while one of them is a draft or his language is not approved. */
+    public String languageOfTexts(String personLanguage, String... keys) {
+        for (String key : keys) {
+            if (templates.languageOfText(key, personLanguage).equals("en")) {
+                return "en";
+            }
+        }
+        return personLanguage;
+    }
+
+    private String text(NotificationTypeDefinition type, Part part, String language, Map<String, Value> values, boolean unnamed, boolean allowLineBreaks,
             String joiner, Set<String> cleaned) {
-        Optional<com.hsp.notification.template.Template> template = templates.template(type.code(), part, language);
+        Optional<com.hsp.notification.template.Template> template = templates.template(type.code(), part, language, unnamed, isOne(type, values));
         if (template.isEmpty()) {
             throw new TemplateException(type.code() + " has no Template for " + part);
         }
@@ -67,6 +101,10 @@ public class TemplateRenderer {
             }
         }
         return String.join(joiner, out);
+    }
+
+    private static boolean isOne(NotificationTypeDefinition type, Map<String, Value> values) {
+        return type.pluralBy() != null && values.get(type.pluralBy()) instanceof Value.Text count && count.text().equals("1");
     }
 
     /** The line with its Values, or null when an omitted Value leaves the line out. */

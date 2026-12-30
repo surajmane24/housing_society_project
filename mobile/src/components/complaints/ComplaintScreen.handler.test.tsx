@@ -314,6 +314,17 @@ describe('where a handler writes on the phone (F-009 AC-10.3, 10.4)', () => {
     expect(screen.getByTestId('entry-text').props.value).toBe('Hello');
   });
 
+  it('one step with a message too many is refused and keeps the note (B-076)', async () => {
+    await open(() => json(handled()), {
+      [`POST ${HANDLER_URL}/resolve`]: () => problem(429, 'COMPLAINT_UPDATE_RATE', { retryAfterSeconds: 60 }),
+    });
+    await press('step-resolve');
+    await type('step-resolve-text', 'Pipe changed.');
+    await press('step-resolve-send');
+    expect(await screen.findByText(/^Too many updates on this complaint in a short time\./)).toBeTruthy();
+    expect(screen.getByTestId('step-resolve-text').props.value).toBe('Pipe changed.');
+  });
+
   it('on a closed complaint only a note is possible (AC-10.6)', async () => {
     await open(() => json(handled({ status: 'CLOSED', closedHow: 'AUTO', actions: {} })));
     await loaded();

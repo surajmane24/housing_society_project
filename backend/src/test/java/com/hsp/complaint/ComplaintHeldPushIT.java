@@ -201,11 +201,11 @@ class ComplaintHeldPushIT extends ComplaintMessageSupport {
         time(7, "22:30"); // the server was down all day
         job.run(admin.society().getId());
         process(admin);
-        assertThat(inbox(meera)).filteredOn(t -> t.equals("1 complaints are past their target date")).hasSize(2);
+        assertThat(inbox(meera)).filteredOn(t -> t.equals("1 complaint is past its target date")).hasSize(2);
         roles(meera, "TREASURER");
         theNextMorning();
         skipped(meera);
-        assertThat(pushes(admin)).containsExactly("1 complaints are past their target date | Open the list to see them.");
+        assertThat(pushes(admin)).containsExactly("1 complaint is past its target date | Open the list to see them.");
     }
 
     /** (e), in the same night as everything else: nothing changed, so everybody gets his. */

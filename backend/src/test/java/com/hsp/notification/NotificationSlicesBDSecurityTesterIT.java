@@ -313,7 +313,7 @@ class NotificationSlicesBDSecurityTesterIT extends AbstractIntegrationTest {
         for (int i = 0; i < 3; i++) {
             LoggedIn session = i % 2 == 0 ? w.as(me) : login.login(me, "MOBILE"); // a new session each time
             mvc.perform(post("/api/v1/me/test-notification").header("Authorization", session.bearer()).contentType(MediaType.APPLICATION_JSON)
-                    .content(target)).andExpect(status().isOk());
+                    .content(target)).andExpect(status().isAccepted());
         }
         ResultActions fourth = mvc.perform(post("/api/v1/me/test-notification").header("Authorization", login.login(me, "WEB").bearer()));
         fourth.andExpect(status().isTooManyRequests());
@@ -321,9 +321,9 @@ class NotificationSlicesBDSecurityTesterIT extends AbstractIntegrationTest {
         assertThat(email.callsFor(other.getId())).as("nothing went to the person named in the body").isEmpty();
         assertThat(owner.queryForObject("select count(*) from notification where recipient_member_id = ?", Integer.class, other.getId())).isZero();
         // another person and another society are not affected by my count
-        mvc.perform(post("/api/v1/me/test-notification").header("Authorization", w.as(other).bearer())).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/me/test-notification").header("Authorization", w.as(other).bearer())).andExpect(status().isAccepted());
         NotificationWorld foreign = new NotificationWorld(login, mvc);
-        mvc.perform(post("/api/v1/me/test-notification").header("Authorization", foreign.admin.bearer())).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/me/test-notification").header("Authorization", foreign.admin.bearer())).andExpect(status().isAccepted());
     }
 
     // ------------------------------------------------------------------ e-mail confirmation: keyed hashes

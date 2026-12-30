@@ -1,12 +1,11 @@
 'use client';
 
-import { ApiError, describeError } from '@hsp/shared/api';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormAlert } from '@/components/form/FormAlert';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { DataTable, type Column } from './DataTable';
+import { LoadFailed } from './Loaded';
 import { Pagination } from './Pagination';
 
 /**
@@ -72,14 +71,7 @@ export function ListPage<T>({
       </div>
       {filters}
       {error && !data ? (
-        <div className="flex flex-col items-start gap-3">
-          <FormAlert>
-            {error instanceof ApiError && error.isNetworkError ? describeError(error, t) : loadFailedText}
-          </FormAlert>
-          <Button variant="outline" onClick={onRetry}>
-            {t('common.tryAgain')}
-          </Button>
-        </div>
+        <LoadFailed error={error} text={loadFailedText} onRetry={onRetry} />
       ) : isPending ? (
         <p className="text-muted-foreground" role="status">
           {t('common.loading')}

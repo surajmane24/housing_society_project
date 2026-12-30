@@ -193,7 +193,9 @@ class ExpenseNotificationsIT extends ExpenseApiSupport {
         saveSetting(admin, true, db.queryForObject("select version from expense_settings where society_id = ?", Long.class, sender.society().getId())).andExpect(status().isOk());
         String own = expense(sender);
         refused(approve(sender, own, 0), 409, "EXPENSE_OWN_APPROVAL");
-        assertThat(requests()).hasSize(before + 1);
+        // B-060: the switch has a message of its own, about no expense
+        assertThat(requests()).filteredOn(r -> "EXPENSE_APPROVAL_SWITCHED".equals(r.get("type"))).singleElement().satisfies(r -> assertThat(r.get("source")).isNull());
+        assertThat(requests()).filteredOn(r -> !"EXPENSE_APPROVAL_SWITCHED".equals(r.get("type"))).hasSize(before + 1);
         nobodyElseGotAnything();
     }
 

@@ -1,5 +1,10 @@
 package com.hsp.common.security;
 
+import com.hsp.common.error.ProblemFactory;
+import com.hsp.common.limit.CallerPlaces;
+import com.hsp.common.web.CallerPlacesFilter;
+import com.hsp.common.web.JsonLimitProperties;
+import java.time.Clock;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,6 +23,7 @@ import org.springframework.security.oauth2.server.resource.web.DefaultBearerToke
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.filter.CorsFilter;
 
 /**
  * Security baseline (BR-14): stateless, default-deny. Only {@code hsp.security.public-paths} and the POST paths of
@@ -35,7 +41,8 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, HspSecurityProperties props,
             ProblemAuthenticationEntryPoint entryPoint, ProblemAccessDeniedHandler deniedHandler,
-            JwtDecoder jwtDecoder, AccessTokenAuthenticator authenticator) {
+            JwtDecoder jwtDecoder, AccessTokenAuthenticator authenticator,
+            CallerPlaces places, NetworkHasher hasher, Clock clock, ProblemFactory problems, JsonLimitProperties json) {
         RequestMatcher publicPost = publicPostMatcher();
         DefaultBearerTokenResolver defaultResolver = new DefaultBearerTokenResolver();
         // A stale or damaged Authorization header must not break a public call (trap 5): the public paths ignore it.
@@ -52,6 +59,8 @@ public class SecurityConfig {
                         .authenticationEntryPoint(entryPoint)
                         .accessDeniedHandler(deniedHandler)
                         .jwt(j -> j.decoder(jwtDecoder).jwtAuthenticationConverter(jwt -> authenticate(jwt, authenticator))))
+                // before the login check, which reads the database (ADR-019); after CORS, so that the web app can read a refusal
+                .addFilterAfter(new CallerPlacesFilter(places, resolver, jwtDecoder, hasher, clock, problems, json), CorsFilter.class)
                 .addFilterAfter(new SocietyContextFilter(), BearerTokenAuthenticationFilter.class)
                 .authorizeHttpRequests(a -> {
                     if (!props.publicPaths().isEmpty()) {

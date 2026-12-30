@@ -56,9 +56,9 @@ class NoticeTimingIT extends NoticeApiSupport {
             boolean tenant = "TENANT".equals(relation);
             // 7_4xx to 7_6xx: the other tests load 6_1xx to 6_8xx, 7_1xx, 7_2xx and 9_1xx, and UniqueMobiles gives 8_xxx
             long mobile = 7_400_000_000L + 100_000_000L * k++;
-            db.update("with p as (insert into person (id, " + audit + ", name, mobile) select gen_random_uuid(), " + now + ", ? || ' Person ' || i, '+91' || (? + i) from generate_series(1, ?) i"
+            db.update("with p as (insert into person (id, " + audit + ", name, mobile, email) select gen_random_uuid(), " + now + ", ? || ' Person ' || i, '+91' || (? + i), 't' || (? + i) || '@example.in' from generate_series(1, ?) i"
                     + " returning id) insert into society_member (id, society_id, " + audit + ", person_id, roles, status, invited_at, roles_follow_links) select gen_random_uuid(), ?, " + now
-                    + ", id, array[?]::varchar[], 'ACTIVE', now(), true from p", relation, mobile, FLATS, society, "FAMILY".equals(relation) ? "FAMILY_MEMBER" : relation);
+                    + ", id, array[?]::varchar[], 'ACTIVE', now(), true from p", relation, mobile, mobile, FLATS, society, "FAMILY".equals(relation) ? "FAMILY_MEMBER" : relation);
             db.update("insert into flat_link (id, society_id, " + audit + ", flat_id, member_id, tenancy_id, relation, household, family_relation, moved_in_on) select gen_random_uuid(), ?, " + now
                     + ", f.id, m.id, " + (tenant ? "t.id" : "null") + ", ?, ?, ?, date '2020-01-01' from flat f join tenancy t on t.flat_id = f.id join person p on p.mobile = '+91' || (? + f.number::int)"
                     + " join society_member m on m.person_id = p.id and m.society_id = f.society_id where f.society_id = ?", society, relation, tenant ? "TENANT" : "OWNER",
@@ -67,12 +67,13 @@ class NoticeTimingIT extends NoticeApiSupport {
         assertThat(db.queryForObject("select count(distinct member_id) from flat_link where society_id = ? and moved_out_on is null", Integer.class, society)).isEqualTo(3 * FLATS);
     }
 
+    /** One every two hours: with one an hour the society would be at its limit of 20 in 24 hours (B-067) and the test could not publish. */
     private void notices(LoggedIn a) {
         UUID society = a.society().getId();
         assertThat(db.update("insert into notice (id, society_id, created_at, created_by, updated_at, updated_by, title, category, body, status, created_by_member_id, published_by_member_id,"
                 + " published_at, content_changed_at, content_version, request_key, request_hash) select gen_random_uuid(), ?, now(), 'test', now(), 'test', 'Notice number ' || i,"
                 + " (array['GENERAL','MEETINGS','WATER_ELECTRICITY'])[1 + i % 3], rpad('Number ' || i || ' ', 4999, md5(i::text) || ' water ') || '.', 'PUBLISHED', ?, ?,"
-                + " now() - make_interval(hours => i), case when i <= 20 then now() - make_interval(hours => i) + interval '30 minutes' end, case when i <= 20 then 1 else 0 end, gen_random_uuid(), repeat('0', 64)"
+                + " now() - make_interval(hours => 2 * i), case when i <= 20 then now() - make_interval(hours => 2 * i) + interval '30 minutes' end, case when i <= 20 then 1 else 0 end, gen_random_uuid(), repeat('0', 64)"
                 + " from generate_series(1, ?) i", society, a.member().getId(), a.member().getId(), NOTICES)).isEqualTo(NOTICES);
         assertThat(db.queryForObject("select min(char_length(body)) from notice where society_id = ?", Integer.class, society)).isEqualTo(5_000);
         int receipts = db.update("insert into notice_read (id, society_id, created_at, created_by, updated_at, updated_by, notice_id, member_id, first_read_at, last_read_at)"

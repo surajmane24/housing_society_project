@@ -1,7 +1,9 @@
 package com.hsp.notice.service;
 
 import com.hsp.common.db.AdvisoryLock;
+import com.hsp.common.limit.SocietyWaits;
 import com.hsp.common.tenancy.SocietyContext;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
@@ -12,12 +14,16 @@ import org.springframework.stereotype.Component;
 public class NoticeLock {
 
     private final AdvisoryLock locks;
+    private final SocietyWaits waits;
 
-    public NoticeLock(AdvisoryLock locks) {
+    public NoticeLock(AdvisoryLock locks, SocietyWaits waits) {
         this.locks = locks;
+        this.waits = waits;
     }
 
     public void acquire() {
-        locks.lock("notice:" + SocietyContext.require());
+        UUID society = SocietyContext.require();
+        String key = "notice:" + society;
+        waits.lock(society, () -> locks.tryLock(key), () -> locks.lock(key));
     }
 }

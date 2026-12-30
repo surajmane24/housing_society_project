@@ -14,9 +14,9 @@ permissions:
   pull-requests: read
 
 jobs:
-  # B-078 (F-012 T-1): the backend is checked in two jobs, because the median of ten green runs was above 15 minutes: `backend` (scans, unit
-  # tests, build rules) and `backend-integration` (tests on a real database, API contract). Every test runs in exactly one of them, and a
-  # merge needs both. Both download everything first (tried up to 3 times) and then test offline, once.
+  # B-078 (F-012 T-1), B-099: the backend is checked in five jobs, because one took too long: `backend` (scans, unit tests, build rules),
+  # `backend-integration-1`, `-2`, `-3` and `-4` (tests on a real database; the second also the API contract). Every test runs in
+  # exactly one of them, and a merge needs all five. Each downloads everything first (tried up to 3 times) and then tests offline, once.
   backend:
     name: backend
     runs-on: ubuntu-latest
@@ -39,7 +39,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      - name: backend · Maven cache (a changed pom.xml starts from the last one, B-086)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: backend · download the build dependencies and write their list, the SBOM (up to 3 tries, no test runs)
         working-directory: backend
         env:
@@ -54,12 +61,16 @@ jobs:
           chmod +x osv-scanner
           ./osv-scanner scan source -L target/sbom/bom.json
           rm -f osv-scanner
+      - name: images · from public mirrors, by digest (B-025; a few tests of this job start a database too)
+        run: bash .github/scripts/ci-images.sh postgres s3 ryuk
       - name: backend · mvn verify, unit tests and build rules (offline, once)
         working-directory: backend
         shell: bash
         run: |
           set -o pipefail
           ./mvnw -B -o verify -DskipITs 2>&1 | tee mvn.log
+      - name: images · the tests downloaded none themselves (B-025)
+        run: bash .github/scripts/ci-images.sh --check backend/mvn.log
       - name: tools · the load test compiles (it uses the test classes of the backend, B-070)
         run: javac -d "$RUNNER_TEMP/load-test" -cp backend/target/test-classes tools/load-test/*.java
       - name: backend · show failing tests
@@ -77,10 +88,23 @@ jobs:
             backend/target/failsafe-reports
           if-no-files-found: ignore
 
+  # B-099: the files backend/src/test/it-part-*.txt are the lists of parts 1, 3 and 4 and the exception of part 2, so no class is missing or run twice
   backend-integration:
-    name: backend-integration
+    name: backend-integration-${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: 1
+            tests: -Dfailsafe.includesFile=src/test/it-part-1.txt
+          - part: 2
+            tests: -Dfailsafe.excludesFile=target/it-other-parts.txt
+          - part: 3
+            tests: -Dfailsafe.includesFile=src/test/it-part-3.txt
+          - part: 4
+            tests: -Dfailsafe.includesFile=src/test/it-part-4.txt
     steps:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -89,16 +113,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      - name: backend · Maven cache (a changed pom.xml starts from the last one, B-086)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: backend · download the build dependencies (up to 3 tries, no test runs)
         working-directory: backend
         run: bash ../.github/scripts/maven-download.sh
+      - name: images · from public mirrors, by digest (B-025)
+        run: bash .github/scripts/ci-images.sh postgres s3 mailpit ryuk caddy ${{ matrix.part == 2 && 'scan' || '' }}
       - name: backend · mvn verify, integration tests on Testcontainers PostgreSQL (offline, once)
         working-directory: backend
         shell: bash
         run: |
           set -o pipefail
-          ./mvnw -B -o verify -DskipUnitTests=true 2>&1 | tee mvn.log
+          mkdir -p target
+          cat src/test/it-part-*.txt > target/it-other-parts.txt
+          ./mvnw -B -o verify -DskipUnitTests=true ${{ matrix.tests }} 2>&1 | tee mvn.log
+      - name: images · the tests downloaded none themselves (B-025)
+        run: bash .github/scripts/ci-images.sh --check backend/mvn.log
       - name: backend · show failing tests
         if: failure()
         working-directory: backend
@@ -107,26 +144,32 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: backend-integration-jacoco
+          name: backend-integration-${{ matrix.part }}-jacoco
           path: |
             backend/target/site/jacoco
             backend/target/surefire-reports
             backend/target/failsafe-reports
           if-no-files-found: ignore
       - name: contract · setup pnpm
+        if: matrix.part == 2
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - name: contract · setup node 24
+        if: matrix.part == 2
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
       - name: contract · pnpm install
+        if: matrix.part == 2
         run: pnpm install --frozen-lockfile
       - name: dependencies · pnpm audit (fails on moderate or higher)
+        if: matrix.part == 2
         run: pnpm audit --audit-level moderate
       - name: contract · regenerate TypeScript types from the exported spec
+        if: matrix.part == 2
         run: pnpm --filter @hsp/shared gen:api
       - name: contract · API contract must be committed
+        if: matrix.part == 2
         run: |
           if ! git diff --exit-code -- packages/shared/api; then
             echo "::error::API contract changed but packages/shared/api was not regenerated. Run \"pnpm api:sync\" and commit."
@@ -175,10 +218,16 @@ jobs:
   # B-009 (F-003 T-11): the browser tests of web/e2e run in CI against the real stack: PostgreSQL, Mailpit and the S3 server from
   # compose.yaml (the same pinned images), the backend jar with the `local` profile on its own database, and the production build of the
   # web app. The database is never `hsp` (web/e2e/db.ts refuses it).
+  # P1 fix round, batches 2 and 7: three parts (`e2e-1`, `-2`, `-3`), each with its own stack, because one job took 16 minutes and a half of it up to 14. Playwright divides the files
+  # itself, so every test runs in exactly one part and a new file needs no entry anywhere.
   e2e:
-    name: e2e
+    name: e2e-${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     env:
       E2E_DATABASE: hsp_e2e_ci
       DB_URL: jdbc:postgresql://localhost:5432/hsp_e2e_ci
@@ -197,7 +246,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      - name: backend · Maven cache (a changed pom.xml starts from the last one, B-086)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - name: setup node 24
@@ -207,23 +263,28 @@ jobs:
           cache: pnpm
       - name: pnpm install
         run: pnpm install --frozen-lockfile
+      - name: images · from public mirrors, by digest (B-025)
+        run: bash .github/scripts/ci-images.sh postgres s3 mailpit
       - name: services · PostgreSQL, Mailpit and the S3 server from compose.yaml, own database
         run: |
           set -euo pipefail
-          docker compose up -d --wait postgres mailpit s3
+          docker compose up -d --wait --pull never postgres mailpit s3
           docker exec hsp-postgres-1 psql -U hsp -d postgres -c "CREATE DATABASE hsp_e2e_ci"
       - name: services · the application role exists (F-024)
         run: |
           set -euo pipefail
           docker exec hsp-postgres-1 psql -U hsp -d postgres -Atc "select rolname from pg_roles where rolname = 'hsp_app' and not rolsuper and not rolbypassrls" | grep -qx hsp_app
-      - name: backend · build the jar
+      - name: backend · download the build dependencies (up to 3 tries, no test runs)
         working-directory: backend
-        run: ./mvnw -B -q -DskipTests package
+        run: bash ../.github/scripts/maven-download.sh
+      - name: backend · build the jar (offline)
+        working-directory: backend
+        run: ./mvnw -B -q -o -DskipTests package
       - name: backend · first society and admin (the invented data the tests expect, web/README.md)
         run: |
           set -euo pipefail
           HSP_SETUP_SOCIETY_NAME="Green Meadows Society" HSP_SETUP_ADMIN_NAME="Asha Patil" HSP_SETUP_ADMIN_MOBILE=9000000101 \
-            java -jar backend/target/hsp-backend-*.jar setup
+            HSP_SETUP_ADMIN_EMAIL=u9000000101@example.in java -jar backend/target/hsp-backend-*.jar setup
       - name: backend · start and wait for the health check
         run: |
           set -euo pipefail
@@ -253,14 +314,64 @@ jobs:
           done
           echo "::error::the web app did not start"; tail -50 ../web.log; exit 1
       - name: e2e · Playwright in the Chrome of the runner
-        run: pnpm --filter @hsp/web e2e
+        run: pnpm --filter @hsp/web e2e --shard=${{ matrix.part }}/3
       - name: e2e · traces, screenshots and logs of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: e2e-failure
+          name: e2e-${{ matrix.part }}-failure
           path: |
             web/test-results
             backend.log
             web.log
           if-no-files-found: ignore
+          # B-015: anyone can download this file and it holds the login codes and tokens of the throw-away stack above. So: 7 days, and
+          # never let this job test a shared or real environment. The job has no secret of the repository.
+          retention-days: 7
+
+  # B-004, B-030 (ADR-019): the server definition of infra/server is started as it is, with invented values and a certificate of its own, checked and removed.
+  # Not run here or anywhere: a real server, a real domain, a certificate of a public authority.
+  server:
+    name: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: setup java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: backend · Maven cache (a changed pom.xml starts from the last one, B-086)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
+      - name: setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - name: setup node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: images · from public mirrors, by digest (B-025)
+        run: bash .github/scripts/ci-images.sh caddy temurin node postgres s3 mailpit scan
+      - name: backend · download the build dependencies (up to 3 tries, no test runs)
+        working-directory: backend
+        run: bash ../.github/scripts/maven-download.sh
+      - name: backend · build the jar (offline)
+        working-directory: backend
+        run: ./mvnw -B -q -o -DskipTests package
+      - name: web · build for the server definition
+        env:
+          HSP_WEB_STANDALONE: '1'
+          NEXT_PUBLIC_API_BASE_URL: https://api.hsp-servertest.localhost:18443
+        run: pnpm --filter @hsp/web build
+      - name: server · start the definition, check it, remove it
+        run: bash infra/server/smoke.sh

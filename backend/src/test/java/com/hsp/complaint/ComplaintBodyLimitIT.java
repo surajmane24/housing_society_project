@@ -28,7 +28,7 @@ class ComplaintBodyLimitIT extends ComplaintApiSupport {
         for (MockHttpServletRequestBuilder request : List.of(post(MINE), post(MINE + "/" + UUID.randomUUID() + "/comments"), post(ALL + "/" + UUID.randomUUID() + "/entries"),
                 put(ALL + "/" + UUID.randomUUID() + "/assignee"))) {
             Instant start = Instant.now();
-            refused(send(notLinked, request.contentType(MediaType.APPLICATION_JSON).content(large)), 413, "FILE_TOO_LARGE");
+            refused(send(notLinked, request.contentType(MediaType.APPLICATION_JSON).content(large)), 413, "REQUEST_TOO_LARGE");
             assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(1));
         }
     }

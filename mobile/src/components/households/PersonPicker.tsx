@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/form/Button';
+import { EmailAddressField } from '@/components/form/EmailAddressField';
 import { TextField } from '@/components/form/TextField';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
 /**
- * The person of a link on the phone: somebody who is in HSP already, found by name or number, or a new person by name and mobile
- * number (the twin of the web `PersonPicker`). A deactivated person can be chosen with "give access back".
+ * The person of a link on the phone: somebody who is in HSP already, found by name or number, or a new person by name, mobile
+ * number and e-mail address (F-025 AC-6.2; the twin of the web `PersonPicker`). A deactivated person can be chosen with "give access back".
  */
 export function PersonPicker({
   testID,
@@ -23,11 +24,11 @@ export function PersonPicker({
   value: PersonChoiceInput;
   onChange: (value: PersonChoiceInput) => void;
   error?: string | undefined;
-  errors?: { name?: string | undefined; mobile?: string | undefined };
+  errors?: { name?: string | undefined; mobile?: string | undefined; email?: string | undefined };
 }) {
   const { t } = useTranslation();
   const client = useHspClient();
-  const [mode, setMode] = useState<'existing' | 'new'>(value.name || value.mobile ? 'new' : 'existing');
+  const [mode, setMode] = useState<'existing' | 'new'>(value.name || value.mobile || value.email ? 'new' : 'existing');
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
   const [chosen, setChosen] = useState<PersonListItem | null>(null);
@@ -124,6 +125,12 @@ export function PersonPicker({
             value={value.mobile ?? ''}
             onChangeText={(v) => onChange({ ...value, mobile: v })}
             error={errors?.mobile}
+          />
+          <EmailAddressField
+            testID={`${testID}-email`}
+            value={value.email ?? ''}
+            onChangeText={(v) => onChange({ ...value, email: v })}
+            error={errors?.email}
           />
         </View>
       ) : null}

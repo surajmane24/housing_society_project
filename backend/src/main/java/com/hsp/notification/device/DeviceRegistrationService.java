@@ -52,13 +52,14 @@ public class DeviceRegistrationService {
             throw new HspException(ErrorCode.FORBIDDEN, "Device registration needs a session of the phone app");
         }
         String hash = tokenHash(pushToken);
-        // the same token or installation from two requests at once, and the limit of 10: one at a time (token first, then member)
+        // the same token or installation from two requests at once, and the limit of 10: one at a time (token first, then member, then installation)
         locks.lock("push-token:" + hash);
         locks.lock("device-member:" + user.memberId());
+        locks.lock("device-installation:" + user.societyId() + ":" + installationId);
         int elsewhere = store.releaseTokenElsewhere(hash);
         int replaced = store.deleteSameTokenOtherInstallation(hash, installationId);
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
-        store.upsert(UUID.randomUUID(), user.societyId(), user.memberId(), user.sessionId(), installationId, platform, pushToken, hash,
+        store.upsert(user.societyId(), user.memberId(), user.sessionId(), installationId, platform, pushToken, hash,
                 appLanguage, now);
         int removed = store.keepNewest(user.memberId(), MAX_PER_MEMBER);
         log.info("Phone registered: member {}, installation {}, {}; released elsewhere {}, replaced here {}, oldest removed {}",

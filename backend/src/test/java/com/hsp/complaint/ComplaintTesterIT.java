@@ -174,8 +174,9 @@ class ComplaintTesterIT extends ComplaintMessageSupport {
         step(admin, ALL, id, "removals", UUID.randomUUID(), Map.of("target", "DESCRIPTION", "reason", "Names a neighbour")).andExpect(status().isOk());
         step(admin, ALL, id, "removals", UUID.randomUUID(), Map.of("target", "ENTRY_TEXT", "targetId", entry, "reason", "Names a neighbour")).andExpect(status().isOk());
 
-        assertThat(content(raise(raiser, key, form).andExpect(status().isOk()))).contains(id).doesNotContain("Zanzibar", "Names a neighbour");
-        assertThat(content(step(raiser, MINE, id, "comments", commentKey, comment).andExpect(status().isOk()))).doesNotContain("Zanzibar", "Names a neighbour");
+        // B-075 (AC-B075.2): nothing is left to compare with, so the same request is refused; before, it was answered with the complaint
+        assertThat(content(refused(raise(raiser, key, form), 409, "COMPLAINT_ALREADY_SAVED"))).doesNotContain("Zanzibar", "Names a neighbour");
+        assertThat(content(refused(step(raiser, MINE, id, "comments", commentKey, comment), 409, "COMPLAINT_ALREADY_SAVED"))).doesNotContain("Zanzibar", "Names a neighbour");
         assertThat(count("complaint", raiser)).isEqualTo(1);
         for (String table : List.of("complaint", "complaint_entry", "audit_log", "notification", "inbox_item", "notification_request")) {
             assertThat(db.queryForObject("select count(*) from " + table + " t where t::text ilike '%zanzibar%'", Integer.class)).as(table).isZero();

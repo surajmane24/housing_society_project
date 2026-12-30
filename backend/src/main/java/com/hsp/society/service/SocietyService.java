@@ -1,5 +1,6 @@
 package com.hsp.society.service;
 
+import com.hsp.common.limit.SocietyWaits;
 import com.hsp.society.entity.Society;
 import com.hsp.society.repository.SocietyRepository;
 import java.util.UUID;
@@ -12,9 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class SocietyService {
 
     private final SocietyRepository societies;
+    private final SocietyWaits waits;
 
-    public SocietyService(SocietyRepository societies) {
+    public SocietyService(SocietyRepository societies, SocietyWaits waits) {
         this.societies = societies;
+        this.waits = waits;
     }
 
     public String nameOf(UUID societyId) {
@@ -34,10 +37,10 @@ public class SocietyService {
 
     /**
      * Locks the society row until the end of the transaction. Every change of people takes this lock first (design 5.5),
-     * so two admins cannot change the same society at the same moment.
+     * so two admins cannot change the same society at the same moment. Only a few requests wait for it ({@link SocietyWaits}).
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void lock(UUID societyId) {
-        societies.findWithLockById(societyId);
+        waits.lock(societyId, () -> societies.findWithLockIfFree(societyId).isPresent(), () -> societies.findWithLockById(societyId));
     }
 }

@@ -36,6 +36,20 @@ class ResourceRulesTest {
         assertThat(ResourceRules.violations(dir)).anyMatch(v -> v.contains("application-x.yml sets "));
     }
 
+    /** F-025 AC-13.2. */
+    @Test
+    void mainCodeAndSettingsHaveNoSecondWayToALoginCode() {
+        assertThat(ResourceRules.loginCodeBackDoors(Path.of("src/main/resources"))).isEmpty();
+        assertThat(ResourceRules.loginCodeBackDoors(Path.of("src/main/java"))).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"a@otp.hsp.local", "code-delivery: mail-catcher", "FIXED_CODE=1", "boolean showCode;", "hsp.auth.fixed-code: 123456"})
+    void aSecondWayToALoginCodeIsFound(String text, @TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("application-x.yml"), text);
+        assertThat(ResourceRules.loginCodeBackDoors(dir)).hasSize(1);
+    }
+
     @Test
     void anOrdinaryFolderIsClean(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("application.yml"), "spring:\n  jpa:\n    open-in-view: false\n");
