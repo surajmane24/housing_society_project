@@ -1954,3 +1954,61 @@ Plan check: Phase 1 fix round in plan ✅, batch 11 Built ✅, branch ✅, step 
 > 9. Set step 9 in `fix-round-plan.md` (your half), add a line to the status log of `docs/PROJECT_PLAN.md`, append your note to `HANDOFF.md`, commit (`P1: test — final run`), push, and wait for CI. Next is the **security-tester** for his final run (section 7 point 2, and 7a points 4 and 7), or the **developer** if a Critical or Major defect is open. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
 >
 > Report back: the verdict, each criterion passed, partly passed, failed or not run, the defects with their severity, the counts of the tests, the time of V42 and of the CI jobs, the load test against its limits, what was not run and why, and the block.
+
+---
+## 2026-12-30 11:25 — tester → security-tester, final run
+**Feature:** Phase 1 phase-end fix round, step 9, the tester's half  **Stage result:** DONE WITH ISSUES (none blocks)
+**Plan status set to:** step 9: tester part done; next the security tester
+**Branch:** `phase/P1-phase-end-fix-round`  **Last commit:** `P1: test — final run`  **Pushed:** yes
+
+### What I did
+- The part "Final run" of `04-test-report.md`: **PASS WITH MINOR ISSUES.** 121 of 121 criteria of batches 7 to 11 met. No Critical or Major defect.
+- All tests in CI; browser tests twice on a new database (136 of 136 each); V33 to V42 with much data and a restore; 360 pictures in three languages; the started server definition with Chrome behind the proxy and the real scan service; the load test for 15 minutes with exports; AC-B004.9 again.
+- New test `LateFeeReadersTesterIT` (B-048, B-052: every bill for every reader); it fails when either protection is taken away.
+- B-128 and B-132 tried on a running server: both Low; nobody is logged out when the database is down. B-129 raised to Minor.
+
+### Self-verification
+- Input points covered: a to h. **Not run: the 120-minute load test** (P5, G1, G2), because the laptop was on battery. Not run by anybody: a real server, domain, certificate and mailbox, DC-1 to DC-17, IPv6, two servers behind one proxy.
+- No product code changed. No test removed, skipped or loosened.
+
+### Instructions for security-tester
+1. Read: `04-test-report.md` "Final run", then the prompt below.
+2. Do: section 7 point 2 of the plan and points 1, 4 and 7 of section 7a; judge B-123 and B-125.
+3. Reuse: `infra/server/smoke.sh`, `ProxyLimitsIT`, `OneCallerFloodIT`, `LateFeeReadersTesterIT`.
+4. Watch out for: the memory of the laptop. The server definition with the scan service left 0.26 GB free at the lowest; nothing else heavy next to it. Node on Windows does not know `*.localhost`, Chrome does.
+
+### Open questions / blockers
+- **Architect, Manager:** AC-B004.9 opens again by the first condition of the plan (section 3): in two scenes another person was refused later than after 30 seconds. The laptop was on battery and slower than at gate G-1. Measure again on mains power, then keep or change D-37. Minor, does not block the security tester.
+- **Manager:** a place for B-123 to B-133 (report, section 10); whether the 120-minute load test is run on mains power before the pull request or accepted as not run.
+- **Product owner, at the end of the round:** D-1 to D-53, none approved; a reader for the Hindi and Marathi pictures (B-024).
+
+Plan check: Phase 1 fix round in plan ✅, all batches Built ✅, branch ✅, step 9 tester half done → next: security-tester (final run).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | Phase 1 phase-end fix round, **step 9: final run, second half**, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-53, none approved; name a reader for the Hindi and Marathi pictures (B-024) |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for the **Phase 1 phase-end fix round, step 9: the final run, security half** (`docs/phases/P1-core/`).
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (step 9, sections 3, 7, 7a and 8) → `docs/phases/P1-core/02-design.md` (sections 9, 13 and 16) → `docs/phases/P1-core/03-dev-notes.md` ("Batch 7, run 7a" to "Batch 11") → `docs/phases/P1-core/04-test-report.md` (part "Final run") → `docs/phases/P1-core/05-security-report.md` (your earlier parts) → the newest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round` in a clone of your own. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), the tester's half of step 9 is done with PASS WITH MINOR ISSUES, the newest CI run is green in all ten jobs. If not, stop and report BLOCKED.
+> 4. Your task: the security half of the final run, written as the part "Final run" into `docs/phases/P1-core/05-security-report.md`:
+>    - **a.** The full checklist over the whole of Phase 1 (ADR-011), first what lies between the features: every role, other flats, other societies, files, exports, messages, reports.
+>    - **b.** What batches 7 to 11 changed: the virus check (B-065), the places for files and requests (B-107, B-120), the encrypted push tokens and the change of their key (B-044), the secrets of a server (B-102), the migration step (B-106), removed texts (B-074, B-075), the limits (B-067, B-076, B-119, B-121), exports (B-082, B-083, B-085), who sees what of a bill (B-048, B-052), the status address (B-104).
+>    - **c.** Section 7a of the plan on the **started server definition**, never with a stand-in: point 4 (slow uploads, slow reading of stored files and of an export, with a login) and point 7 (SEC-G2-3 again: one person of each role with very many requests, another society is answered about as fast as before). Say also whether point 1 still holds after batch 7.
+>    - **d.** The severity of **B-123** (no limit for virus checks at the same moment) and **B-125** (nobody is warned about old signatures or a check that is away), and whether B-128 (a wrong "not logged in" while the database is down; the tester saw nobody logged out) has a security side.
+>    - **e.** Packages, images and secrets: the present state of the checks in CI, and the history of this branch for secrets and personal data.
+> 5. Rules that are easy to miss: test only, do not repair product code; no test is removed, skipped or loosened. Only Critical and High findings block (ADR-008); Medium and Low go to the backlog with a proposed phase. A point that cannot be run is "not run", with the reason; never report it as passed.
+> 6. Defaults (D-1 to D-53) are "Default applied, product owner to review". Do not present any default as approved. Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, DC-1 to DC-17, IPv6, two servers behind one proxy; and the 120-minute load test. AC-B004.9 is open again (report, section 9).
+> 7. The repository is public: a weakness stands in files, tests and commit messages by its **effect only**; no way and no figure of a measurement of an attack. No personal data, no secret, also in no picture. Invented data in every test.
+> 8. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, his database, his `.env`); use containers and ports of your own and stop only what you started. The started server definition with the scan service needs about 3.5 GB of free memory; nothing heavy next to it. At most two backend test parts at a time, only with 3 GB free. If the memory is not there, mark the point "not run" with the figure. Node 24 for commits. Stage files by name.
+> 9. Set step 9 in `fix-round-plan.md` (your half), add a line to the status log of `docs/PROJECT_PLAN.md`, append your note to `HANDOFF.md`, commit (`P1: security — final run`), push, and wait for CI. Next is the **manager** (step 10: `06-manager-review.md`, every item closed or sent back, the one pull request), or the **developer** if a Critical or High finding is open. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
+>
+> Report back: the verdict, each point of the checklist, points 4 and 7 of 7a, the findings with severity, B-123 and B-125, what was not run and why, the CI run, and the block.

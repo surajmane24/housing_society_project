@@ -444,9 +444,20 @@ See the end of the note "tester → security-tester (re-check of BUG-6)" in `HAN
 
 ---
 # Part "Final run": the whole round (step 9)
-**Date:** 2026-12-30 · **Round:** 1 · **Tested state:** `8e7534b1` · **CI of the tested code:** 52655121339, green in all ten jobs
+**Date:** 2026-12-30 · **Round:** 1 · **Tested state:** `8e7534b1` (product code; `7fb0e96f` after it changes one build tool) · **CI:** 52655121339 and 52681461811, both green in all ten jobs
 
-## Verdict: not given yet, this part is written while the run goes on
+## Verdict: PASS WITH MINOR ISSUES
+No Critical and no Major defect is open, so the round goes on to the security tester. Open and Minor: **AC-B004.9 opens again for the architect** (section 9), B-124 and B-129; the rest is Low (section 10). None blocks (ADR-008).
+
+| | Passed | Partly | Failed | Not run |
+|---|---|---|---|---|
+| Criteria of batches 7 to 11 (121, section 5) | 121 | 0 | 0 | 0 |
+| Points 2, 3, 5 and 8 of section 7a (section 8) | 4 | 0 | 0 | 0 |
+| Point 6 of section 7a (section 9): AC-B004.9 and the load test | 0 | 1 | 0 | the 120 minutes of load |
+
+**Not run by me:** the load test of 120 minutes; it needs mains power, and the laptop was on battery. **Not run, by nobody, and not counted as passed:** a real server, a real domain, a certificate of a public authority, a real mailbox, the device checks DC-1 to DC-17, a push to a real phone, IPv6, two servers behind one proxy. **B-024 stays open** until a reader named by the product owner has read the Hindi and Marathi texts.
+
+**No default is approved.** D-1 to D-53: **Default applied, product owner to review.**
 
 ## 1. All tests (a)
 CI 52655121339 on the last commit is the full run. I compared its log with the source.
@@ -459,7 +470,8 @@ CI 52655121339 on the last commit is the full run. I compared its log with the s
 | Shared / web / phone | 1,312 / 748 / 486 | green |
 | Lint, type check, format, secret scan, package checks, contract, builds | | green |
 
-- **Every integration class ran exactly once.** 420 files end with `IT`; the one without a run is the abstract `AbstractPermissionMatrixIT`. No class ran twice. The unit classes: the same, none missing.
+- **Every integration class ran in exactly one of the four integration jobs.** 420 files end with `IT`; the one without a run is the abstract `AbstractPermissionMatrixIT`. The unit classes: none missing. *Corrected at the end of the run:* two integration classes with 7 tests, `TestNotificationIT` and `TesterSec4IT`, run a second time in the job `backend`, because their names also begin with "Test". The 1,929 hold them. Harmless.
+- **After this run** came the first part of this report and one repaired package of the code checker. CI 52668488604 was red only in the package check of `backend-integration-2` (a new advisory, Medium, for `minimatch`, a build tool; every test passed). **CI 52681461811 on `7fb0e96f` is green in all ten jobs with the same counts;** longest job 10:55 (`backend-integration-1`), `backend-integration-4` 7:50.
 - No test is switched off or repeated until it passes (searched: `@Disabled` once, the known one of B-013; no `skip`, `only` or `fixme`; `retries: 0`).
 
 | Job | Time (limit 13:00) | | Job | Time |
@@ -470,7 +482,9 @@ CI 52655121339 on the last commit is the full run. I compared its log with the s
 | `backend-integration-3` | 7:13 | | `e2e-3` | 6:23 |
 | `backend-integration-4` | **11:22** | | `server` | 3:19 |
 
-**`backend-integration-4`: why it swings, found.** The order of the classes is not the same on every computer of CI. I compared five runs: in the three slow ones (11:22, 11:39, 11:49) `ReportSpeedIT`, which leaves a society with 50,000 complaints, ran before `OperatorWarningsIT`, whose job goes through every society; it then took 159 to 169 seconds. In the two fast ones (6:37, 6:46) it ran after it, and `OperatorWarningsIT` took 37 to 38 seconds. That is about 2 of the 5 minutes; in the slow order the other large classes take about twice as long, too. **No new split is needed before the pull request:** the slow order stays 1:11 or more below the limit in all three runs. It is the smallest distance of all jobs, so the next feature that adds to part 4 should first move `com.hsp.report` to part 3, which also ends the dependence on the order. Backlog, section 3.
+**`backend-integration-4`: why it swings, found.** The order of the classes is not the same on every computer of CI. I compared five runs: in the three slow ones (11:22, 11:39, 11:49) `ReportSpeedIT`, which leaves a society with 50,000 complaints, ran before `OperatorWarningsIT`, whose job goes through every society; it then took 159 to 169 seconds. In the two fast ones (6:37, 6:46) it ran after it, and `OperatorWarningsIT` took 37 to 38 seconds. That is about 2 of the 5 minutes; in the slow order the other large classes take about twice as long, too. **No new split is needed before the pull request:** the slow order stays 1:11 or more below the limit in all three runs. It is the smallest distance of all jobs, so the next feature that adds to part 4 should first move `com.hsp.report` to part 3, which also ends the dependence on the order. Backlog, section 10.
+
+**Browser tests twice (b):** on a new database of my own, the application as `hsp_app`: **136 of 136 and 136 of 136** (19.7 and 19.0 minutes), the second on the data the first left, with the usual preparation of the tests.
 
 ## 2. Inbox time (g, B-047)
 `NotificationTimingTesterIT` in the same run: 6,000 Inbox items of a bill run in **3.4 s**, of a one-time charge in **3.7 s** (limit 60 s). Before the round 3.2 s.
@@ -490,7 +504,7 @@ An own database (PostgreSQL 16.16) at V33 was filled with invented data and upda
 | Size of the database before / after | 328 / 330 MB | 1,321 / 1,278 MB |
 
 - **The time grows in a straight line:** about 55 millionths of a second for a bill or a payment. The extra disk is about the size of the five tables that are written again (bills, payments, dues, flats, wings), and it is free again afterwards.
-- **For the operator:** up to about 500,000 bills and payments together the stop stays under half a minute (on this computer; a small server may need two to three times as long). **From about one million bills and payments on, plan a longer stop, and have free disk of at least the size of the database.** One society of 500 flats needs about 80 years for that. The README does not say this; one sentence is enough (backlog, section 9).
+- **For the operator:** up to about 500,000 bills and payments together the stop stays under half a minute (on this computer; a small server may need two to three times as long). **From about one million bills and payments on, plan a longer stop, and have free disk of at least the size of the database.** One society of 500 flats needs about 80 years for that. The README does not say this; one sentence is enough (backlog, section 10).
 - **Other columns as before:** the number of rows and a checksum over every old column of the five tables and the skipped flats are the same before and after, in both databases.
 - **The order is right:** 2,970 labels sorted by the new column are the order that a rule of my own gives (`A4-1`, `A4-2`, `A4-007`, `A4-7`, … `A4-10`).
 - **A dump can be restored:** `pg_dump -Fc` (4.5 s, 43 MB) and `pg_restore` into a new, empty database (27 s) ended without an error, although the new columns use a function of HSP. Afterwards: the same checksums, no wrong order key, the owner of every table and the rights of the function right, the application without a society sees no bill, and `migrate` says "The database is at V42 already. Nothing was migrated."
@@ -508,3 +522,139 @@ I compared the test folders line by line with the state before batch 7 (`git dif
 | `FormerMailboxPlaceIT`, `AdminLimitIT` (what is counted and recorded at a refusal) | B-119, B-121 (gate G-2) |
 
 Changed, but not named in the lists of the developers, all harmless: `IntegrationPartsTest` (four parts instead of three), `StorageStartupCheckIT` (one more check), additions in `ExpenseCreateIT`, and helpers (`FaultyObjectStore`, `renderApp.tsx`, `reset.sql`, `support.ts`, `application-test.yml`).
+
+## 5. Criteria of batches 7 to 11 (d)
+"Own" = a test, a probe or a look of mine. "R" = a test of the developer that was read for this run, judged sound, and is green in CI 52655121339 and 52681461811. "Live" = seen on the started server definition behind the proxy (section 8). **121 of 121 criteria are met.**
+
+| Item | Criteria | Result | Evidence |
+|---|---|---|---|
+| **B-107** files of one person at a time | .1 to .7 | ✅ 7 of 7 | `FileTransferPlacesIT`, `ProxyLimitsIT`, `atOnce.test.ts`, `files.test.tsx` R; `many-tabs.spec.ts` own runs and Live |
+| **B-120** requests of one person at a time | .1 to .10 | ✅ 10 of 10 | `OneCallerFloodIT`, `CallerPlacesIT`, `SocietyWaitsIT`, `PersonPlacesTest`, `StartupSettingsGuardTest`, `retry.test.ts`, both `refusedForAMoment.test.tsx`, `requestsAtOnce.test.tsx` R; `many-tabs.spec.ts` Live |
+| **B-119** | .1 | ✅ | `AdminLimitIT.manyRequestsAtOnceGoLittleOverTheLimit` R: between 50 and 90, answers = records |
+| **B-121** | .1 to .3 | ✅ 3 of 3 | `FormerMailboxPlaceIT` R (three new tests) |
+| **B-065** virus check of PDFs | .1 to .6 | ✅ 6 of 6 | Live with the real service (section 8); `FileScanIT` (also the count in the limits), `ClamAvScannerIT`, `ClamAvScannerTest` R |
+| **B-084** | .1 to .3 | ✅ 3 of 3 | `PictureTimeLimitIT` R, texts read in three languages |
+| **B-069** | .1 to .3 | ✅ 3 of 3 | `NoticeFilesIT`, `ExpenseFilesIT` R |
+| **B-082** | .1 to .3 | ✅ 3 of 3 | `SpreadsheetSecurityTest`, `ReportSecurityIT` R; README read |
+| **B-083** | .1 to .3 | ✅ 3 of 3 | `ExportTimeLimitIT`, `ExportGateSecurityIT` R |
+| **B-085** | .1 to .3 | ✅ 3 of 3 | `FlatExportGateIT` R |
+| **B-044** push tokens | .1 to .4 | ✅ 4 of 4 | `PushTokenCipherIT`, `DataCipherTest`, `StartupSettingsGuardTest` R; the key in no line of the log: CI job `server`. No push went to a real device (DC-1 to DC-17) |
+| **B-102** | .1 to .3 | ✅ 3 of 3 | `StartupSettingsGuardTest` R |
+| **B-106** | .1 to .3 | ✅ 3 of 3 | Own (section 3), `MigrationStepIT` R, README read |
+| **B-122** | .1 | ✅ | `SetupCommandWordsTest` R |
+| **B-067** | .1 to .4 | ✅ 4 of 4 | `NoticeLimitIT`, `NoticePublishLimitsTest` R |
+| **B-074** | .1 to .4 | ✅ 4 of 4 | `ComplaintRemovedTextIT` and the browser test of complaints R |
+| **B-075** | .1 to .3 | ✅ 3 of 3 | `ComplaintRemovedTextIT` R: one case for each kind of text |
+| **B-076** | .1 to .4 | ✅ 4 of 4 | `ComplaintUpdateLimitIT` R |
+| **B-077** | .1 to .3 | ✅ 3 of 3 | `LimitTextsTest` R |
+| **B-072** | .1 to .4 | ✅ 4 of 4 | `TemplateVariantTest`, `LimitTextsTest` R |
+| **B-105** | .1, .2 | ✅ 2 of 2 | `describeError.test.ts`, `LimitTextsTest` R; picture 19 in three languages, own |
+| **B-118** | .1 | ✅ | Texts read in three languages; the word "code" is gone |
+| **B-048** link without a date | .1, .2 | ✅ 2 of 2 | Own `LateFeeReadersTesterIT` (section 6), `LinkWithoutDateIT` R |
+| **B-055** one rule for reasons | .1 to .3 | ✅ 3 of 3 | `ReasonFieldsTest` (finds every form with a reason by itself), `ReasonPlacesIT`, `ReasonRulesTest` and `reason.test.ts` on one table of examples R |
+| **B-057** | .1, .2 | ✅ 2 of 2 | `ExpenseTesterIT.aReasonPaddedWithNoBreakSpaces_refused` R |
+| **B-050** | .1 to .3 | ✅ 3 of 3 | `OneTimeTesterIT.aTitleWithEmoji_countedInCharacters` R |
+| **B-049** | .1, .2 | ✅ 2 of 2 | `OneTimeTesterIT.categoryOnThePdf_asOnTheScreens` R |
+| **B-059** | .1 to .4 | ✅ 4 of 4 | Picture 16, own (.1, .2); `describeError.test.ts`, `JsonBodyLimitIT` R (.3); `ExpenseFigures` read (.4) |
+| **B-052** late fee of bills one may not see | .1 to .6 | ✅ 6 of 6 | Own `LateFeeReadersTesterIT` (section 6), `LateFeeDetailsIT` R; picture 32, own |
+| **B-060** | .1 to .5 | ✅ 5 of 5 | `ExpenseApprovalSwitchIT` R |
+| **B-043** | .1 to .3 | ✅ 3 of 3 | Own (section 3), `NaturalOrderIT` R; pictures 07, 08, own |
+| **B-022** | .1, .2 | ✅ 2 of 2 | `FlatImportIT.theMessagesStandInTheOrderOfTheFile`, `ImportFlatsScreen.test.tsx` R |
+| **B-087** | .1 to .3 | ✅ 3 of 3 | `QueryValueWalkIT`, `PaymentSearchIT` R; pictures 05, own: no word is cut |
+| **B-104** | .1 to .4 | ✅ 4 of 4 | Live in Chrome behind the proxy (section 8); `StatusIT`, `StatusWithoutDatabaseIT` R |
+| **B-007**, point O-4 | .1, .2 | ✅ 2 of 2 | `renewalAfter429.test.ts` R, with the counter-test that the old token would end the session. DC-1 to DC-17 stay open and not run |
+| **B-024**, pictures | .1, .2 | ✅ 2 of 2 | Read (section 7). The item itself stays **open** until a native reader has read them |
+
+## 6. Who sees what of a bill (B-048 and B-052)
+Own test `LateFeeReadersTesterIT` (new, in the repository). A flat with seven months of bills, one-time charges and random part payments, two different worlds. For **every bill and every reader** the test works out the expected answer itself, from the tables and the rule of F-005 US-16, and compares:
+
+| Reader | Bill list, details, PDF | Rows of the late fee | Dues, payments, receipts, Inbox, e-mail and push |
+|---|---|---|---|
+| Owner without a date | every bill | every row, no sum | every bill |
+| Two Owners, each with a date | his bills, older ones only while open or paid since his date; the others "not found" | own rows, the rest as one sum | no other bill named |
+| Tenant, by the date of the tenancy | from his move-in | own rows, the rest as one sum | no other bill named |
+| Tenant who is a Committee member too, in his own view | the same as every tenant | the same | the same |
+| Tenant with a later date of his own | from his own date | the same | the same |
+| Tenant without a date whose tenancy was deleted (B-048) | **nothing** | nothing | no bill named |
+| Former tenant | nothing | nothing | no bill named |
+| Family member | 403 | – | – |
+| Somebody of another society, also as Society Admin | 404, in the view of a resident and of the committee | – | – |
+
+**In every case the rows and the sum "Earlier dues of the flat" add up to the line "Late fee",** and API and PDF show the same rows. Web: picture 32 in three languages. Phone: `LateFeeDetails` tests of the developer R. The Society Admin and the Treasurer see every row as before (`LateFeeDetailsIT` R).
+**The test finds the fault:** I took away the protection of B-048 in my copy, then that of B-052; it failed both times at the right place (the bill list; the rows of the late fee of an Owner with a date). Both files were put back, nothing of it was committed.
+
+## 7. The screens of Phase 1 in three languages (e)
+Own run on the stack of the browser tests: **60 screens (all main lists, details and forms, the committee, an owner, a new owner) in English, Hindi and Marathi at 1280 and 390 px, 360 pictures.** The run itself looked for text keys, English words, words cut in two, texts outside their place and pages wider than the window; the pictures at 390 px I looked at in all three languages, at 1280 px in parts; some of them again at full size at the end of the run. The pictures stay outside the repository (`docs/phases/P1-core/pictures/` has those of the developer).
+
+- No text key, no English sentence in Hindi or Marathi, no page wider than the window, nobody sees a screen of another role.
+- **B-129 is right, and larger than written: also in English.** At 390 px the table of "My dues" shows an amount cut in the middle ("₹1,0" for ₹1,007.50) and hides whether a due is overdue; the bills list and "My bills" hide what is still unpaid; the account of a flat hides the amounts of the payments. One can reach all of it by moving the table sideways, but nothing says so. The totals above the table are complete and right. **I raise it from Low to Minor:** it is money on the screen a resident opens most, and a phone is the usual way. Not Major: no figure is wrong, and every figure can be reached. It should be the first screen item of Phase 2.
+- In the bills list at 1280 px every due date stands in three lines ("14-", "Jan-", "2027"), in English too (part of B-129).
+- **B-130 stays Low**, one thing to add: the plural for one entry is wrong in English as well ("1 entries").
+- **B-131 stays Low:** seen as described; normal use does not meet a limit (section 8).
+- New, all Low, **B-133**: the list "Bill runs" at 390 px shows a bare "4" for the number of bills, without a word; "System status" still shows the test line of Phase 0 ("English test line"); the "Address" of an empty society profile is empty while every other field says "Not given".
+
+## 8. The started server definition with the real scan service (f, h; section 7a of the plan)
+All services of `infra/server` were started on this laptop with own names, ports and database: proxy, web, API, migration step, database and the real ClamAV 1.4.7. **The browser was Chrome behind the proxy, over HTTPS.** The scripts that need this server are not in the repository, so the browser run of CI cannot pick them up.
+
+| Point of 7a | Result |
+|---|---|
+| **5**, Chrome behind the proxy | ✅ "System status" says **"Connected"**. The nine existing test files `auth`, `my-dues`, `payments`, `notices`, `expenses`, `import`, `reports`, `complaints` and `many-tabs` ran against this server: **22 of 22 green**. They cover the login, dues, a receipt, pictures and PDFs up and down, the flat export and the dues export |
+| **2**, login and operator command, after batch 7 | ✅ Login with a code, again on the same device after the session ended, `free-number` in the container: exit code 0, the number and the address hidden in its answer |
+| **3**, files, after batch 7 | ✅ A PDF of 5 MB (100 bytes below the limit) stored and fetched byte for byte; a little over 5 MB: 413 from HSP; 8 MB: 413 from the proxy; the exports arrive |
+| **8**, normal use against B-120 | ✅ Three windows of one person load seven of the busiest screens together: at most 4 ordinary requests and 4 files at the same moment for each window (limit 15), none refused. **In the whole run of 22 tests the server refused nobody for this reason.** In the two full browser runs it refused only the test that sends very many logins at once on purpose. The phone: `requestsAtOnce.test.tsx` and `refusedForAMoment.test.tsx` R |
+| 1, 4, 7 | Security tester. Not run by me |
+
+**B-065 with the real service (h), in the browser:**
+| Step | Result |
+|---|---|
+| Clean PDF | Checked, stored with the result `CLEAN` |
+| The harmless standard test file inside a PDF | Refused: "This PDF was refused by the virus check. It was not saved." Nothing stored |
+| The record | Who and when, no file name, no content |
+| Service stopped, PDF | Refused after 2.4 s: "PDF files cannot be checked at the moment. …" |
+| Service stopped, photo | Stored as before |
+| Service started again | A PDF is accepted again by itself |
+| Resident | A PDF is refused at all three addresses |
+| Memory | Scan service 958 MB at its highest, API 687 MB, no restart |
+
+**The laptop was short of memory during this part** (0.26 GB free at the lowest). Nothing failed, but no time measured here says anything about a server.
+
+## 9. The load test and AC-B004.9 (f, point 6)
+B-065 changed the memory of the server, so the tool ran again: 1,712 MB, `-Xmx512m`, 6 processors, uploads without a pause, 200 readers and two threads that ask for the largest exports. **15 minutes on battery**, with 2.4 to 2.7 GB of the laptop free whenever I looked. The virus check is the stand-in of the local profile here; the tool uploads pictures, no PDFs.
+
+| Mark | Result |
+|---|---|
+| P1, not ended by the system, not restarted | ✅ |
+| P2, no error 500, no `OutOfMemoryError` | ✅ (481 pictures stored, 97 files exported) |
+| P3, at most 1,540.8 MB | ✅ highest **1,305.8 MB** (76 % of the limit). The same run at F-012: 1,391 MB |
+| Every kind of export made; uploads refused with 429 | ✅ all eight; 0 % |
+| **P5, G1, G2 (120 minutes, no steady growth)** | **Not run.** The tool counts a long run on mains power only, and the battery would not have lasted. The last 120-minute run is the one of F-009 (1,363 MB); batches 2 to 4 and 7 came after it |
+
+The times of single files (up to 41 s for the largest) were taken on a laptop on battery under full load and say nothing about a server.
+
+**Judgement:** the memory did not rise after batches 2 to 4 and 7, and "heap + 1,200 MB" stands. Whether it grows slowly over hours was not measured for the present code. **For the Manager:** run it once on mains power before the first server (2 hours 15 minutes, nothing next to it), or accept it as not run.
+
+**AC-B004.9 measured again (`HeavyPictures`): still partly met, and by the rule of the plan it opens again for the architect.** The plan accepted the rest (D-37) on four conditions:
+
+| The item opens again when | This run |
+|---|---|
+| a refusal comes later than 30 seconds after the start of a scene | ⚠️ **Yes, in two of the seven scenes** |
+| the next try is refused too | No: every next try was stored |
+| the server restarts | No |
+| clearly more uploads are refused than before batch 7 on the same computer | Slightly more than at gate G-1, but **not comparable**, see below |
+
+**The run was on battery, the earlier ones on mains power.** A large photo took clearly longer to store than at gate G-1, so each picture held its place longer; that alone can explain the later refusals. I have not proven it, and I did not repeat the run until it looks better. **What it means for people:** as before, somebody reads "try again" while others upload heavy pictures on purpose, and the next try works. Nothing is lost. I call it **Minor**; it does not block. **For the architect and the Manager:** measure once more on mains power, together with the 120 minutes; if refusals still come late, the acceptance of D-37 has to be decided anew.
+
+## 10. Defects and the points B-123 to B-132
+**No Critical and no Major defect is open.** I tried B-128 and B-132, which had only been read in the code or in a test.
+
+| Item | My judgement | Why |
+|---|---|---|
+| **B-128** database down | **Low, confirmed. Nobody is logged out.** | Tried with the database stopped: an ordinary request reads "not logged in" (401, after 30 s), but the app then asks for a renewal, and that answers 500. After a 500 web and phone keep the session (`session.ts`). With the database back, the same renewal works on both. The wrong word reaches only a caller who does not renew. Still worth repairing: monitoring sees 401 instead of an error |
+| **B-129** cut amounts at 390 px | **Minor (was Low)** | Section 7. First screen item of Phase 2 |
+| **B-124** two texts say "HSP does not check PDF files for viruses" | **Minor** | Seen: this sentence stands on the same screen as "refused by the virus check". It is not true and errs on the careful side. A text only; it should go with the next change of texts |
+| **B-125** nobody is warned about old signatures | **Security tester to judge** (developer: Medium). Does not block | With the service away, the log had a line for each refused PDF and no warning to the operator |
+| **B-123** no limit for checks at the same moment | **Security tester to judge** (developer: Low) | Not tried by me |
+| **B-132** end of a rental agreement in a very late year | **Low, confirmed** | Tried: general "conflict" answer (409), nothing stored; the same request with a normal year then works |
+| **B-126, B-127, B-130, B-131** | **Low** | B-126 is a clean-up for Phase 2. B-130 and B-131: section 7 |
+
+New, all Low, **B-133**: the three small screen items of section 7; one sentence for the README about the time and disk of V42 (section 3); `com.hsp.report` to part 3 of CI (section 1).
