@@ -22,13 +22,20 @@ export function DuesListScreen({ initial }: { initial?: Partial<Record<'view' | 
   const dues = useDues(client, list.query);
   const wings = useWings(client, { size: 100, sort: 'code,asc' });
   const advanceView = list.filters.view === 'ADVANCE';
+  // as on the web (F-012 AC-6.4, B-087): the overdue dues are the defaulters list, and the screen says so
+  const defaulters = !advanceView && (list.filters.overdueOnly === 'true' || list.filters.band !== '');
 
   return (
     <ListScreen<DuesListItem>
-      title={t('dues.title')}
+      title={t(defaulters ? 'dues.overdueTitle' : 'dues.title')}
       filters={
         <>
           <BillingNav current="dues" />
+          {defaulters ? (
+            <Text style={styles.muted} testID="dues-overdue-note">
+              {t('dues.overdueNote')}
+            </Text>
+          ) : null}
           <SearchFilter
             label={t('dues.searchLabel')}
             placeholder={t('dues.searchPlaceholder')}

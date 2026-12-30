@@ -1,4 +1,4 @@
-import { ApiError, describeError } from '@hsp/shared/api';
+import { ApiError, describeError, describeFailedRead } from '@hsp/shared/api';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -21,7 +21,11 @@ export function LoadFailed({
   const { t } = useTranslation();
   return (
     <View style={styles.block}>
-      <FormAlert>{error instanceof ApiError && error.isNetworkError ? describeError(error, t) : text}</FormAlert>
+      <FormAlert>
+        {error instanceof ApiError && error.isNetworkError
+          ? describeError(error, t)
+          : describeFailedRead(error, t, text)}
+      </FormAlert>
       <Button testID={testID} variant="outline" label={t('common.tryAgain')} onPress={onRetry} />
     </View>
   );

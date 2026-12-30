@@ -82,9 +82,18 @@ describe('people (AC-7.5, 9.2)', () => {
       expect(within(rows[i + 1]!).getAllByText(text).length).toBeGreaterThan(0),
     );
     expect(rows[1]!.querySelector('[data-stacked="email"]')).toHaveTextContent('E-mail: Yes'); // the phone view
-    expect(await screen.findByTestId('cannot-log-in')).toHaveTextContent('2 people cannot log in: no e-mail address');
+    expect(await screen.findByTestId('cannot-log-in')).toHaveTextContent(
+      '2 people cannot log in: no e-mail address, or one that cannot be used',
+    );
     await user.selectOptions(screen.getByLabelText('E-mail address'), 'No e-mail address');
     await waitFor(() => expect(urls.some((u) => u.includes('emailState=MISSING'))).toBe(true));
+  });
+
+  it('for one person the text is in the singular (B-098)', async () => {
+    renderApp(<PeopleListScreen />, { fetch: server(admin, 1).fetch });
+    expect(await screen.findByTestId('cannot-log-in')).toHaveTextContent(
+      '1 person cannot log in: no e-mail address, or one that cannot be used',
+    );
   });
 
   it('nobody else asks for the number, and 0 shows nothing', async () => {

@@ -46,10 +46,13 @@ public interface AddressProofs {
     /**
      * Where the change of one session stands; a time is null when that part is not open.
      *
+     * @param proofValidUntil until when a new address can be named (15 minutes from the proof)
+     * @param proofOpen the current address was proved for this change, however long ago, and the change was neither finished nor cancelled. The last step
+     *                  asks for this and not for the time: the proof lives as long as the code that was asked for with it (B-092, F-025 AC-8.7)
      * @param baseHash the hash of the address the person had when this session last asked for a code of a change, also after the change ended or was
-     *                 cancelled; null when it asked for none in the last half hour. Another address now means that somebody else won
+     *                 cancelled; null when it asked for none in the last 45 minutes. Another address now means that somebody else won
      */
-    record ChangeState(Instant currentCodeValidUntil, Instant proofValidUntil, Instant newCodeValidUntil, String baseHash) {}
+    record ChangeState(Instant currentCodeValidUntil, Instant proofValidUntil, boolean proofOpen, Instant newCodeValidUntil, String baseHash) {}
 
     /**
      * Makes a code for an address change and mails it after the commit. It replaces the open code of the same purpose of this session. 429 {@code
@@ -68,8 +71,12 @@ public interface AddressProofs {
 
     ChangeState changeState(UUID memberId, UUID sessionId);
 
-    /** Ends the open change of one session: its codes and its proof are worth nothing. In the caller's transaction. */
-    void cancel(UUID memberId, UUID sessionId);
+    /**
+     * Ends the open change of one session: its codes and its proof are worth nothing. In the caller's transaction.
+     *
+     * @return whether there was something to end; of two at the same moment only one gets true
+     */
+    boolean cancel(UUID memberId, UUID sessionId);
 
     /** Ends every open code and proof of the member, on all his devices. In the caller's transaction. */
     void cancelOpen(UUID memberId);

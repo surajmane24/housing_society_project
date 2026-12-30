@@ -107,7 +107,7 @@ class ComplaintRaiserStepsIT extends ComplaintApiSupport {
                 .isEqualTo("You have reopened this complaint twice. If the problem is still there, raise a new complaint and name C-" + row(id).get("number") + ".");
         assertThat(row(id)).containsEntry("status", "RESOLVED").containsEntry("raiser_reopen_count", 2);
         done(handler, id, "reopen", "reason", "The committee still can");
-        for (String bad : new String[] {null, " 1234 ", "x".repeat(501), "two\nlines", "bell\u0007 rings"}) {
+        for (String bad : new String[] {null, " 1234 ", "x\u00a0\u00a0\u00a0\u00a0", "x\u200b\u200b\u200b\u200b", "x".repeat(501), "two\nlines", "bell\u0007 rings"}) {
             invalid(answer(raiser, in("RESOLVED"), "not-solved", "reason", bad), "reason");
         }
     }
@@ -116,7 +116,7 @@ class ComplaintRaiserStepsIT extends ComplaintApiSupport {
     @Test
     void withdraw() throws Exception {
         for (String status : List.of("OPEN", "IN_PROGRESS")) {
-            for (String reason : new String[] {"It works again", " ", null}) {
+            for (String reason : new String[] {"It works again", " ", "\u200b\u00a0\ufeff", null}) {
                 UUID id = in(status);
                 Map<String, Object> view = read(answered(raiser, id, "withdraw", "reason", reason), "$");
                 assertThat(view).containsEntry("status", "CLOSED").containsEntry("closedHow", "WITHDRAWN").containsEntry("statusVersion", 3);

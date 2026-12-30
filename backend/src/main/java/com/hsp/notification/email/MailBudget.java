@@ -1,10 +1,13 @@
 package com.hsp.notification.email;
 
 import com.hsp.common.db.AdvisoryLock;
+import com.hsp.common.error.ErrorCode;
+import com.hsp.common.error.HspException;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.notification.api.MailClass;
 import com.hsp.notification.config.NotificationEmailProperties;
 import com.hsp.notification.config.NotificationEmailProperties.Limits;
+import com.hsp.notification.email.MailBudgetStore.AddressAttempt;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -13,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
@@ -52,7 +56,15 @@ public class MailBudget {
 
     static final Duration ADDRESS_WINDOW = Duration.ofHours(1);
     static final Duration SOCIETIES_KEPT = Duration.ofMinutes(10);
+    /** On so many days, from today on, a message to a former mailbox may have its place (B-113, D-41). */
+    static final int DAYS_TO_BOOK = 3;
+    /** A message of a later day goes out a little after midnight, so that a clock that is slightly behind has the new day, too. */
+    static final Duration AFTER_MIDNIGHT = Duration.ofMinutes(5);
+    /** Warnings to the operator in one day (D-29). */
+    static final int OPERATOR_PER_DAY = 20;
     private static final int WARN_PERCENT = 80;
+    /** The property {@code limit} of {@link #noPlace}. */
+    private static final String NO_PLACE_LIMIT = "account-mail";
     private static final Logger log = LoggerFactory.getLogger(MailBudget.class);
 
     private record Societies(int count, Instant readAt) {}
@@ -65,14 +77,16 @@ public class MailBudget {
 
     private record SocietyClass(MailClass mailClass, UUID society) {}
 
+    private record ClassDay(MailClass mailClass, LocalDate day) {}
+
     private final MailBudgetStore store;
     private final Limits limits;
     private final AdvisoryLock locks;
     private final Clock clock;
     private final TransactionTemplate ownTx;
     private final TransactionTemplate tx;
-    private final Map<MailClass, LocalDate> warnedAt80 = new ConcurrentHashMap<>();
-    private final Map<MailClass, LocalDate> warnedAt100 = new ConcurrentHashMap<>();
+    private final Set<ClassDay> warnedAt80 = ConcurrentHashMap.newKeySet();
+    private final Set<ClassDay> warnedAt100 = ConcurrentHashMap.newKeySet();
     private final Map<SocietyClass, LocalDate> warnedSociety = new ConcurrentHashMap<>();
     private volatile Societies societies;
 
@@ -105,16 +119,74 @@ public class MailBudget {
     }
 
     /**
+     * The same for an e-mail without which a request is worth nothing (B-091: the code of an address change): joins the transaction of the caller.
+     * When there is no place the caller must throw, so that everything is rolled back, also what was taken here. The sender takes no second place
+     * ({@code NotificationTypeDefinition.placeTakenByRequest}).
+     *
+     * @return empty when the place was taken, else the time when there are places again: the start of the next day in India
+     */
+    public Optional<Instant> takeInRequest(MailClass mailClass, UUID society) {
+        Allowance allowance = allowance(mailClass);
+        Counted counted = tx.execute(status -> takeCounters(allowance, society));
+        return report(allowance, society, counted) == Place.TAKEN ? Optional.empty() : Optional.of(BusinessTime.startOfDay(allowance.day().plusDays(1)));
+    }
+
+    /**
+     * B-113: the place of a message to a former mailbox ({@link MailClass#CHANGED}), taken in the transaction of the change on the first of today and the next
+     * two days that has one for the installation and for the society. Each day is taken all or none. Nothing takes this place away again, so the message
+     * cannot stay without a mail, whatever is changed afterwards. When no day has a place the caller must throw {@link #noPlace}, so that nothing is changed.
+     */
+    public Booking bookInRequest(UUID society) {
+        Allowance today = allowance(MailClass.CHANGED);
+        for (int ahead = 0; ahead < DAYS_TO_BOOK; ahead++) {
+            Allowance a = new Allowance(today.mailClass(), today.day().plusDays(ahead), today.limit(), today.share());
+            // a day that the share of the society refuses gives its place of the installation back, inside the transaction of the change
+            Counted counted = store.allOrNone(() -> takeCounters(a, society), c -> c.place() == Place.TAKEN);
+            if (counted.place() != Place.SOCIETY_LIMIT) {
+                warn(a.mailClass(), today.day(), a.day(), counted.used(), a.limit());
+            }
+            if (counted.place() == Place.TAKEN) {
+                return new Booking(ahead == 0 ? null : BusinessTime.startOfDay(a.day()).plus(AFTER_MIDNIGHT), null);
+            }
+        }
+        if (firstToday(MailClass.CHANGED, society, today.day())) {
+            log.warn("The society {} has no place for a message to a former mailbox on {} days: changes of a login address are refused until tomorrow", society, DAYS_TO_BOOK);
+        }
+        return new Booking(null, BusinessTime.startOfDay(today.day().plusDays(1)));
+    }
+
+    /**
+     * What {@link #bookInRequest} gave.
+     *
+     * @param sendAfter null: today, at once; else when the message of a later day goes out
+     * @param retryAt null when a place was taken; else when there may be one again, the start of the next day in India
+     */
+    public record Booking(Instant sendAfter, Instant retryAt) {}
+
+    /** AC-B091.5, AC-B113.2: the refusal of a request whose mail has no place; it rolls everything back. */
+    public static HspException noPlace(Instant now, Instant retryAt) {
+        return waitUntil(now, retryAt, "No place for a mail about a login address").with("limit", NO_PLACE_LIMIT).withDetail("error.RATE_LIMITED." + NO_PLACE_LIMIT);
+    }
+
+    /** {@code RATE_LIMITED} with the time from which a new try makes sense. */
+    public static HspException waitUntil(Instant now, Instant retryAt, String logMessage) {
+        return new HspException(ErrorCode.RATE_LIMITED, logMessage).with("retryAt", retryAt.toString())
+                .with("retryAfterSeconds", Math.max(1, Duration.between(now, retryAt).toSeconds()));
+    }
+
+    /**
      * Takes every place of one login code, in one transaction of its own and all or none (design 5.3): the place of the mailbox, of the
      * installation and of the society. A roll-back is the only way back, because the application role may not delete a counter row. So a refused
      * code uses no place of the mailbox, and a full mailbox uses no place of the society. Call it outside a transaction and with no lock held;
      * the lock of the mailbox is always the last advisory lock (design 7.3). Only caller: {@link MailLoginCodePlaces}.
+     *
+     * @param known the code was asked for by a known request (B-095, ADR-006): only such a one may use the places of the mailbox that are kept for them
      */
-    public LoginPlace takeForLoginCode(String addressHash, UUID society) {
+    public LoginPlace takeForLoginCode(String addressHash, UUID society, boolean known) {
         Allowance allowance = allowance(MailClass.LOGIN);
         // empty: the mailbox is full; nothing was written and nothing is logged (a line would be a trace of one person, AC-14.3)
         Optional<Counted> counted = ownTx.execute(status -> {
-            if (takeAddress(Purpose.LOGIN, addressHash).isPresent()) {
+            if (takeAddress(Purpose.LOGIN, addressHash, known).isPresent()) {
                 return Optional.empty();
             }
             Counted c = takeCounters(allowance, society);
@@ -138,18 +210,24 @@ public class MailBudget {
      * Joins the transaction of the caller, so a request that fails takes nothing. The address comes only as its keyed hash.
      */
     public Optional<Instant> takeForAddress(Purpose purpose, String addressHash) {
-        return tx.execute(status -> takeAddress(purpose, addressHash));
+        return tx.execute(status -> takeAddress(purpose, addressHash, false));
     }
 
-    private Optional<Instant> takeAddress(Purpose purpose, String addressHash) {
+    /** So many in the hour in all; of the login codes a few are kept for known requests (B-095), so all others together get only the rest. */
+    private Optional<Instant> takeAddress(Purpose purpose, String addressHash, boolean known) {
         int max = purpose == Purpose.LOGIN ? limits.loginCodesPerAddressHour() : limits.proofCodesPerAddressHour();
+        int maxNotKnown = purpose == Purpose.LOGIN ? max - limits.loginCodesKeptForKnown() : max;
         locks.lock("mail-address:" + addressHash);
         Instant now = clock.instant();
-        List<Instant> recent = store.addressAttempts(addressHash, purpose, now.minus(ADDRESS_WINDOW), max);
+        List<AddressAttempt> recent = store.addressAttempts(addressHash, purpose, now.minus(ADDRESS_WINDOW), max);
         if (recent.size() >= max) {
-            return Optional.of(recent.get(max - 1).plus(ADDRESS_WINDOW));
+            return Optional.of(recent.get(max - 1).at().plus(ADDRESS_WINDOW));
         }
-        store.addAddressAttempt(addressHash, purpose, now);
+        List<AddressAttempt> notKnown = recent.stream().filter(a -> !a.known()).toList();
+        if (!known && notKnown.size() >= maxNotKnown) {
+            return Optional.of(notKnown.get(maxNotKnown - 1).at().plus(ADDRESS_WINDOW));
+        }
+        store.addAddressAttempt(addressHash, purpose, now, known);
         return Optional.empty();
     }
 
@@ -159,7 +237,7 @@ public class MailBudget {
         if (all.isEmpty()) {
             return new Counted(Place.INSTALLATION_LIMIT, a.limit());
         }
-        if (a.mailClass().sharedBetweenSocieties() && store.take(a.day(), a.mailClass(), society, a.share()).isEmpty()) {
+        if (a.mailClass().sharedBetweenSocieties() && !MailBudgetStore.INSTALLATION.equals(society) && store.take(a.day(), a.mailClass(), society, a.share()).isEmpty()) {
             return new Counted(Place.SOCIETY_LIMIT, 0);
         }
         return new Counted(Place.TAKEN, all.getAsInt());
@@ -167,7 +245,7 @@ public class MailBudget {
 
     private Allowance allowance(MailClass mailClass) {
         int limit = limitOf(mailClass);
-        int share = mailClass.sharedBetweenSocieties() ? share(limit, limits.societyFloor(), activeSocieties()) : limit;
+        int share = mailClass.sharedBetweenSocieties() ? share(limit, floorOf(mailClass), activeSocieties()) : limit;
         return new Allowance(mailClass, BusinessTime.today(clock), limit, share);
     }
 
@@ -176,7 +254,7 @@ public class MailBudget {
         if (counted.place() == Place.SOCIETY_LIMIT) {
             warnSociety(a, society);
         } else {
-            warn(a.mailClass(), a.day(), counted.used(), a.limit());
+            warn(a.mailClass(), a.day(), a.day(), counted.used(), a.limit());
         }
         return counted.place();
     }
@@ -186,6 +264,17 @@ public class MailBudget {
             case LOGIN -> limits.loginPerDay();
             case ACCOUNT -> limits.accountPerDay();
             case OTHER -> limits.otherPerDay();
+            case OPERATOR -> OPERATOR_PER_DAY;
+            case CHANGED -> limits.changedPerDay();
+        };
+    }
+
+    private int floorOf(MailClass mailClass) {
+        return switch (mailClass) {
+            case LOGIN, OTHER -> limits.societyFloor();
+            case ACCOUNT -> limits.accountSocietyFloor();
+            case CHANGED -> limits.changedSocietyFloor();
+            case OPERATOR -> OPERATOR_PER_DAY; // it has no share
         };
     }
 
@@ -209,20 +298,37 @@ public class MailBudget {
      * operator: the id of the society, the share and the class, never a person, a number, an address or a hash.
      */
     private void warnSociety(Allowance a, UUID society) {
-        if (!a.day().equals(warnedSociety.put(new SocietyClass(a.mailClass(), society), a.day()))) {
+        if (firstToday(a.mailClass(), society, a.day())) {
             log.warn("The society {} has used its share of {} e-mails of the class {} for today: its further e-mails of this class are skipped until midnight",
                     society, a.share(), a.mailClass());
         }
     }
 
-    /** AC-2.4: one line at 80 % and one when the limit is reached, per class, day and server; no society, no number, no address. */
-    private void warn(MailClass mailClass, LocalDate today, int used, int limit) {
+    private boolean firstToday(MailClass mailClass, UUID society, LocalDate today) {
+        return !today.equals(warnedSociety.put(new SocietyClass(mailClass, society), today));
+    }
+
+    /**
+     * AC-2.4: one line at 80 % and one when the limit is reached, per class, day and server; no society, no number, no address. {@code day} is later than today
+     * only for a booked place (B-113).
+     */
+    private void warn(MailClass mailClass, LocalDate today, LocalDate day, int used, int limit) {
         if (used >= limit) {
-            if (!today.equals(warnedAt100.put(mailClass, today))) {
-                log.warn("The daily e-mail limit of {} is reached for the class {}: further e-mails of this class are skipped today", limit, mailClass);
+            if (first(warnedAt100, mailClass, today, day)) {
+                log.warn("The daily e-mail limit of {} is reached for the class {}{}: further e-mails of this class {}", limit, mailClass, on(today, day),
+                        mailClass == MailClass.CHANGED ? "go out on the next day that has a place" : "are skipped today");
             }
-        } else if (used * 100L >= limit * (long) WARN_PERCENT && !today.equals(warnedAt80.put(mailClass, today))) {
-            log.warn("{} % of the daily e-mail limit of {} is used for the class {}", WARN_PERCENT, limit, mailClass);
+        } else if (used * 100L >= limit * (long) WARN_PERCENT && first(warnedAt80, mailClass, today, day)) {
+            log.warn("{} % of the daily e-mail limit of {} is used for the class {}{}", WARN_PERCENT, limit, mailClass, on(today, day));
         }
+    }
+
+    private static String on(LocalDate today, LocalDate day) {
+        return day.equals(today) ? "" : " on " + day;
+    }
+
+    private static boolean first(Set<ClassDay> warned, MailClass mailClass, LocalDate today, LocalDate day) {
+        warned.removeIf(w -> w.day().isBefore(today));
+        return warned.add(new ClassDay(mailClass, day));
     }
 }

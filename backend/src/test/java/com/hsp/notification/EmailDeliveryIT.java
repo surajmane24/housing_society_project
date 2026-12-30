@@ -7,6 +7,7 @@ import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.AuthApi;
+import com.hsp.common.testsupport.MutableClock;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestLogin;
@@ -18,11 +19,13 @@ import com.hsp.notification.api.RecipientRule;
 import com.hsp.notification.api.Value;
 import com.hsp.notification.config.F010NotificationTypes;
 import com.hsp.people.entity.Member;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,13 +49,16 @@ class EmailDeliveryIT extends MailpitSupport {
     @Autowired RecordingLoginCodeSender codes;
     @Autowired TestLogin login;
     @Autowired MockMvc mvc;
+    @Autowired MutableClock clock;
     @Autowired NotificationService notifications;
     @Autowired NotificationTestSupport nts;
     @Autowired TransactionTemplate tx;
     final JdbcTemplate owner = OwnerJdbc.template();
 
     @BeforeEach
+    @AfterEach
     void freshDay() {
+        clock.reset();
         owner.update("delete from mail_daily_count");
     }
 
@@ -150,12 +156,14 @@ class EmailDeliveryIT extends MailpitSupport {
         assertThat(d.values().toString()).doesNotContain(a);
     }
 
-    /** AC-18.6 with the classes of F-025: the 201st account mail of a day is skipped with a reason, one WARN line a day, and nothing is sent. */
+    /** AC-18.6 with the classes of F-025: the 161st account mail of a day is skipped with a reason, one WARN line a day, and nothing is sent. */
     @Test
     void dailyLimitSkipsAndOneLogLine(CapturedOutput output) throws Exception {
         NotificationWorld w = new NotificationWorld(login, mvc);
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
-        owner.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values (?, 'ACCOUNT', '00000000-0000-0000-0000-000000000000', 199)", today);
+        // a day of its own: the server writes the line once a day, and another test may have reached the limit of today already
+        clock.advance(Duration.ofDays(40));
+        LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneId.of("Asia/Kolkata"));
+        owner.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values (?, 'ACCOUNT', '00000000-0000-0000-0000-000000000000', 159)", today);
         Member one = w.person("One First", Role.OWNER);
         Member two = w.person("Two Second", Role.OWNER);
         Member three = w.person("Three Third", Role.OWNER);
@@ -171,13 +179,13 @@ class EmailDeliveryIT extends MailpitSupport {
         long skipped = List.of(one, two, three).stream().filter(m -> "DAILY_EMAIL_LIMIT".equals(nts.delivery(m.getId(), Channel.EMAIL).get("reason"))).count();
         assertThat(sent).isEqualTo(1);
         assertThat(skipped).isEqualTo(2);
-        assertThat(owner.queryForObject("select sent from mail_daily_count where day = ? and mail_class = 'ACCOUNT'", Integer.class, today)).isEqualTo(200);
+        assertThat(owner.queryForObject("select sent from mail_daily_count where day = ? and mail_class = 'ACCOUNT' and scope_id = '00000000-0000-0000-0000-000000000000'", Integer.class, today)).isEqualTo(160);
         long mails = 0;
         for (String a : addresses) {
             mails += mailsTo(a, 300).size();
         }
         assertThat(mails).isEqualTo(1);
-        assertThat(output.getAll().split("daily e-mail limit of 200 is reached", -1).length - 1).as("one line a day").isEqualTo(1);
+        assertThat(output.getAll().split("daily e-mail limit of 160 is reached", -1).length - 1).as("one line a day").isEqualTo(1);
         assertThat(output.getAll()).doesNotContain("example.com");
     }
 
@@ -204,7 +212,7 @@ class EmailDeliveryIT extends MailpitSupport {
         assertThat(nts.delivery(account.getId(), Channel.EMAIL)).containsEntry("status", "SENT");
 
         owner.update("delete from mail_daily_count");
-        owner.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values (?, 'ACCOUNT', '00000000-0000-0000-0000-000000000000', 200)", today);
+        owner.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values (?, 'ACCOUNT', '00000000-0000-0000-0000-000000000000', 160)", today);
         Member notice2 = w.person("Nils Notice", Role.OWNER);
         Member account2 = w.person("Ada Account", Role.OWNER);
         w.confirmedEmail(notice2, address());

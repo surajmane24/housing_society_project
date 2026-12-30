@@ -84,6 +84,41 @@ describe('auth hooks', () => {
     }
   });
 
+  it('B-090: the phone sends the marks it has back as they are with the login too, and keeps the new text; web sends none', async () => {
+    const old = `${'A'.repeat(43)}.${'b_-'.repeat(14)}c`;
+    const next = Array.from({ length: 5 }, (_, i) => `${i}`.repeat(43)).join('.');
+    for (const clientType of ['MOBILE', 'WEB'] as const) {
+      let mark: string | null = old;
+      const session = createSession({
+        client: clientType,
+        renewCall: async () => ({ accessToken: 'a', expiresInSeconds: 600, personId: 'p' }),
+        ...(clientType === 'MOBILE' && {
+          refreshTokenStore: { get: async () => null, set: async () => undefined, clear: async () => undefined },
+          deviceMarkStore: { get: async () => mark, set: async (v: string) => void (mark = v) },
+        }),
+      });
+      const bodies: unknown[] = [];
+      const client = createHspClient({
+        baseUrl: 'http://x',
+        session,
+        fetch: (async (r: Request) => {
+          bodies.push(await r.clone().json());
+          return json(200, {
+            accessToken: 'tok',
+            expiresInSeconds: 600,
+            personId: 'p',
+            ...(clientType === 'MOBILE' && { refreshToken: 'r', deviceMark: next }),
+          });
+        }) as unknown as typeof globalThis.fetch,
+      });
+      const { result } = renderHook(() => useLogin(client, session, clientType), { wrapper });
+      const input = { codeRequestId: ID1, mobile: '9876543210', code: '123456' };
+      await act(() => result.current.mutateAsync(input));
+      expect(bodies).toEqual([{ ...input, client: clientType, ...(clientType === 'MOBILE' && { deviceMark: old }) }]);
+      expect(await session.getDeviceMark()).toBe(clientType === 'MOBILE' ? next : null);
+    }
+  });
+
   it('a protected storage that fails stops neither the login nor a code request', async () => {
     const broken = () => Promise.reject(new Error('locked'));
     const session = createSession({

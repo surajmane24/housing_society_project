@@ -7,6 +7,7 @@ import {
   useMe,
   useSaveExpenseSettings,
   type ExpenseSettings,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import Link from 'next/link';
@@ -29,7 +30,7 @@ export function ExpenseSettingsScreen() {
       {settings.data && me ? (
         <ApprovalForm settings={settings.data} canChange={hasPermission(me.permissions, 'EXPENSE_SETTINGS_MANAGE')} />
       ) : settings.isError ? (
-        <FormAlert>{t('expenses.settings.loadFailed')}</FormAlert>
+        <FormAlert>{describeFailedRead(settings.error, t, t('expenses.settings.loadFailed'))}</FormAlert>
       ) : (
         <p className="text-muted-foreground">{t('common.loading')}</p>
       )}

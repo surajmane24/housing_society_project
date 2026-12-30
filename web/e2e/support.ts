@@ -1,4 +1,4 @@
-import { test as base, expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { clearLoginLimits, sql } from './db';
@@ -189,6 +189,27 @@ export async function logInAsAdmin(page: Page, request: APIRequestContext) {
 /** True when nothing makes the page wider than the window (no sideways scrolling), BUG-6. */
 export async function fitsTheWidth(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+}
+
+/** The words inside these elements that are cut in two by the end of a line (B-087). Texts that are not shown and the entries of a selection field do not count. */
+export function cutWords(where: Locator): Promise<string[]> {
+  return where.evaluateAll((elements) =>
+    elements.flatMap((element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const cut: string[] = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode as Text;
+        if (/^(SCRIPT|STYLE|OPTION|NOSCRIPT)$/.test(node.parentElement!.tagName)) continue;
+        for (const word of node.data.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) cut.push(word[0]);
+        }
+      }
+      return cut;
+    }),
+  );
 }
 
 /** A new browser window logged in as this person (welcome step passed if shown); ends on the home page. */

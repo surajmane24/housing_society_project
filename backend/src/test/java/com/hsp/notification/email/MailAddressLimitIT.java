@@ -2,6 +2,7 @@ package com.hsp.notification.email;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.spy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -147,11 +148,12 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
     }
 
     /**
-     * AC-2.5, 4.1 (f): four people of a society share a mailbox. It gets ten login codes in an hour; for the eleventh the answer is the same, but
-     * no mail goes out, the code can never be used, and the society loses no place of its share.
+     * AC-2.5, 4.1 (f): four people of a society share a mailbox. It gets eight login codes in an hour for devices nobody knows (before B-095 all
+     * ten); for the ninth the answer is the same, but no mail goes out, the code can never be used, and the society loses no place of its share. The two
+     * places that are kept: {@code MailLoginPlacesIT}.
      */
     @Test
-    void aSharedMailboxGetsTenLoginCodesAnHour() throws Exception {
+    void aSharedMailboxGetsEightLoginCodesAnHourFromUnknownDevices() throws Exception {
         var society = login.society();
         List<Member> people = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
@@ -172,18 +174,18 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
             armed.add(owner.queryForObject("select deliverable and mail_hash is not null from login_code where id = ?", Boolean.class, id));
         }
         assertThat(answers).as("the same answer for every request").containsOnly(answers.get(0));
-        assertThat(armed.subList(0, 10)).containsOnly(true);
-        assertThat(armed.subList(10, 12)).as("the 11th and the 12th are never armed").containsOnly(false);
-        assertThat(codes.mailsTo(address)).hasSize(10);
+        assertThat(armed.subList(0, 8)).containsOnly(true);
+        assertThat(armed.subList(8, 12)).as("the 9th to the 12th are never armed").containsOnly(false);
+        assertThat(codes.mailsTo(address)).hasSize(8);
         assertThat(owner.queryForObject("select sum(sent) from mail_daily_count where mail_class = 'LOGIN' and scope_id = ?", Integer.class, society.getId()))
-                .isEqualTo(10);
+                .isEqualTo(8);
 
         // the confirmation codes of the same mailbox are counted apart
         ask(personWith(address)).andExpect(status().isAccepted());
 
         clock.advance(Duration.ofMinutes(61));
         api.requestCode(people.get(0).getPerson().getMobile(), TestLogin.randomAddress()).andExpect(status().isAccepted());
-        assertThat(codes.mailsTo(address)).as("an hour later").hasSize(11);
+        assertThat(codes.mailsTo(address)).as("an hour later").hasSize(9);
     }
 
     /** AC-2.5, AC-2.7: two servers at the same moment ask for the login places of one mailbox: ten are taken, by both together. */
@@ -193,7 +195,7 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
         doAnswer(call -> {
             Thread.sleep(40);
             return call.callRealMethod();
-        }).when(slow).addAddressAttempt(any(), any(), any());
+        }).when(slow).addAddressAttempt(any(), any(), any(), anyBoolean());
         List<MailBudget> servers = List.of(new MailBudget(slow, new NotificationEmailProperties(true, "", null), locks, clock, transactions),
                 new MailBudget(slow, new NotificationEmailProperties(true, "", null), locks, clock, transactions));
         String hash = UUID.randomUUID().toString().replace("-", "").repeat(2);
@@ -206,7 +208,7 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
                 MailBudget server = servers.get(i % 2);
                 calls.add(threads.submit(() -> {
                     go.await();
-                    return server.takeForLoginCode(hash, society);
+                    return server.takeForLoginCode(hash, society, true);
                 }));
             }
             go.countDown();
@@ -218,7 +220,7 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
         assertThat(places.stream().filter(MailBudget.LoginPlace.ADDRESS_LIMIT::equals)).hasSize(14);
     }
 
-    /** AC-2.5, AC-2.7: two servers at the same moment take 3 (proof) and 10 (login) places; the two purposes do not share. */
+    /** AC-2.5, AC-2.7: two servers at the same moment take 3 (proof) and 8 (login; two of the ten are kept for known requests, B-095) places; the two purposes do not share. */
     @Test
     void twoServersTakeEachPlaceOnceAndThePurposesAreApart() throws Exception {
         // a pause between "count" and "insert": without the lock of the address every thread would count before anybody has written
@@ -226,7 +228,7 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
         doAnswer(call -> {
             Thread.sleep(40);
             return call.callRealMethod();
-        }).when(slow).addAddressAttempt(any(), any(), any());
+        }).when(slow).addAddressAttempt(any(), any(), any(), anyBoolean());
         MailBudget first = new MailBudget(slow, new NotificationEmailProperties(true, "", null), locks, clock, transactions);
         MailBudget second = new MailBudget(slow, new NotificationEmailProperties(true, "", null), locks, clock, transactions);
         String hash = UUID.randomUUID().toString().replace("-", "").repeat(2);
@@ -247,7 +249,7 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
                     answers.add(call.get());
                 }
             }
-            assertThat(answers.stream().filter(Optional::isEmpty)).as(purpose + " places").hasSize(purpose == Purpose.LOGIN ? 10 : 3);
+            assertThat(answers.stream().filter(Optional::isEmpty)).as(purpose + " places").hasSize(purpose == Purpose.LOGIN ? 8 : 3);
             assertThat(answers.stream().flatMap(Optional::stream)).as("the next try is within the hour")
                     .allSatisfy(t -> assertThat(t).isBetween(clock.instant().plus(Duration.ofMinutes(58)), clock.instant().plus(Duration.ofMinutes(60))));
         }

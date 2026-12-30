@@ -22,6 +22,7 @@ import java.util.Set;
 public record FilePolicy(String purpose, Set<FileKind> kinds, int maxBytes, int maxPerOwner, int maxPixels, int maxSide, int maxPendingPerUploader) {
 
     public static final int HARD_MAX_BYTES = 10 * 1024 * 1024;
+    /** The places the table has. A record that uses all of them cannot change the order of its files: that needs one free place. No feature comes near it */
     public static final int HARD_MAX_PER_OWNER = 20;
     public static final int HARD_MAX_PIXELS = 50_000_000;
     public static final int HARD_MAX_SIDE = 4000;

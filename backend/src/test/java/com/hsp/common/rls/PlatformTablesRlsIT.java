@@ -70,11 +70,14 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
                     .hasStackTraceContaining("permission denied");
         });
         assertThat(owner.queryForObject("select name from person where id = ?", String.class, b.tenantPersonId())).isNotEqualTo("hijack");
-        // outside any bound transaction a person cannot be inserted (AC-3.3), inside one it can (a new person comes with a membership)
+        // outside any bound transaction a person cannot be inserted (AC-3.3), inside one it can, together with a membership (V34)
         assertThatThrownBy(() -> appJdbc.update("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (gen_random_uuid(), now(), 'x', now(), 'x', 'N N', '+919000000998', 't9000000998@example.in')"))
                 .hasStackTraceContaining("row-level security");
-        SocietyContext.runAs(a.societyId(), () -> tx.executeWithoutResult(s -> appJdbc.update(
-                "insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (gen_random_uuid(), now(), 'x', now(), 'x', 'Bound Person', '+919000000997', 't9000000997@example.in')")));
+        UUID bound = UUID.randomUUID();
+        SocietyContext.runAs(a.societyId(), () -> tx.executeWithoutResult(s -> {
+            appJdbc.update("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (?, now(), 'x', now(), 'x', 'Bound Person', '+919000000997', 't9000000997@example.in')", bound);
+            appJdbc.update("insert into society_member (id, society_id, created_at, created_by, updated_at, updated_by, person_id, roles, status, invited_at) values (gen_random_uuid(), ?, now(), 'x', now(), 'x', ?, '{OWNER}', 'ACTIVE', now())", a.societyId(), bound);
+        }));
         assertThat(owner.queryForObject("select count(*) from person where mobile = '+919000000997'", Long.class)).isEqualTo(1);
     }
 
@@ -110,7 +113,7 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
             return names;
         }, b.tenantMobile());
         assertThat(columns).containsExactly("person_id", "member_id", "society_id", "roles", "status", "person_name", "language", "email",
-                "society_name");
+                "email_confirmed", "society_name");
         assertThat(appJdbc.queryForObject("select count(*) from hsp_rls.access_by_member(?, now())", Long.class, UUID.randomUUID())).isZero();
         // the login times are written without a society in the thread, one row, no version change
         long version = owner.queryForObject("select version from society_member where id = ?", Long.class, b.tenantMemberId());
@@ -178,6 +181,8 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
                 "mobiles_in_use", "society_of_mobile", "bind_society", "current_society", "mac", "societies_with_auto_billing",
                 // F-010 (V18, ADR-012 amendment): the same four checks for the notification functions
                 "societies_with_notification_work", "purge_old_notifications", "release_push_token", "societies_with_auto_dues_reminders",
+                // B-044 (V40, ADR-012 amendment): the numbers of the data keys in use, counts only
+                "push_token_keys",
                 // F-025 (V29, ADR-012 amendment): the number of active societies, and the mail counters
                 "active_society_count", "purge_mail_counters",
                 // F-007 (V21, ADR-012 X-10): the societies whose files the purge job has to delete
@@ -190,6 +195,16 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
                 "purge_action_attempts",
                 // F-025 (V33, ADR-012 amendment): devices nobody logged in on for 90 days
                 "purge_known_devices",
+                // B-073 (V36, ADR-012 amendment): warnings to the operator that ended 30 days ago
+                "purge_operator_warnings",
+                // B-089 (V37, ADR-012 amendment): passes of the operator that ended 24 hours ago
+                "purge_operator_passes",
+                // B-091 (V38, ADR-012 amendment): messages that found no place for 3 days
+                "purge_held_mail",
+                // B-096 (V38, ADR-012 amendment): two questions about one member of the bound society, asked of the record of actions
+                "member_had_role_since", "login_changes_by_others",
+                // B-028 (V34): run by its trigger only
+                "person_needs_member",
                 // F-009 (V25, ADR-012 X-12): the societies with work for the complaint clock
                 "societies_with_complaint_work");
         for (String name : narrow) {
@@ -204,7 +219,7 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
             } else {
                 assertThat(f.get("prosecdef")).as(name + " is security definer").isEqualTo(true);
                 assertThat((String) f.get("config")).as(name).contains("search_path=pg_catalog, pg_temp");
-                assertThat(f.get("app_may_run")).as(name + " may be run by the app").isEqualTo(true);
+                assertThat(f.get("app_may_run")).as(name + " may be run by the app").isEqualTo(!name.equals("person_needs_member"));
             }
         }
         assertThat(owner.queryForObject("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'hsp_rls'", Long.class))

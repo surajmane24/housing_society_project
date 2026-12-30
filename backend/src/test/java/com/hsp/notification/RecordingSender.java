@@ -25,10 +25,14 @@ public class RecordingSender implements ChannelSender {
     private final List<OutgoingMessage> calls = new CopyOnWriteArrayList<>();
     private final Map<UUID, AtomicInteger> callsPerDelivery = new ConcurrentHashMap<>();
     private final Queue<SendResult> script = new ConcurrentLinkedQueue<>();
+    private final Queue<DeliveryReason> skips = new ConcurrentLinkedQueue<>();
+    private volatile java.util.function.Function<OutgoingMessage, Optional<DeliveryReason>> places = m -> Optional.empty();
     private final Set<UUID> unreachable = ConcurrentHashMap.newKeySet();
     private volatile long delayMillis;
+    private volatile java.util.concurrent.CountDownLatch gate;
     private volatile boolean setUp = true;
     private volatile RuntimeException failure;
+    private volatile SendResult always;
     private final java.util.concurrent.atomic.AtomicLong hangOnceMillis = new java.util.concurrent.atomic.AtomicLong();
     private volatile UUID hungDelivery;
 
@@ -54,9 +58,34 @@ public class RecordingSender implements ChannelSender {
     }
 
     @Override
+    public Optional<DeliveryReason> skipBeforeSend(OutgoingMessage message) {
+        return Optional.ofNullable(skips.poll()).or(() -> places.apply(message));
+    }
+
+    /** Asks this for the place of every message, as the real sender asks the real counters. */
+    public void placesFrom(java.util.function.Function<OutgoingMessage, Optional<DeliveryReason>> counters) {
+        places = counters;
+    }
+
+    /** The next messages find no place of the day, for this reason; afterwards every message has one. */
+    public void noPlace(DeliveryReason reason, int times) {
+        for (int i = 0; i < times; i++) {
+            skips.add(reason);
+        }
+    }
+
+    @Override
     public SendResult send(OutgoingMessage message) {
         calls.add(message);
         callsPerDelivery.computeIfAbsent(message.deliveryId(), k -> new AtomicInteger()).incrementAndGet();
+        java.util.concurrent.CountDownLatch held = gate;
+        if (held != null) {
+            try {
+                held.await(60, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         long hang = hangOnceMillis.getAndSet(0);
         if (hang > 0) {
             hungDelivery = message.deliveryId();
@@ -74,12 +103,18 @@ public class RecordingSender implements ChannelSender {
             throw f;
         }
         SendResult next = script.poll();
-        return next != null ? next : SendResult.accepted();
+        SendResult all = always;
+        return next != null ? next : all != null ? all : SendResult.accepted();
     }
 
     /** The next answers, in order; afterwards every call is accepted. */
     public void answer(SendResult... results) {
         script.addAll(List.of(results));
+    }
+
+    /** Every call without an answer of its own gets this one; null = accepted again. */
+    public void answerAll(SendResult result) {
+        always = result;
     }
 
     /** The next call (only that one) hangs this long, as a provider that stops answering; it returns early when interrupted. */
@@ -90,6 +125,11 @@ public class RecordingSender implements ChannelSender {
     /** The Delivery of the call that hung ({@link #hangOnce}), or null. */
     public UUID hungDelivery() {
         return hungDelivery;
+    }
+
+    /** Every call waits until the gate opens (at most a minute): a mail server that takes its time (B-046). */
+    public void holdUntil(java.util.concurrent.CountDownLatch gate) {
+        this.gate = gate;
     }
 
     public void delay(long millis) {
@@ -124,10 +164,14 @@ public class RecordingSender implements ChannelSender {
         calls.clear();
         callsPerDelivery.clear();
         script.clear();
+        skips.clear();
+        places = m -> Optional.empty();
         unreachable.clear();
         delayMillis = 0;
+        gate = null;
         setUp = true;
         failure = null;
+        always = null;
         hangOnceMillis.set(0);
         hungDelivery = null;
     }

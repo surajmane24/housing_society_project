@@ -106,3 +106,52 @@ In every case the open login codes of the number stop working.
 | A reserve per device | More than 13 code mails a day for one number |
 
 **Consequences.** One more `UPDATE` per code that is really sent (arming). A person who is not logged in and has no address cannot log in; the Society Admin or the operator sets one. Rotating `HSP_AUTH_HASH_KEY` also ends open codes and known devices. **Still possible (defaults applied, product owner to review; written in the F-025 design 7.2):** a Society Admin or the operator can move an account to another mailbox (recorded and told, not prevented); a stranger can keep a person from logging in on a new device for as long as he goes on asking for codes (corrected 2026-12-27 after the security test of F-025; repairs B-089, B-090); everybody who reads a shared mailbox can log in as each of its people.
+
+## Amended 2026-12-28 (Phase 1 fix round, architect): nobody is kept out by a stranger (B-089, B-090, B-095, B-092)
+Design: `docs/phases/P1-core/02-design.md` (A-1, A-7, sections 5.4, 5.5). Every rule here rests on a default that is applied and **not approved** (D-5, D-15 to D-17, D-25, D-26).
+
+**1. A device keeps up to 5 marks (changes point 6 of 2026-12-27).** The cookie `hsp_device` and the `deviceMark` of the phone hold a short list of marks, newest first, made and read by the server only; the clients store it as it is. Each mark still belongs to one number. The check runs as one statement with always 5 hashes. Nothing in the database ties the people of one device to each other. When the devices of one person are forgotten, the marks of the others keep working.
+
+**2. "Known" has a second way: an address the operator opened.** The operator command `free-number --mobile --address` opens one number for one network address for 30 minutes (`operator_pass`, keyed hashes only). A request for a code is known when it carries a valid mark for the number or comes from such an address. A known request gets what a known device got before, and nothing more: when the limits of the number are used up it may take from the reserve of the number (3 in 24 hours, over devices and passes together). The pass is no credential: codes go only to the registered mailbox. It ends with the first login. The operator calls back the registered number before he acts (README).
+
+**3. Two of the ten mail places an hour of a mailbox are kept for known requests.** The total stays 10 (F-025 AC-12.4 is unchanged).
+
+**4. What a stranger sees does not change.** The answer of `/auth/otp` and its time are the same for every number, with or without a mark, with or without an open pass; both look-ups always run. A request from an address that was not opened is answered exactly as before the pass.
+
+**5. The proof of an address change (B-092).** F-025 AC-8.7 gives way: the proof of step one lives as long as the code from the new mailbox that was asked for with it. A new address can be named only in the first 15 minutes, so the proof ends after 30 minutes at the latest.
+
+| Alternative | Why not |
+|---|---|
+| The command resets the counts of the number for everybody | Whoever goes on asking takes the new places at once, and sees from the answers that the number was freed, so that it is registered |
+| A code that the operator reads out, or a pass code by mail typed on the login screen | The first breaks "codes go only to the mailbox"; the second needs a new field on the login screen and a count of tries that a stranger can use up |
+| A link in a mail that makes the device known | A link in a mail was ruled out in F-025; it does not reach the phone app |
+| A mark for each person stored as one shared mark of the device | The database would show which people share a device |
+| The screen and the mail show the real time left of the proof | A code asked for late would be valid for a minute or two; the person starts again and uses one of his three starts of the day |
+
+**As built (developer, 2026-12-28, V37), for the review at gate G-2:** the command takes its two values from `HSP_SETUP_MOBILE` and `HSP_SETUP_NETWORK_ADDRESS` like the other commands and not as `--mobile --address`, so that they are in no list of processes. A number is open for one address at a time; the command given again replaces the pass. It refuses a person who may not log in or has no e-mail address. The mark of a person that has ended is left out of the text of the device at the next login, so it takes no place. The phone sends its text with the login too (`deviceMark` in `/auth/login`).
+
+**As built (developer, 2026-12-28, V38, B-092):** a change lives at most 45 minutes: the code to the present address, the proof made with it, the code to the new address, 15 minutes each. After the proof has ended no other new address can be named and no new code can be asked for; a code that was sent before stays valid for its own 15 minutes.
+
+**Still possible (named, not hidden):** somebody on the same network address as the freed person sees for up to 30 minutes that requests for the number work again. A person without a known device who cannot name a stable network address (mobile data) is helped only by trying again on Wi-Fi, or by a new mobile number.
+
+## Ratified and amended 2026-12-28 (architect, before gate G-2 of the P1 fix round)
+Design: `docs/phases/P1-core/02-design.md` section 14. Defaults applied and **not approved**: D-38, and the wording of D-26.
+
+**Ratified as built (the two notes "As built" above):** the command takes its values from environment variables (the rule for every operator command now); one address at a time for a number; the command refuses a person a code could not help; an ended mark leaves the text of the device; the phone sends its text with the login. The 30 minutes of a pass are a constant; they become a setting if the product owner changes the figure of D-25.
+
+**6. The pause between two codes never tells of the reserve (B-111; changes F-025 AC-12.1; built 2026-12-28, task T-5.6).** What a request that is not known is answered depends only on rows that every number can have: the general codes of the number, the codes of its network address, the wrong codes of that address. A code from the reserve, a mark and a pass never enter it. So for a request that is not known the 60 seconds count from the last code that did not come from the reserve; for a known request they count from the last code of any kind. Two codes of one number can then be less than 60 seconds apart when exactly one is from the reserve, at most 3 times in 24 hours; every count of F-025 AC-12.1 to 12.4 stays. Before this rule the answer to somebody else could differ for at most a minute after a code from the reserve (Low; it existed since F-025).
+
+| Alternative | Why not |
+|---|---|
+| Leave it and name it | Allowed for a Low, but "nothing is told" would hold by the odds and not by the build |
+| No pause at all for codes from the reserve | A known device could fetch its three mails within seconds, for no gain |
+| A made-up pause for numbers nobody has | An answer that must look like a real one breaks with the next change |
+
+**Point 5, said exactly (B-092; the rule is the same).** The proof of step one lives at most 30 minutes **from the moment the code of step one is entered**. That code is valid for 15 minutes before. So a whole change takes at most 45 minutes from its first code, in three steps of at most 15 minutes each. The note "As built … B-092" above describes the design, not a deviation from it.
+
+**Rule for later changes of `/auth/otp`:** a new input to the answer of a request that is not known needs a line here, and `SameAnswerIT` gets a case for it.
+
+## Amended 2026-12-28 (architect, after gate G-2 of the P1 fix round): a change of a login address needs the place of its message
+Design: `docs/phases/P1-core/02-design.md` section 15.1 (B-113, default D-41, not approved; it changes D-7 and D-27). Not built yet when this note was written; **built 2026-12-29** (T-6.8, `docs/phases/P1-core/03-dev-notes.md`, "Repairs after gate G-2").
+
+The message to the former mailbox is the one sign a person gets when somebody else changed his login address. So a change of a login address by the person or by a Society Admin is accepted only when that message has its place of the day, today or on one of the next two days; otherwise nothing is changed and the caller reads when to try again. The operator's command is never refused for a place. The rule and its alternatives are in ADR-016 (amendment of the same date, point 7). The steps, the times and the proofs of a change (point 5 and its notes above) do not change, and the answer to a request that is not known (point 6) is not touched.

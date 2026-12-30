@@ -15,7 +15,6 @@ import {
   type ExpenseRow,
 } from '@hsp/shared/api';
 import { formatInr, todayIst } from '@hsp/shared/format';
-import { expenseReasonSchema } from '@hsp/shared/validation';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -103,7 +102,6 @@ export function ExpenseScreen({ id }: { id: string }) {
             text={t('expenses.details.cancelText')}
             confirmLabel={t('expenses.details.cancel')}
             keepLabel={t('expenses.details.keep')}
-            reasonSchema={expenseReasonSchema}
             describe={(error) => describeExpenseError(error, t)}
             onOpen={() => setSeen(e.version)}
             onConfirm={(reason) => cancel.mutateAsync({ reason, version: seen })}
@@ -163,7 +161,6 @@ function Decision({ expense }: { expense: ExpenseDetails }) {
             confirmLabel={t('expenses.details.reject')}
             keepLabel={t('expenses.details.undecided')}
             reasonLabel={t('expenses.details.rejectLabel')}
-            reasonSchema={expenseReasonSchema}
             describe={(error) => describeExpenseError(error, t)}
             onOpen={onOpen}
             onConfirm={async (reason) => {

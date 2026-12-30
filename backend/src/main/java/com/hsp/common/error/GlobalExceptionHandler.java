@@ -5,9 +5,12 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -92,14 +95,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(problems.create(ErrorCode.CONFLICT, request));
     }
 
-    /** The constraint name Hibernate found, looking through the causes; null when there is none. */
+    /** A rule that the database checks at the commit does not pass through Hibernate; the name is all that is taken from the text of the database. */
+    private static final Pattern CONSTRAINT_IN_TEXT = Pattern.compile("violates \\w+(?: \\w+)? constraint \"([a-z0-9_]{1,63})\"");
+
+    /** The constraint name Hibernate found, looking through the causes, or the one a refused commit names; null when there is none. */
     static String constraintNameOf(Throwable ex) {
         for (Throwable t = ex; t != null; t = t.getCause() == t ? null : t.getCause()) {
             if (t instanceof org.hibernate.exception.ConstraintViolationException cve && cve.getConstraintName() != null) {
                 return cve.getConstraintName();
             }
         }
-        return null;
+        String text = NestedExceptionUtils.getMostSpecificCause(ex).getMessage();
+        Matcher name = CONSTRAINT_IN_TEXT.matcher(text == null ? "" : text);
+        return name.find() ? name.group(1) : null;
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -159,25 +167,60 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * A decimal that cannot be read (a number with an exponent such as "1e2", or text) is a 400 on ITS FIELD, like every other bad value
-     * (BR-7, F-005 BUG-2). Every other unreadable body stays the generic 400.
+     * A number that cannot be read is a 400 on ITS FIELD, like every other bad value: a decimal with an exponent such as "1e2" or text (BR-7, F-005
+     * BUG-2), and a whole number that is none, such as 3.5 (B-046). Every other unreadable body stays the generic 400.
      */
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(org.springframework.http.converter.HttpMessageNotReadableException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest webRequest) {
-        if (ex.getCause() instanceof tools.jackson.databind.exc.InvalidFormatException ife && ife.getTargetType() == java.math.BigDecimal.class && !ife.getPath().isEmpty()) {
-            StringBuilder path = new StringBuilder();
-            for (tools.jackson.core.JacksonException.Reference r : ife.getPath()) {
-                if (r.getPropertyName() != null) {
-                    path.append(path.length() == 0 ? "" : ".").append(r.getPropertyName());
-                } else if (r.getIndex() >= 0) {
-                    path.append('[').append(r.getIndex()).append(']');
-                }
-            }
+        if (ex.getCause() instanceof tools.jackson.databind.exc.InvalidFormatException ife && numberKey(ife.getTargetType()) != null && !ife.getPath().isEmpty()) {
+            String key = withCommas(ife) ? "validation.amountCommas" : numberKey(ife.getTargetType());
             HttpServletRequest request = servlet(webRequest);
-            return respond(validation(request, List.of(new FieldErrorDto(path.toString(), "validation.money", problems.message("validation.money", request)))));
+            return respond(validation(request, List.of(new FieldErrorDto(pathOf(ife), key, problems.message(key, request)))));
+        }
+        FieldErrorDto tooLong = textTooLong(ex, webRequest);
+        if (tooLong != null) {
+            return respond(validation(servlet(webRequest), List.of(tooLong)));
         }
         return super.handleHttpMessageNotReadable(ex, headers, status, webRequest);
+    }
+
+    /** B-004: the reader stopped at a text that is longer than any text HSP takes ({@code hsp.web.json-max-string}). Null for every other reason. */
+    private FieldErrorDto textTooLong(Exception ex, WebRequest webRequest) {
+        for (Throwable t = ex.getCause(); t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof tools.jackson.core.exc.StreamConstraintsException) {
+                String path = ex.getCause() instanceof tools.jackson.core.JacksonException jackson ? pathOf(jackson) : "";
+                return new FieldErrorDto(path, "validation.textTooLong", problems.message("validation.textTooLong", servlet(webRequest)));
+            }
+        }
+        return null;
+    }
+
+    /** The field an error of the JSON reader is about, as {@code rows[2].owes}; empty when it names none. */
+    private static String pathOf(tools.jackson.core.JacksonException ex) {
+        StringBuilder path = new StringBuilder();
+        for (tools.jackson.core.JacksonException.Reference r : ex.getPath()) {
+            if (r.getPropertyName() != null) {
+                path.append(path.length() == 0 ? "" : ".").append(r.getPropertyName());
+            } else if (r.getIndex() >= 0) {
+                path.append('[').append(r.getIndex()).append(']');
+            }
+        }
+        return path.toString();
+    }
+
+    /** B-059: an amount as people write it, {@code 12,500.00}; the text says to leave the commas out. Only at a field that is called an amount. */
+    private static boolean withCommas(tools.jackson.databind.exc.InvalidFormatException ife) {
+        return ife.getTargetType() == java.math.BigDecimal.class && ife.getValue() instanceof String text && text.strip().matches("[0-9.,]*,[0-9.,]*")
+                && pathOf(ife).endsWith("amount");
+    }
+
+    /** The text for a refused number of this type; null for every other type. */
+    private static String numberKey(Class<?> type) {
+        if (type == java.math.BigDecimal.class) {
+            return "validation.money";
+        }
+        return type != null && com.hsp.common.json.StrictNumbersModule.TYPES.contains(type) ? "validation.invalid" : null;
     }
 
     @Override

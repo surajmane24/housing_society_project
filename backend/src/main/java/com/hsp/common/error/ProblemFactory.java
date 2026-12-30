@@ -67,6 +67,16 @@ public class ProblemFactory {
         return create(code, null, request, null);
     }
 
+    /** The answer to one of our own errors: its text, its properties, and {@code Retry-After} when it says when to try again. */
+    public void write(HttpServletResponse response, HttpServletRequest request, HspException refusal) throws IOException {
+        ProblemDetail problem = create(refusal.code(), refusal.detailKey(), request, null, refusal.detailArgs());
+        refusal.properties().forEach(problem::setProperty);
+        if (refusal.properties().get("retryAfterSeconds") instanceof Number seconds) {
+            response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(seconds.longValue()));
+        }
+        write(response, problem);
+    }
+
     /** Writes the problem for code that runs outside Spring MVC (security filters). */
     public void write(HttpServletResponse response, ProblemDetail problem) throws IOException {
         response.setStatus(problem.getStatus());

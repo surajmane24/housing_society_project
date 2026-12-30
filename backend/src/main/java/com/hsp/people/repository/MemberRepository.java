@@ -2,6 +2,7 @@ package com.hsp.people.repository;
 
 import org.springframework.transaction.annotation.Transactional;
 import com.hsp.common.entity.HspRepository;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.people.entity.Member;
 import java.time.Instant;
 import java.util.Optional;
@@ -16,6 +17,9 @@ import org.springframework.data.jpa.repository.Query;
  */
 @Transactional(readOnly = true)
 public interface MemberRepository extends HspRepository<Member, UUID> {
+
+    /** The person has an address a mail can go to: the rule of {@code EmailAddress.parse}, as {@code EmailState.of} applies it (B-098). */
+    String USABLE_EMAIL = "(p.email is not null and length(trim(p.email)) <= " + EmailAddress.MAX_LENGTH + " and regexp_like(trim(p.email), :emailFormat))";
 
     /**
      * The people list (AC-6.1). Empty text stands for "no filter" (no null parameters, so PostgreSQL always knows the
@@ -35,23 +39,27 @@ public interface MemberRepository extends HspRepository<Member, UUID> {
               and (:expired = 0 or (:expired = 1 and m.inviteExpiresAt <= :now)
                    or (:expired = 2 and (m.inviteExpiresAt is null or m.inviteExpiresAt > :now)))
               and (:role = '' or array_contains(m.roles, :role))
-              and (:emailState = '' or (:emailState = 'MISSING' and p.email is null)
-                   or (:emailState = 'NOT_CONFIRMED' and p.email is not null and p.emailConfirmedAt is null)
-                   or (:emailState = 'CONFIRMED' and p.emailConfirmedAt is not null))
+              and (:emailState = '' or (:emailState = 'MISSING' and not """ + USABLE_EMAIL + """
+)
+                   or (:emailState = 'NOT_CONFIRMED' and p.emailConfirmedAt is null and """ + USABLE_EMAIL + """
+)
+                   or (:emailState = 'CONFIRMED' and p.emailConfirmedAt is not null and """ + USABLE_EMAIL + """
+))
               and (:text = '' or lower(p.name) like :namePattern escape '\\'
                    or (m.rolesFollowLinks = false and lower(coalesce(m.flatLabel, '')) like :namePattern escape '\\')
                    or (:mobilePattern <> '' and p.mobile like :mobilePattern))
             """)
-    Page<Member> search(String status, int linked, int expired, Instant now, String role, String emailState, String text, String namePattern,
+    Page<Member> search(String status, int linked, int expired, Instant now, String role, String emailState, String emailFormat, String text, String namePattern,
             String mobilePattern, Pageable pageable);
 
-    /** F-025 AC-7.5: active or invited people of the society (invite not expired) without an address. */
+    /** F-025 AC-7.5: active or invited people of the society (invite not expired) without an address, or with one that cannot be used. */
     @Query("""
             select count(m) from Member m join m.person p
-            where p.email is null and (m.status = com.hsp.people.entity.MemberStatus.ACTIVE
+            where not """ + USABLE_EMAIL + """
+ and (m.status = com.hsp.people.entity.MemberStatus.ACTIVE
               or (m.status = com.hsp.people.entity.MemberStatus.INVITED and (m.inviteExpiresAt is null or m.inviteExpiresAt > :now)))
             """)
-    long countWithoutAddress(Instant now);
+    long countWithoutAddress(Instant now, String emailFormat);
 
     /** F-025 (LoginAddresses): the invited (also expired) and active members with one of these addresses ({@code EmailAddress.normalised()}), with their person. */
     @Query("""

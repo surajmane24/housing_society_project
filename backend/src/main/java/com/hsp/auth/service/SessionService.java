@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -48,9 +49,10 @@ public class SessionService {
     private final AuditLog audit;
     private final TransactionTemplate tx;
     private final ApplicationEventPublisher events;
+    private final RenewedAgainAudit renewedAgain;
 
     public SessionService(HmacHasher hasher, SessionStore sessions, AccessTokenService tokens, HspAuthProperties props, Clock clock,
-            AccessDirectory directory, AuditLog audit, TransactionTemplate tx, ApplicationEventPublisher events) {
+            AccessDirectory directory, AuditLog audit, TransactionTemplate tx, ApplicationEventPublisher events, RenewedAgainAudit renewedAgain) {
         this.hasher = hasher;
         this.sessions = sessions;
         this.tokens = tokens;
@@ -60,6 +62,7 @@ public class SessionService {
         this.audit = audit;
         this.tx = tx;
         this.events = events;
+        this.renewedAgain = renewedAgain;
     }
 
     /** New session for a person who has just proved the code, with the first renewal token. */
@@ -94,11 +97,15 @@ public class SessionService {
      * @param client the client type of the way the token came in: a cookie renews only WEB sessions, a body token only MOBILE
      */
     public RenewalOutcome renew(String rawToken, ClientType client) {
-        RenewalOutcome outcome = tx.execute(status -> renewInTransaction(rawToken, client));
+        AtomicReference<RenewedAgainAudit.Use> usedAgain = new AtomicReference<>();
+        RenewalOutcome outcome = tx.execute(status -> renewInTransaction(rawToken, client, usedAgain));
+        if (usedAgain.get() != null) {
+            renewedAgain.record(usedAgain.get());
+        }
         return outcome == null ? new RenewalOutcome.Refused() : outcome;
     }
 
-    private RenewalOutcome renewInTransaction(String rawToken, ClientType client) {
+    private RenewalOutcome renewInTransaction(String rawToken, ClientType client, AtomicReference<RenewedAgainAudit.Use> usedAgain) {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         var found = sessions.findToken(hasher.hash(rawToken));
         if (found.isEmpty()) {
@@ -147,12 +154,12 @@ public class SessionService {
             if (use > props.reuseMaxUses()) {
                 if (token.get().uses() == props.reuseMaxUses()) {
                     sessions.addTokenUse(token.get().id());
-                    recordReuse(s, Map.of("client", s.client(), "use", use, "refused", true), now);
+                    usedAgain.set(reuse(s, Map.of("client", s.client(), "use", use, "refused", true), now));
                 }
                 return new RenewalOutcome.TooManyUses(1);
             }
             sessions.addTokenUse(token.get().id());
-            recordReuse(s, Map.of("client", s.client(), "use", use), now);
+            usedAgain.set(reuse(s, Map.of("client", s.client(), "use", use), now));
         }
         sessions.touch(s.id(), now, sessionSeal(s.id(), s.personId(), s.memberId(), s.societyId(), s.client(), s.expiresAt(), now));
         String next = newRefreshToken(s.id(), now);
@@ -161,18 +168,12 @@ public class SessionService {
     }
 
     /**
-     * Writes the audit row of a reuse, unless the session has used up its rows of this hour (SEC-23: the audit log is append-only,
-     * so one session must not be able to fill it). The last row of the hour says so. The renewal itself never depends on this.
+     * The audit row of a reuse, unless the session has used up its rows of this hour (SEC-23: the audit log is append-only, so one session must not be able to
+     * fill it): then null. {@link RenewedAgainAudit} writes it, with the limit of the person. The renewal itself never depends on this.
      */
-    private void recordReuse(SessionStore.Session s, Map<String, Object> detail, Instant now) {
-        sessions.claimReuseAuditRow(s.id(), now, REUSE_AUDIT_WINDOW, REUSE_AUDIT_ROWS_PER_WINDOW).ifPresent(number -> {
-            Map<String, Object> row = new java.util.HashMap<>(detail);
-            if (number == REUSE_AUDIT_ROWS_PER_WINDOW) {
-                row.put("capped", true);
-            }
-            audit.record(AuditAction.SESSION_RENEWED_AGAIN, s.societyId(), new AuditLog.Target("member", s.memberId()), row,
-                    s.personId().toString());
-        });
+    private RenewedAgainAudit.Use reuse(SessionStore.Session s, Map<String, Object> detail, Instant now) {
+        return sessions.claimReuseAuditRow(s.id(), now, REUSE_AUDIT_WINDOW, REUSE_AUDIT_ROWS_PER_WINDOW)
+                .map(number -> new RenewedAgainAudit.Use(s.societyId(), s.memberId(), s.personId(), detail, number == REUSE_AUDIT_ROWS_PER_WINDOW)).orElse(null);
     }
 
     /** Ends one session (logout). F-010: {@link SessionsEnded} removes the phone registration of the session (AC-7.4). */

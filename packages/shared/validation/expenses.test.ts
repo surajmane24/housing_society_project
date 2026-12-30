@@ -5,7 +5,6 @@ import {
   EXPENSE_CATEGORIES,
   expenseBody,
   expenseDateLimits,
-  expenseReasonSchema,
   expenseSearch,
   type ExpenseFormValues,
 } from './expenses';
@@ -25,12 +24,19 @@ const good: ExpenseFormValues = {
 const data = JSON.parse(readFileSync(new URL('../test-fixtures/expense-rules.json', import.meta.url), 'utf8')) as {
   today: string;
   cases: { field: keyof ExpenseFormValues; value: string; key: string | null; note: string }[];
-  reasons: { value: string; key: string | null }[];
 };
 
 describe('checkExpense (F-007 AC-1.4 to 1.6, the same answers as the backend)', () => {
   it.each(data.cases)('$field: $note', ({ field, value, key }) => {
     expect(checkExpense({ ...good, [field]: value }, data.today)).toEqual(key ? { [field]: key } : {});
+  });
+
+  // AC-B059.2: the amount as people write it; the text says what to change
+  it.each(['12,500.00', '1,00,000', '12.500,00', ' 1,5 '])('an amount with commas is named as such: %s', (amount) => {
+    expect(checkExpense({ ...good, amount }, data.today)).toEqual({ amount: 'validation.amountCommas' });
+  });
+  it.each(['1e3', 'a,b', '1.234', '-1,000'])('other wrong amounts keep their text: %s', (amount) => {
+    expect(checkExpense({ ...good, amount }, data.today)).toEqual({ amount: 'validation.amountRange' });
   });
 
   it('names every wrong field at once', () => {
@@ -43,7 +49,7 @@ describe('checkExpense (F-007 AC-1.4 to 1.6, the same answers as the backend)', 
     });
   });
 
-  it.each(['1e2', '1E2', '12,500', '₹5', '.5', '5.', '+5', 'abc', '१२', '0x10', 'Infinity'])(
+  it.each(['1e2', '1E2', '₹5', '.5', '5.', '+5', 'abc', '१२', '0x10', 'Infinity'])(
     'refuses the amount %s',
     (amount) => {
       expect(checkExpense({ ...good, amount }, data.today)).toEqual({ amount: 'validation.amountRange' });
@@ -72,13 +78,6 @@ describe('expenseBody', () => {
     expect(
       expenseBody({ ...good, description: ' Pump ', billNumber: '7', paymentMode: 'UPI', paymentReference: 'x' }, []),
     ).toMatchObject({ description: 'Pump', billNumber: '7', paymentMode: 'UPI', paymentReference: 'x', fileIds: [] });
-  });
-});
-
-describe('expenseReasonSchema (AC-4.5)', () => {
-  it.each(data.reasons)('$value', ({ value, key }) => {
-    const result = expenseReasonSchema.safeParse({ reason: value });
-    expect(result.success ? null : result.error.issues.map((i) => i.message)).toEqual(key ? [key] : null);
   });
 });
 

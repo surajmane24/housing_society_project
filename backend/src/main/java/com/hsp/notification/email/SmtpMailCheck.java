@@ -28,7 +28,7 @@ class SmtpMailCheck implements MailCheck {
         if (off.isPresent()) {
             return new Result(false, "e-mail is off on this server: " + off.get());
         }
-        // the class has no share per society, so there is no society
+        // a command of the operator belongs to no society, so it takes no share of one
         if (budget.take(MailClass.ACCOUNT, MailBudgetStore.INSTALLATION) != MailBudget.Place.TAKEN) {
             return new Result(false, "the daily limit of account mails is reached");
         }

@@ -83,6 +83,7 @@ public class ComplaintHandlerService {
                 return;
             }
             c.giveWorkTo(text);
+            steps.forgetRequests(c, EntryKind.WORK_GIVEN_CHANGED); // the text before this one is gone
             steps.save(s, s.entry(EntryKind.WORK_GIVEN_CHANGED));
             audit.workGivenChanged(c);
         });

@@ -37,7 +37,7 @@ export const cleanUp = () =>
     DELETE FROM flat_link WHERE member_id IN (${MEMBERS});
     DELETE FROM flat WHERE id IN ('${ID(30)}', '${ID(31)}');
     DELETE FROM wing WHERE id = '${ID(29)}';
-    DELETE FROM society_member WHERE id IN (${MEMBERS});
+    DELETE FROM action_attempt; DELETE FROM society_member WHERE id IN (${MEMBERS});
     DELETE FROM known_device; DELETE FROM person WHERE id IN (${[1, 2, 3, 4].map((n) => `'${ID(n)}'`).join(',')});
   `);
 

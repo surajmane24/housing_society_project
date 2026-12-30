@@ -21,8 +21,6 @@ public final class NoticeRules {
     public static final int TITLE_MAX = 120;
     public static final int TEXT_MIN = 3;
     public static final int TEXT_MAX = 5000;
-    public static final int REASON_MIN = 5;
-    public static final int REASON_MAX = 200;
     public static final int SEARCH_MIN = 2;
     public static final int SEARCH_MAX = 100;
     public static final int MAX_DAYS_AHEAD = 365;
@@ -58,19 +56,6 @@ public final class NoticeRules {
             v.add(new FieldViolation("showUntil", "validation.dateRange", Map.of("min", today.toString(), "max", last.toString())));
         }
         return v;
-    }
-
-    /**
-     * The reason of a withdrawal, cleaned (AC-6.4).
-     *
-     * @throws ValidationFailedException on {@code reason}
-     */
-    static String requireReason(String raw) {
-        String reason = TextRules.strip(raw);
-        List<FieldViolation> v = new ArrayList<>();
-        checkText(v, "reason", reason, REASON_MIN, REASON_MAX, false);
-        require(v);
-        return reason;
     }
 
     /**

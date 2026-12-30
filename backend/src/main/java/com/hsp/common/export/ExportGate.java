@@ -12,6 +12,7 @@ import com.hsp.common.time.BusinessTime;
 import com.hsp.common.time.DateText;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,15 +31,16 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The one way a report or a list leaves HSP as a file (F-012 US-11, ADR-018 point 5). In this order: one file of a person at a time, a place on this server, the
- * number of files in the last hour, the work, the count and the audit row. All reads of a file see one moment (REPEATABLE READ), and the count row and the audit
- * row commit with it: a file that was refused or failed leaves nothing. The gate checks no permission; the address does.
+ * The one way a report or a list leaves HSP as a file (F-012 US-11, ADR-018 point 5). In this order: one file of a person at a time, one file of a society at a
+ * time on this server (B-004: one society cannot take all places), a place on this server, the number of files in the last hour, the work, the count and the audit
+ * row. All reads of a file see one moment (REPEATABLE READ), and the count row and the audit row commit with it: a file that was refused or failed leaves nothing.
+ * One exception: a file that went over the time limit counts, so that nobody can ask for it again and again (B-083). The gate checks no permission; the address does.
  */
 @Component
 public class ExportGate {
 
     private static final Logger log = LoggerFactory.getLogger(ExportGate.class);
-    /** Told to a person who found both places of the server taken. */
+    /** Told to a person who found both places of the server, or the one of his society, taken. */
     private static final int BUSY_RETRY_SECONDS = 60;
 
     /**
@@ -53,9 +55,12 @@ public class ExportGate {
     public record Content(ReportDocument document, String fileReport, String filePeriod, long rows, Map<String, ?> period, Map<String, ?> filters) {}
 
     private final Set<UUID> inWork = ConcurrentHashMap.newKeySet();
+    /** The societies that hold a place of this server now. A person who waits for the place of his own society takes none of the others. */
+    private final Set<UUID> societies = new HashSet<>();
     private final Semaphore places;
     private final ExportProperties properties;
     private final TransactionTemplate snapshot;
+    private final TransactionTemplate counting;
     private final AdvisoryLock locks;
     private final ExportTries tries;
     private final AuditLog audit;
@@ -68,6 +73,7 @@ public class ExportGate {
         this.snapshot = new TransactionTemplate(transactions);
         this.snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
         this.snapshot.setTimeout(Math.toIntExact(properties.timeLimit().toSeconds()));
+        this.counting = new TransactionTemplate(transactions);
         this.locks = locks;
         this.tries = tries;
         this.audit = audit;
@@ -77,9 +83,19 @@ public class ExportGate {
 
     /**
      * @param work reads the data and describes the file; runs in the transaction of the file. It counts the rows and calls {@link #refuseTooLarge} before it reads them.
-     * @throws HspException {@code EXPORT_IN_PROGRESS}, {@code EXPORT_SERVER_BUSY}, {@code RATE_LIMITED}, or what {@code work} throws
+     * @throws HspException as {@link #guard}
      */
     public ExportedFile make(CurrentUser caller, ExportKind kind, ExportFormat format, Supplier<Content> work) {
+        return guard(caller, kind, () -> rendered(caller, kind, format, work));
+    }
+
+    /**
+     * The checks and the count of every export, for one that makes its file and writes its audit row itself (B-085: the flats).
+     *
+     * @param work makes the whole file; runs in the transaction of the file
+     * @throws HspException {@code EXPORT_IN_PROGRESS}, {@code EXPORT_SERVER_BUSY}, {@code RATE_LIMITED}, {@code EXPORT_TOOK_TOO_LONG}, or what {@code work} throws
+     */
+    public <T> T guard(CurrentUser caller, ExportKind kind, Supplier<T> work) {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("An export runs in a transaction of its own; call the gate outside one");
         }
@@ -88,13 +104,21 @@ public class ExportGate {
             throw inProgress();
         }
         try {
-            if (!takePlace()) {
+            if (!takePlace(caller.societyId())) {
                 throw new HspException(ErrorCode.EXPORT_SERVER_BUSY, "All places for exports are taken").with("retryAfterSeconds", BUSY_RETRY_SECONDS);
             }
             try {
-                return snapshot.execute(status -> inSnapshot(caller, kind, format, work));
+                return snapshot.execute(status -> counted(caller, work));
+            } catch (HspException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                if (!TimeLimitReached.in(e)) {
+                    throw e;
+                }
+                log.warn("Export {} went over the time limit of {} s ({})", kind, properties.timeLimit().toSeconds(), e.getClass().getSimpleName());
+                throw tookTooLong(caller, kind);
             } finally {
-                places.release();
+                givePlaceBack(caller.societyId());
             }
         } finally {
             inWork.remove(member);
@@ -127,19 +151,33 @@ public class ExportGate {
                 .withDetail("error.EXPORT_PERIOD_REQUIRED.TOO_LONG").with("reason", "TOO_LONG").with("maxDays", maxDays);
     }
 
-    private ExportedFile inSnapshot(CurrentUser caller, ExportKind kind, ExportFormat format, Supplier<Content> work) {
-        long start = System.nanoTime();
+    /** The answer after the roll-back; the try is counted in a transaction of its own, by the error handler. */
+    private HspException tookTooLong(CurrentUser caller, ExportKind kind) {
+        HspException answer = new HspException(ErrorCode.EXPORT_TOOK_TOO_LONG, "The export went over its time limit")
+                .recordAfterRollback(() -> counting.executeWithoutResult(status -> tries.record(caller.societyId(), caller.memberId())));
+        return kind.hasShorterPeriod() ? answer : answer.withDetail("error.EXPORT_TOOK_TOO_LONG.NO_PERIOD").with("reason", "NO_PERIOD");
+    }
+
+    private <T> T counted(CurrentUser caller, Supplier<T> work) {
         UUID society = caller.societyId();
         UUID member = caller.memberId();
+        tries.allowStatements(properties.timeLimit());
         if (!locks.tryLock("export:" + society + ":" + member)) {
             throw inProgress(); // on another server
         }
         tries.requireRoom(society, member);
+        T result = work.get();
+        tries.record(society, member);
+        return result;
+    }
+
+    private ExportedFile rendered(CurrentUser caller, ExportKind kind, ExportFormat format, Supplier<Content> work) {
+        long start = System.nanoTime();
+        UUID society = caller.societyId();
         Instant now = clock.instant();
         Content content = work.get();
-        Head head = new Head(names.society(society), "Made on " + DateText.dateTime(now) + " IST by " + names.person(member));
+        Head head = new Head(names.society(society), "Made on " + DateText.dateTime(now) + " IST by " + names.person(caller.memberId()));
         byte[] bytes = render(head, content.document(), format);
-        tries.record(society, member);
         audit.record(AuditAction.EXPORT, society, new AuditLog.Target("export", null), detail(kind, format, content));
         log.info("Export {} {}: {} rows, {} ms, {} bytes", kind, format, content.rows(), (System.nanoTime() - start) / 1_000_000, bytes.length);
         return new ExportedFile(bytes, ExportFileName.of(content.fileReport(), content.filePeriod(), now.atZone(BusinessTime.ASIA_KOLKATA).toLocalDate(), format), format);
@@ -174,12 +212,44 @@ public class ExportGate {
         return new HspException(ErrorCode.EXPORT_IN_PROGRESS, "Another export of the same person is still being made");
     }
 
-    private boolean takePlace() {
+    /** Waits at most {@code slot-wait} for both together. */
+    private boolean takePlace(UUID society) {
+        long end = System.nanoTime() + properties.slotWait().toNanos();
         try {
-            return places.tryAcquire(properties.slotWait().toMillis(), TimeUnit.MILLISECONDS);
+            synchronized (societies) {
+                while (societies.contains(society)) {
+                    long left = end - System.nanoTime();
+                    if (left <= 0) {
+                        return false;
+                    }
+                    TimeUnit.NANOSECONDS.timedWait(societies, left);
+                }
+                societies.add(society);
+            }
+            boolean taken = false;
+            try {
+                taken = places.tryAcquire(Math.max(0, end - System.nanoTime()), TimeUnit.NANOSECONDS);
+                return taken;
+            } finally {
+                if (!taken) {
+                    leave(society);
+                }
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
+        }
+    }
+
+    private void givePlaceBack(UUID society) {
+        places.release();
+        leave(society);
+    }
+
+    private void leave(UUID society) {
+        synchronized (societies) {
+            societies.remove(society);
+            societies.notifyAll();
         }
     }
 }

@@ -132,6 +132,24 @@ class FlatExportIT extends AbstractIntegrationTest {
         assertThat(back.sheets().get("Flats").get(0).cell(FlatSheets.F_SHARE).text()).isEqualTo("=HYPERLINK(\"http://x\")");
     }
 
+    /** B-082: a typed character code of the Excel format is shown as it was typed, and the file imports the same characters. */
+    @Test
+    void aTypedCharacterCodeStaysTheTypedText() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        FlatApi api = new FlatApi(mvc);
+        String wing = api.wing(admin, "Q");
+        api.post(admin, "/api/v1/flats", "{\"wingId\":\"" + wing + "\",\"number\":\"1\",\"floor\":1,\"type\":\"TWO_BHK\",\"use\":\"RESIDENTIAL\",\"area\":\"800.00\",\"shareCertificateNo\":\"_x003D_1+1\",\"ownerLivesHere\":true}")
+                .andExpect(status().isCreated());
+        byte[] f = export(admin, "");
+        try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(f))) {
+            Cell cell = wb.getSheet("Flats").getRow(1).getCell(FlatSheets.F_SHARE);
+            assertThat(cell.getStringCellValue()).isEqualTo("_x003D_1+1");
+            assertThat(cell.getCellType().name()).isEqualTo("STRING");
+        }
+        SpreadsheetReader.Result back = SpreadsheetReader.read(f, 5_000_000, FlatSheets.MARKER, List.of(FlatSheets.flatsSpec(100), FlatSheets.residentsSpec(100)));
+        assertThat(back.sheets().get("Flats").getFirst().cell(FlatSheets.F_SHARE).text()).isEqualTo("_x003D_1+1");
+    }
+
     @Test
     void anExportedFileImportsAgainWithoutErrors() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));

@@ -47,6 +47,35 @@ describe('late fee on the bill (F-005 US-11, US-12)', () => {
     expect(within(how).getByText('₹16.31')).toBeInTheDocument();
   });
 
+  it('shows the late bills a resident may not see as one last row with the amount only (B-052)', async () => {
+    const label = 'Earlier dues of the flat';
+    const resident = { ...ME, roles: ['TENANT'], permissions: ['PROFILE_OWN', 'MY_BILLS'] };
+    const own = { billNumber: '2026-27/000002', days: 15, countedTo: '2027-01-31', amount: '16.31' };
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills/b1': () => json(withFee({ lateFeeItems: [own], earlierDuesAmount: '37.31' })),
+      'GET /api/v1/my-bills/b2': () => json(withFee({ lateFeeItems: [], earlierDuesAmount: '53.62' })),
+    });
+    const { unmount } = renderApp(<BillScreen id="b1" mode="mine" />, { fetch: s.fetch });
+    const row = await screen.findByTestId('late-fee-earlier');
+    expect(row).toHaveTextContent(`${label}₹37.31`);
+    const rows = within(screen.getByTestId('late-fee-details')).getAllByRole('row');
+    expect(rows).toHaveLength(3); // the heading, his own late bill, the sum
+    expect(rows[2]).toBe(row);
+    unmount();
+    // nothing of it is his: the sum is the only row
+    renderApp(<BillScreen id="b2" mode="mine" />, { fetch: s.fetch });
+    expect(await screen.findByTestId('late-fee-earlier')).toHaveTextContent(`${label}₹53.62`);
+    expect(within(screen.getByTestId('late-fee-details')).getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('has no row for earlier dues when every late bill has its own (B-052)', async () => {
+    const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'GET /api/v1/bills/b1': () => json(withFee()) });
+    renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    expect(await screen.findByText('2026-27/000002')).toBeInTheDocument();
+    expect(screen.queryByTestId('late-fee-earlier')).toBeNull();
+  });
+
   it('waives the late fee with a reason (BILLING_MANAGE only)', async () => {
     let waived = false;
     const s = fakeServer({

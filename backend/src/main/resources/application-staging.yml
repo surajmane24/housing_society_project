@@ -24,3 +24,8 @@ spring:
       # SEC-4 (slice E T-E0b): never fall back to plain text, and check the server name of the certificate
       "[mail.smtp.starttls.required]": ${MAIL_SMTP_STARTTLS_REQUIRED:true}
       "[mail.smtp.ssl.checkserveridentity]": true
+
+# B-030 (ADR-019): the migration is a step of its own ("migrate"); this server has no owner password
+hsp:
+  db:
+    migrate-at-start: ${HSP_DB_MIGRATE_AT_START:false}

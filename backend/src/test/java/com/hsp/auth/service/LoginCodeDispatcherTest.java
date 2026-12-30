@@ -17,7 +17,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.AfterEach;
@@ -73,7 +72,7 @@ class LoginCodeDispatcherTest {
     }
 
     private static Pending pending() {
-        return new Pending(UUID.randomUUID(), MobileNumber.of("9876543210"), "482913");
+        return new Pending(UUID.randomUUID(), MobileNumber.of("9876543210"), "482913", false);
     }
 
     private Result blocked() throws InterruptedException {
@@ -148,10 +147,12 @@ class LoginCodeDispatcherTest {
     /** AC-3.5: at most three tries, at their times, and only while the server certainly did not take the mail. */
     @Test
     void aTemporaryErrorIsTriedThreeTimesAndGivenUpWithOneLine(CapturedOutput output) {
-        start(false, 1, 1, Duration.ofSeconds(5), () -> new Result(Outcome.TEMPORARY, "NO_CONNECTION")).resolve(pending());
+        LoginCodeDispatcher started = start(false, 1, 1, Duration.ofSeconds(5), () -> new Result(Outcome.TEMPORARY, "NO_CONNECTION"));
+        long before = System.nanoTime(); // the tries are planned from the beginning of the sending; the first one may arrive late
+        started.resolve(pending());
         assertThat(calls).hasSize(3);
-        assertThat(calls.get(1) - calls.get(0)).isGreaterThan(TimeUnit.MILLISECONDS.toNanos(40));
-        assertThat(calls.get(2) - calls.get(0)).isGreaterThan(TimeUnit.MILLISECONDS.toNanos(160));
+        assertThat(Duration.ofNanos(calls.get(1) - before)).as("the second try").isGreaterThanOrEqualTo(Duration.ofMillis(60));
+        assertThat(Duration.ofNanos(calls.get(2) - before)).as("the third try").isGreaterThanOrEqualTo(Duration.ofMillis(180));
         assertThat(warnings(output)).singleElement().asString().endsWith("A login code could not be sent (NO_CONNECTION)");
     }
 

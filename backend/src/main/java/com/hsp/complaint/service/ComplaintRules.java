@@ -2,9 +2,11 @@ package com.hsp.complaint.service;
 
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.ValidationFailedException;
+import com.hsp.common.text.ReasonRules;
 import com.hsp.common.text.TextRules;
 import com.hsp.complaint.entity.ComplaintAbout;
 import com.hsp.complaint.entity.ComplaintCategory;
+import com.hsp.complaint.entity.EntryKind;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,9 +29,9 @@ public final class ComplaintRules {
         COMMENT(1, 1000, true),
         RESOLUTION_NOTE(5, 1000, true),
         NOT_SOLVED_REASON(5, 500, false),
-        HANDLER_REOPEN_REASON(5, 200, false),
+        HANDLER_REOPEN_REASON(ReasonRules.MIN, ReasonRules.MAX, false),
         WITHDRAW_REASON(0, 200, false),
-        REMOVAL_REASON(5, 200, false),
+        REMOVAL_REASON(ReasonRules.MIN, ReasonRules.MAX, false),
         WORK_GIVEN_TO(0, 80, false),
         RATING_TEXT(0, 500, true),
         SEARCH(2, 100, false);
@@ -37,6 +39,8 @@ public final class ComplaintRules {
         private final int min;
         private final int max;
         private final boolean lineBreaks;
+        /** A reason is cleaned by the rule of every reason (B-055): also invisible characters at its ends are gone. */
+        private final boolean reason = name().endsWith("_REASON");
 
         Text(int min, int max, boolean lineBreaks) {
             this.min = min;
@@ -44,6 +48,15 @@ public final class ComplaintRules {
             this.lineBreaks = lineBreaks;
         }
     }
+
+    /**
+     * The steps of a handler that send a message (B-076): {@link ComplaintNotifications} sends for these and no others, and at most
+     * {@link #MAX_NOTIFYING_PER_HOUR} of them are possible on a complaint in an hour.
+     */
+    static final Set<EntryKind> NOTIFYING_HANDLER_KINDS = Set.of(EntryKind.ASSIGNED, EntryKind.STARTED, EntryKind.RESOLVED, EntryKind.REOPENED_BY_HANDLER, EntryKind.COMMENT);
+
+    /** D-4: of all handlers together (D-23). */
+    static final int MAX_NOTIFYING_PER_HOUR = 10;
 
     private static final String FLAT = "validation.complaint.flat";
 
@@ -169,7 +182,7 @@ public final class ComplaintRules {
 
     /** The cleaned text; its errors are in {@code v}. */
     static String check(List<FieldViolation> v, Text rule, String field, String raw) {
-        String text = clean(raw);
+        String text = rule.reason ? emptyIsNull(ReasonRules.clean(raw)) : clean(raw);
         checkClean(v, rule, field, text);
         return text;
     }
@@ -187,7 +200,7 @@ public final class ComplaintRules {
 
     /** The same for a text that may be left out here: null when it was. */
     static String checkIfGiven(List<FieldViolation> v, Text rule, String field, String raw) {
-        return clean(raw) == null ? null : check(v, rule, field, raw);
+        return emptyIsNull(ReasonRules.clean(raw)) == null ? null : check(v, rule, field, raw);
     }
 
     /** One of the values by its name, or an error at {@code field}. */
@@ -227,7 +240,10 @@ public final class ComplaintRules {
 
     /** Null when nothing is left. */
     private static String clean(String raw) {
-        String text = TextRules.strip(TextRules.lines(raw));
+        return emptyIsNull(TextRules.strip(TextRules.lines(raw)));
+    }
+
+    private static String emptyIsNull(String text) {
         return text == null || text.isEmpty() ? null : text;
     }
 

@@ -3,6 +3,7 @@ import {
   useMyNotificationSettings,
   useUpdateMyNotificationSettings,
   type MyNotificationSettings,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +20,8 @@ export function NotificationSettingsSection({ children }: { children?: ReactNode
   const { t } = useTranslation();
   const settings = useMyNotificationSettings(useHspClient());
   if (settings.isPending) return <Text style={styles.muted}>{t('common.loading')}</Text>;
-  if (!settings.data) return <FormAlert>{t('notificationSettings.loadFailed')}</FormAlert>;
+  if (!settings.data)
+    return <FormAlert>{describeFailedRead(settings.error, t, t('notificationSettings.loadFailed'))}</FormAlert>;
   return <Settings settings={settings.data}>{children}</Settings>;
 }
 

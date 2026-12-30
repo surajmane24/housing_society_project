@@ -60,6 +60,8 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("inbox_item", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("delivery", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("delivery_attempt", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // B-091 (V38): messages that wait for the next day, with their address; only the time of the next try can be changed (a column grant)
+            Map.entry("held_mail", new Line("S", true, Set.of("society_isolation"), "SID")),
             Map.entry("notification_preference", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("email_confirmation", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("device_registration", new Line("S", true, Set.of("society_isolation"), "SIUD")),
@@ -99,9 +101,14 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("login_session", new Line("T", false, Set.of(), "SIUD")),
             // F-025 V33: the devices a number logged in on (keyed hashes), asked before the login
             Map.entry("known_device", new Line("T", false, Set.of(), "SIUD")),
+            // B-089 (V37): a number the operator opened for one network address (keyed hashes), asked before the login; no UPDATE
+            Map.entry("operator_pass", new Line("T", false, Set.of(), "SID")),
             Map.entry("refresh_token", new Line("T", false, Set.of(), "SIU")),
             Map.entry("audit_log", new Line("T", false, Set.of(), "I")),
-            Map.entry("flyway_schema_history", new Line("F", false, Set.of(), "")),
+            // B-073 (V36): warnings to the operator, ids only
+            Map.entry("operator_warning", new Line("T", false, Set.of(), "SIU")),
+            // B-030 (V36): a server compares it with its own version
+            Map.entry("flyway_schema_history", new Line("F", false, Set.of(), "S")),
             Map.entry("hsp_rls.binding_key", new Line("K", false, Set.of(), ""))));
 
     private static final String TABLES = """

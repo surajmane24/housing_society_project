@@ -136,6 +136,48 @@ describe('late fee on the bill on the phone (F-005 US-11, US-12)', () => {
   });
 });
 
+describe('earlier dues of the flat on the phone (B-052)', () => {
+  const withFee = (items: unknown[], earlierDuesAmount?: string) =>
+    bill({
+      total: '3891.12',
+      lines: [
+        { lineNo: 1, headName: 'Maintenance', method: 'FIXED_PER_FLAT', amount: '3837.50', source: 'CHARGE_HEAD' },
+        { lineNo: 2, headName: 'Late fee', source: 'PENALTY', amount: '53.62' },
+      ],
+      lateFeeItems: items,
+      earlierDuesAmount,
+    });
+  const own = { billNumber: '2026-27/000002', days: 15, countedTo: '2027-01-31', amount: '16.31' };
+
+  it.each([
+    ['beside a late bill of his own', [own], '37.31', '₹37.31'],
+    // this bill has no rule of its own and none of the late bills is his: the box is there because of the sum alone
+    ['alone', [], '53.62', '₹53.62'],
+  ])('is one row with the amount only, %s', async (_name, items, amount, shown) => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills/b1': () => json(withFee(items, amount)),
+    });
+    await renderApp(<BillScreen id="b1" mode="mine" />, { fetch: s.fetch });
+    const row = await screen.findByTestId('late-fee-earlier');
+    expect(within(row).getByText('Earlier dues of the flat')).toBeTruthy();
+    expect(within(row).getByText(shown)).toBeTruthy();
+    expect(within(row).queryByText(/Days|2026-27/)).toBeNull();
+    expect(screen.getByText('How the late fee was worked out')).toBeTruthy();
+    expect(screen.queryAllByTestId(/^late-fee-item-/)).toHaveLength(items.length);
+  });
+
+  it('is not there when every late bill has its own row', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills/b1': () => json(withFee([own])),
+    });
+    await renderApp(<BillScreen id="b1" mode="mine" />, { fetch: s.fetch });
+    await screen.findByTestId('late-fee-item-2026-27/000002');
+    expect(screen.queryByTestId('late-fee-earlier')).toBeNull();
+  });
+});
+
 const mockShare = jest.fn(async (file: unknown) => file !== undefined);
 jest.mock('@/lib/saveOrShareFile', () => ({ saveOrShareFile: (f: unknown) => mockShare(f) }));
 

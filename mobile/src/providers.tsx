@@ -1,4 +1,4 @@
-import { ApiError, createHspClient, renewWithToken, type HspClient } from '@hsp/shared/api';
+import { createHspClient, renewWithToken, requestDefaults, type HspClient } from '@hsp/shared/api';
 import { createSession, type RefreshTokenStore, type Session, type SessionState } from '@hsp/shared/auth';
 import { createI18n } from '@hsp/shared/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -64,20 +64,7 @@ export function Providers({
   /** For tests: where the renewal token is kept. The app uses the phone's protected storage. */
   tokenStore?: RefreshTokenStore;
 }) {
-  const [queryClient] = useState(
-    () =>
-      injectedQueryClient ??
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            // an answer of the server (4xx) will not change by asking again; a broken connection may
-            retry: (count, error) =>
-              !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
-            retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 4000),
-          },
-        },
-      }),
-  );
+  const [queryClient] = useState(() => injectedQueryClient ?? new QueryClient({ defaultOptions: requestDefaults }));
   const i18n = useMemo(() => createI18n(pickLanguage(getLocales().map((l) => l.languageCode))), []);
   const built = useMemo(() => {
     let client: HspClient | undefined = injected;

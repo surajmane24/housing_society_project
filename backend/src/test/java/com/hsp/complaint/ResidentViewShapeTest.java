@@ -28,7 +28,7 @@ class ResidentViewShapeTest {
 
     private static final Map<Class<?>, List<String>> FIELDS = Map.of(
             ResidentComplaintListItem.class, List.of("id", "number", "category", "title", "about", "flatLabel", "place", "status", "closedHow", "raisedAt", "lastUpdateAt"),
-            ResidentComplaintView.class, List.of("id", "number", "category", "about", "flatId", "flatLabel", "place", "title", "titleRemovedAt", "description", "descriptionRemovedAt", "status",
+            ResidentComplaintView.class, List.of("id", "number", "category", "about", "flatId", "flatLabel", "place", "placeRemovedAt", "title", "titleRemovedAt", "description", "descriptionRemovedAt", "status",
                     "closedHow", "closedAt", "raisedAt", "lastUpdateAt", "statusVersion", "reopenedTimes", "confirmUntil", "photos", "timeline", "rating", "actions"),
             ResidentEntry.class, List.of("id", "kind", "at", "by", "text", "textRemovedAt", "photos"),
             ResidentPhoto.class, List.of("id", "place", "kind", "width", "height", "state", "mine"),

@@ -33,13 +33,13 @@ class StoredFileSchemaIT extends AbstractIntegrationTest {
         List<String> columns = owner.queryForList("select column_name from information_schema.columns where table_schema = 'public' and table_name = 'stored_file'", String.class);
         assertThat(columns).containsExactlyInAnyOrder("id", "society_id", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "version",
                 "purpose", "kind", "size_bytes", "sha256", "width", "height", "status", "uploaded_by_member_id", "stored_at", "owner_type", "owner_id", "position",
-                "attached_at", "removed_at", "remove_reason", "purged_at", "purge_attempts");
+                "attached_at", "removed_at", "remove_reason", "purged_at", "purge_attempts", "scan_result", "scanned_at");
     }
 
     private UUID pending(LoggedIn who) {
         UUID id = UUID.randomUUID();
-        owner.update("insert into stored_file (id, society_id, created_at, created_by, updated_at, updated_by, purpose, kind, size_bytes, sha256, status, uploaded_by_member_id) "
-                + "values (?, ?, now(), 'test', now(), 'test', 'EXPENSE_BILL', 'PDF', 10, repeat('a', 64), 'PENDING', ?)", id, who.society().getId(), who.member().getId());
+        owner.update("insert into stored_file (id, society_id, created_at, created_by, updated_at, updated_by, purpose, kind, size_bytes, sha256, status, uploaded_by_member_id, scan_result, scanned_at) "
+                + "values (?, ?, now(), 'test', now(), 'test', 'EXPENSE_BILL', 'PDF', 10, repeat('a', 64), 'PENDING', ?, 'CLEAN', now())", id, who.society().getId(), who.member().getId());
         return id;
     }
 
@@ -65,6 +65,22 @@ class StoredFileSchemaIT extends AbstractIntegrationTest {
         refused("ck_stored_file_size", "size_bytes = 10485761", id);
         refused("ck_stored_file_hash", "sha256 = repeat('Z', 64)", id);
         assertThat(owner.update("update stored_file set status = 'REMOVED', removed_at = now(), remove_reason = 'EXPIRED' where id = ?", id)).isEqualTo(1);
+    }
+
+    /** AC-B065.6: the second guard behind the application: from V39 on no PDF without a clean check, for the owner of the table neither. */
+    @Test
+    void theDatabaseTakesNoPdfWithoutACleanCheck() {
+        LoggedIn a = login.active(Set.of(Role.TREASURER));
+        UUID id = pending(a);
+        refused("ck_stored_file_pdf_scanned", "scan_result = null, scanned_at = null", id);
+        refused("ck_stored_file_pdf_scanned", "scan_result = null", id); // both checks refuse it, this one is named
+        refused("ck_stored_file_scan_result", "scanned_at = null", id);
+        refused("ck_stored_file_scan_result", "scan_result = 'INFECTED'", id);
+        refused("ck_stored_file_scan_result", "kind = 'JPEG', width = 5, height = 5", id);
+        assertThatThrownBy(() -> owner.update("""
+                insert into stored_file (id, society_id, created_at, created_by, updated_at, updated_by, purpose, kind, size_bytes, sha256, status, uploaded_by_member_id)
+                select gen_random_uuid(), society_id, now(), 'test', now(), 'test', purpose, kind, size_bytes, sha256, status, uploaded_by_member_id from stored_file where id = ?""", id))
+                .hasMessageContaining("ck_stored_file_pdf_scanned");
     }
 
     /** AC-9.3: one file per place of an owner, also when two saves get past every check of the code. */

@@ -3,12 +3,15 @@ import { execFileSync } from 'node:child_process';
 const CONTAINER = process.env.E2E_DB_CONTAINER ?? 'hsp-postgres-1';
 export const DATABASE = process.env.E2E_DATABASE ?? 'hsp_f002_web';
 
-/** Runs SQL in the LOCAL test database through the compose container. Never point this at a real database. */
+/**
+ * Runs SQL in the LOCAL test database through the compose container. Never point this at a real database. All statements of one call are one
+ * transaction: a person and his membership are only stored together (V34).
+ */
 export function sql(statement: string): string {
   if (/^hsp$/.test(DATABASE)) throw new Error('The browser tests must not use the database "hsp"');
   return execFileSync(
     'docker',
-    ['exec', '-i', CONTAINER, 'psql', '-U', 'hsp', '-d', DATABASE, '-Atq', '-v', 'ON_ERROR_STOP=1'],
+    ['exec', '-i', CONTAINER, 'psql', '-U', 'hsp', '-d', DATABASE, '-Atq', '-v', 'ON_ERROR_STOP=1', '-1', '-f', '-'],
     {
       input: statement,
       encoding: 'utf8',

@@ -18,6 +18,7 @@ public record ResidentComplaintView(
         UUID flatId,
         String flatLabel,
         String place,
+        Instant placeRemovedAt,
         String title,
         Instant titleRemovedAt,
         String description,

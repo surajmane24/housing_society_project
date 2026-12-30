@@ -3,6 +3,7 @@ package com.hsp.auth.service;
 import com.hsp.auth.config.HspAuthProperties;
 import com.hsp.auth.store.LoginCodeStore;
 import com.hsp.common.contact.EmailAddress;
+import com.hsp.common.contact.MailNaming;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.people.store.AccessDirectory;
 import com.hsp.people.store.AccessDirectory.LoginAccess;
@@ -26,8 +27,9 @@ public class LoginCodeResolver {
 
     private static final Logger log = LoggerFactory.getLogger(LoginCodeResolver.class);
 
-    /** A stored code request and its code, in memory only. */
-    public record Pending(UUID codeRequestId, MobileNumber mobile, String code) {
+    /** A stored code request and its code, in memory only. {@code known}: it came from a device that is known for the number, or from the
+     * network address the operator opened for it (B-089, B-095). */
+    public record Pending(UUID codeRequestId, MobileNumber mobile, String code, boolean known) {
 
         @Override
         public String toString() {
@@ -63,10 +65,11 @@ public class LoginCodeResolver {
             LoginAccess person = found.get();
             UUID society = person.access().societyId();
             String mailHash = hasher.hash(address.get().hashKey());
-            if (places.take(mailHash, society) != LoginCodePlaces.Result.TAKEN || !store.arm(pending.codeRequestId(), mailHash)) {
+            if (places.take(mailHash, society, pending.known()) != LoginCodePlaces.Result.TAKEN || !store.arm(pending.codeRequestId(), mailHash)) {
                 return Optional.empty();
             }
-            return Optional.of(new LoginCodeMail(address.get().value(), person.personName(), person.societyName(), society, person.language(),
+            String name = MailNaming.mayName(address.get(), person.email(), person.emailConfirmed()) ? person.personName() : null;
+            return Optional.of(new LoginCodeMail(address.get().value(), name, person.societyName(), society, person.language(),
                     pending.code(), props.codeTtl()));
         } catch (RuntimeException e) {
             // the class only: the text of a database error can hold a value

@@ -24,6 +24,10 @@ describe('words of a complaint (F-009)', () => {
       'Common area (B wing {{lift}} $t(app.name))',
     );
     expect(complaintAbout({ about: 'COMMON_AREA', place: null as never }, t)).toBe('Common area');
+    // B-074: the details say that it was taken away; a list does not have the time and says "Common area"
+    expect(complaintAbout({ about: 'COMMON_AREA', placeRemovedAt: '2026-12-21T06:30:00Z' }, t)).toBe(
+      'Common area (Removed by the committee on 21-Dec-2026)',
+    );
     expect(complaintStatusText({ status: 'IN_PROGRESS' }, t)).toBe('In progress');
     expect(complaintStatusText({ status: 'CLOSED', closedHow: 'CONFIRMED' }, t)).toBe(
       'Closed (confirmed by the resident)',

@@ -324,18 +324,19 @@ class ExpenseTesterIT extends ExpenseApiSupport {
         cancel(a, id, 0, " " + EMOJI.repeat(5) + " ").andExpect(status().isOk()).andExpect(jsonPath("$.cancelReason").value(EMOJI.repeat(5)));
     }
 
-    /**
-     * BUG-1 (Minor), recorded: a no-break space (U+00A0, what a copy from Word or a web page brings) is not removed at the ends. AC-4.5 and 6.3 want 5
-     * characters after trimming; today one letter, or nothing visible at all, passes. Turn this round when it is fixed.
-     */
+    /** B-055, B-057 (F-007 AC-4.5, 6.3): what cannot be seen at the ends is no part of a reason, at the cancel and at the rejection; the rest is stored. */
     @Test
-    void aReasonPaddedWithNoBreakSpaces_acceptedRecorded() throws Exception {
+    void aReasonPaddedWithNoBreakSpaces_refused() throws Exception {
         LoggedIn sender = treasurer();
         LoggedIn admin = colleague(sender, "Ravi Kale", Role.SOCIETY_ADMIN);
         setting(admin, true);
-        reject(admin, expense(sender), 0, "x" + NBSP.repeat(4)).andExpect(status().isOk()).andExpect(jsonPath("$.rejectReason").value("x" + NBSP.repeat(4)));
-        reject(admin, expense(sender), 0, NBSP.repeat(5)).andExpect(status().isOk());
-        cancel(admin, expense(sender), 0, NBSP.repeat(5)).andExpect(status().isOk());
+        String id = expense(sender);
+        for (String reason : List.of("x" + NBSP.repeat(4), "    x", NBSP.repeat(5), "x\u200b\u200b\u200b\u200b", "\u2003four\u3000", "\u200b\ufeff\u2060\u200c\u200d")) {
+            invalid(reject(admin, id, 0, reason), "reason");
+            invalid(cancel(admin, id, 0, reason), "reason");
+        }
+        reject(admin, id, 0, NBSP + "no bill attached\u3000").andExpect(status().isOk()).andExpect(jsonPath("$.rejectReason").value("no bill attached"));
+        cancel(admin, expense(sender), 0, "\u200bदोनदा नोंदवले" + NBSP).andExpect(status().isOk()).andExpect(jsonPath("$.cancelReason").value("दोनदा नोंदवले"));
     }
 
     // ---- dates ----

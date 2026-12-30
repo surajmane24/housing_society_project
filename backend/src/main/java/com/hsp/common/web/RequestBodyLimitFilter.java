@@ -19,6 +19,7 @@ import java.util.OptionalLong;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.MediaType;
 import org.springframework.http.server.PathContainer;
 import org.springframework.stereotype.Component;
 import org.springframework.web.cors.CorsConfiguration;
@@ -30,9 +31,10 @@ import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
 
 /**
- * Refuses a request body that is larger than the {@link RequestBodyLimit} of its path (F-007 design 5.4, AC-9.7, B-051): with a
+ * Refuses a request body that is too large: every body without a file has a limit ({@link JsonLimitProperties}, B-004), and a feature may set a smaller one for its
+ * paths ({@link RequestBodyLimit}, F-007 design 5.4, AC-9.7, B-051). Uploads ({@code multipart/form-data}) have the limits of Spring instead of the general one. With a
  * {@code Content-Length} at once, before the login check and before one byte is read; without a length (chunked) the bytes are counted and
- * the reading stops at the limit. The answer is 413 {@code FILE_TOO_LARGE}. Runs right after {@link RequestIdFilter}, so the answer has a
+ * the reading stops at the limit. The answer is 413 {@code REQUEST_TOO_LARGE}. Runs right after {@link RequestIdFilter}, so the answer has a
  * request id, and adds the CORS headers itself (the security chain that normally adds them has not run yet), so the web app can read it.
  */
 @Component
@@ -42,11 +44,15 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
     private record Limit(PathPattern pattern, long maxBytes) {}
 
     private final List<Limit> limits;
+    private final List<Limit> largePaths;
+    private final long general;
     private final ProblemFactory problems;
     private final CorsConfigurationSource cors;
 
-    public RequestBodyLimitFilter(ObjectProvider<RequestBodyLimit> limits, ProblemFactory problems, CorsConfigurationSource corsConfigurationSource) {
+    public RequestBodyLimitFilter(ObjectProvider<RequestBodyLimit> limits, JsonLimitProperties json, ProblemFactory problems, CorsConfigurationSource corsConfigurationSource) {
         this.limits = limits.stream().map(l -> new Limit(PathPatternParser.defaultInstance.parse(l.pathPattern()), l.maxBytes())).toList();
+        this.largePaths = json.jsonLargePaths().stream().map(p -> new Limit(PathPatternParser.defaultInstance.parse(p), json.jsonLargeMaxBytes())).toList();
+        this.general = json.jsonMaxBytes();
         this.problems = problems;
         this.cors = corsConfigurationSource;
     }
@@ -59,7 +65,7 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
         } else if (request.getContentLengthLong() > limit.getAsLong()) {
             CorsConfiguration configuration = cors.getCorsConfiguration(request);
             if (new DefaultCorsProcessor().processRequest(configuration, request, response)) {
-                problems.write(response, problems.create(ErrorCode.FILE_TOO_LARGE, request));
+                problems.write(response, problems.create(ErrorCode.REQUEST_TOO_LARGE, request));
             }
         } else {
             chain.doFilter(new CountedRequest(request, limit.getAsLong()), response);
@@ -68,11 +74,19 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
 
     /** The decoded path is matched, like Spring MVC does, so {@code /api/v1/%65xpenses} has the same limit. */
     private OptionalLong limitOf(HttpServletRequest request) {
-        if (limits.isEmpty()) {
-            return OptionalLong.empty();
-        }
         PathContainer path = ServletRequestPathUtils.parse(request).pathWithinApplication();
-        return limits.stream().filter(l -> l.pattern().matches(path)).mapToLong(Limit::maxBytes).min();
+        OptionalLong ofFeature = limits.stream().filter(l -> l.pattern().matches(path)).mapToLong(Limit::maxBytes).min();
+        if (isUpload(request)) {
+            return ofFeature;
+        }
+        long most = largePaths.stream().filter(l -> l.pattern().matches(path)).mapToLong(Limit::maxBytes).findFirst().orElse(general);
+        return OptionalLong.of(Math.min(most, ofFeature.orElse(most)));
+    }
+
+    /** Only the type that Spring reads as an upload; any other {@code multipart/...} is a body like the rest. */
+    static boolean isUpload(HttpServletRequest request) {
+        String type = request.getContentType();
+        return type != null && type.regionMatches(true, 0, MediaType.MULTIPART_FORM_DATA_VALUE, 0, MediaType.MULTIPART_FORM_DATA_VALUE.length());
     }
 
     /** The body, cut at the limit: the first byte over it ends the reading with 413. */
@@ -132,7 +146,7 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
         private void count(int n) {
             left -= n;
             if (left < 0) {
-                throw new HspException(ErrorCode.FILE_TOO_LARGE, "The request body is larger than the limit of this path");
+                throw new HspException(ErrorCode.REQUEST_TOO_LARGE, "The request body is larger than the limit of this path");
             }
         }
 

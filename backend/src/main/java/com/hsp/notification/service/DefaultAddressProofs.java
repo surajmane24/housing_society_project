@@ -2,12 +2,13 @@ package com.hsp.notification.service;
 
 import com.hsp.auth.service.HmacHasher;
 import com.hsp.common.contact.EmailAddress;
+import com.hsp.common.contact.MailNaming;
 import com.hsp.common.db.AdvisoryLock;
-import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.common.error.NotFoundException;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.notification.api.AddressProofs;
+import com.hsp.notification.api.MailClass;
 import com.hsp.notification.api.NotificationRequest;
 import com.hsp.notification.api.NotificationService;
 import com.hsp.notification.api.RecipientRule;
@@ -39,8 +40,8 @@ public class DefaultAddressProofs implements AddressProofs {
     static final Duration VALID_FOR = Duration.ofMinutes(15);
     static final int MAX_WRONG_TRIES = 5;
     private static final Duration WINDOW = Duration.ofHours(1);
-    /** The longest life of a change: a code and then the proof made with it. */
-    private static final Duration CHANGE_KEPT = VALID_FOR.multipliedBy(2);
+    /** The longest life of a change: a code, then the proof made with it, then the code for the new address asked for with that proof (B-092). */
+    private static final Duration CHANGE_KEPT = VALID_FOR.multipliedBy(3);
     static final String NO_ADDRESS = "0".repeat(64);
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -98,6 +99,12 @@ public class DefaultAddressProofs implements AddressProofs {
         budget.takeForAddress(MailBudget.Purpose.PROOF, addressHash).ifPresent(retryAt -> {
             throw tooManyCodes(now, retryAt);
         });
+        if (purpose != Purpose.CONFIRM) {
+            // B-091: a code that could not be mailed would let the person wait for nothing. The refusal rolls everything back, also this start
+            budget.takeInRequest(MailClass.ACCOUNT, SocietyContext.require()).ifPresent(retryAt -> {
+                throw MailBudget.noPlace(now, retryAt);
+            });
+        }
         List<EmailConfirmation> open = open(purpose, member, sessionId);
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         EmailConfirmation row = rows.saveAndFlush(new EmailConfirmation(member, facts.personId(), purpose, sessionId, addressHash, baseHash, NO_ADDRESS,
@@ -108,7 +115,12 @@ public class DefaultAddressProofs implements AddressProofs {
                 .recipients(RecipientRule.persons(member)).value("code", Value.secret(code)).requestedBy(member);
         if (purpose != Purpose.CONFIRM) {
             // to the address of the row, also for the one of today: it could be changed between here and the sending
-            mail.value("name", Value.text(facts.name())).value("society", Value.text(societies.nameOf(SocietyContext.require()))).toAddress(target);
+            if (MailNaming.mayName(target, facts.email(), facts.emailConfirmed())) {
+                mail.value("name", Value.text(facts.name()));
+            } else {
+                mail.unnamed();
+            }
+            mail.value("society", Value.text(societies.nameOf(SocietyContext.require()))).toAddress(target);
         }
         notifications.requestNow(mail.build());
         return row.getValidUntil();
@@ -137,7 +149,7 @@ public class DefaultAddressProofs implements AddressProofs {
             return new Check.Wrong(MAX_WRONG_TRIES - row.getWrongTries());
         }
         if (purpose == Purpose.CHANGE_CURRENT) {
-            row.markProved(now); // not used yet: the proof counts for 15 minutes (AC-8.7)
+            row.markProved(now); // not used yet: a new address can be named for 15 minutes (AC-8.7)
         } else {
             row.markUsed(now);
         }
@@ -150,6 +162,7 @@ public class DefaultAddressProofs implements AddressProofs {
         Instant now = clock.instant();
         Instant currentCode = null;
         Instant proof = null;
+        boolean proofOpen = false;
         Instant newCode = null;
         String base = null;
         for (EmailConfirmation row : rows.findByMemberIdAndSessionIdAndCreatedAtAfterOrderByCreatedAtDesc(memberId, sessionId, now.minus(CHANGE_KEPT))) {
@@ -160,6 +173,7 @@ public class DefaultAddressProofs implements AddressProofs {
                 continue;
             }
             if (row.getProvedAt() != null) {
+                proofOpen = true;
                 Instant until = row.getProvedAt().plus(VALID_FOR);
                 proof = until.isAfter(now) ? until : proof;
             } else if (usable(row, now)) {
@@ -170,15 +184,17 @@ public class DefaultAddressProofs implements AddressProofs {
                 }
             }
         }
-        return new ChangeState(currentCode, proof, newCode, base);
+        return new ChangeState(currentCode, proof, proofOpen, newCode, base);
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void cancel(UUID memberId, UUID sessionId) {
+    public boolean cancel(UUID memberId, UUID sessionId) {
         lock(memberId);
         Instant now = clock.instant();
-        rows.findByMemberIdAndUsedAtIsNullOrderByCreatedAtDesc(memberId).stream().filter(r -> sessionId.equals(r.getSessionId())).forEach(r -> r.markUsed(now));
+        List<EmailConfirmation> open = rows.findByMemberIdAndUsedAtIsNullOrderByCreatedAtDesc(memberId).stream().filter(r -> sessionId.equals(r.getSessionId())).toList();
+        open.forEach(r -> r.markUsed(now));
+        return !open.isEmpty();
     }
 
     @Override
@@ -215,8 +231,6 @@ public class DefaultAddressProofs implements AddressProofs {
     }
 
     private static HspException tooManyCodes(Instant now, Instant retryAt) {
-        return new HspException(ErrorCode.RATE_LIMITED, "Too many e-mail codes")
-                .with("retryAt", retryAt.toString())
-                .with("retryAfterSeconds", Math.max(1, Duration.between(now, retryAt).toSeconds()));
+        return MailBudget.waitUntil(now, retryAt, "Too many e-mail codes");
     }
 }

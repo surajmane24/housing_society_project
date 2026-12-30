@@ -3,6 +3,8 @@ package com.hsp.setup;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hsp.auth.service.HmacHasher;
+import com.hsp.auth.service.OperatorPasses;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AuthApi;
@@ -33,6 +35,8 @@ import tools.jackson.databind.JsonNode;
 /** F-025 AC-10.2 to 10.6: the operator commands change-email, renew-invite and mail-check, started for real; the mails go to a real Mailpit. */
 class OperatorCommandIT extends MailpitSupport {
 
+    private static final String ONE_WAITS = "The change is made. A message still waits and the running server sends it. If the notification log shows \"Failed\" for it later, tell the person yourself.";
+
     @Autowired TestLogin login;
     @Autowired AuthApi api;
     @Autowired FirstSetupService setup;
@@ -41,6 +45,10 @@ class OperatorCommandIT extends MailpitSupport {
     @Autowired PersonLoginEmailService loginEmails;
     @Autowired NotificationService notifications;
     @Autowired NotificationTestSupport nts;
+    @Autowired OperatorPasses passes;
+    @Autowired com.hsp.notification.api.DeviceTokenKeys tokenKeys;
+    @Autowired org.springframework.core.env.Environment environment;
+    @Autowired HmacHasher hasher;
     JdbcTemplate jdbc = OwnerJdbc.template();
 
     private Map<String, Object> invite(Member m) {
@@ -58,7 +66,7 @@ class OperatorCommandIT extends MailpitSupport {
         for (int i = 0; i < keysAndValues.length; i += 2) {
             values.setProperty(keysAndValues[i], keysAndValues[i + 1]);
         }
-        SetupCommand command = new SetupCommand(values, setup, people, mailCheck, loginEmails, notifications);
+        SetupCommand command = new SetupCommand(values, setup, people, mailCheck, loginEmails, notifications, passes, tokenKeys);
         PrintStream original = System.out;
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
         System.setOut(new PrintStream(captured, true));
@@ -155,6 +163,77 @@ class OperatorCommandIT extends MailpitSupport {
         api.requestCode(mobile, TestLogin.randomAddress()).andExpect(status().isAccepted());
     }
 
+    /** B-113 (AC-B113.5): the messages to former addresses are used up on three days; the one of the operator goes out at once all the same and takes no place. */
+    @Test
+    void theMessageOfTheOperatorNeedsNoPlace() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber mobile = admin.person().getMobile();
+        String old = TestPeople.emailOf(mobile);
+        String address = "waits" + UUID.randomUUID().toString().substring(0, 8) + "@example.in";
+        jdbc.update("insert into mail_daily_count (day, mail_class, scope_id, sent) select (now() at time zone 'Asia/Kolkata')::date + d, 'CHANGED', s, 40 from generate_series(0, 2) d,"
+                + " unnest(array['00000000-0000-0000-0000-000000000000'::uuid, ?]) s on conflict (day, mail_class, scope_id) do update set sent = 40", admin.society().getId());
+        try {
+            CommandRunner.Run run = masked(mobile, CommandRunner.run(POSTGRES, "change-email", "HSP_SETUP_MOBILE=" + mobile.e164(), "HSP_SETUP_NEW_EMAIL=" + address,
+                    "spring.mail.host=" + MAILPIT.getHost(), "spring.mail.port=" + MAILPIT.getMappedPort(1025), "hsp.notification.email.sender=smtp"));
+            assertThat(run.exitCode()).as(run.output()).isZero();
+            assertThat(run.output()).contains("Message to the old address t***@example.in: accepted by the mail server.").doesNotContain("The change is made").doesNotContain("waits")
+                    .contains("Message to the new address w***@example.in: accepted").doesNotContain(old).doesNotContain(address);
+            assertThat(jdbc.queryForObject("select count(*) from held_mail where society_id = ?", Integer.class, admin.society().getId())).isZero();
+            assertThat(mailsTo(old, 5000)).hasSize(1);
+            assertThat(jdbc.queryForList("select distinct sent from mail_daily_count where mail_class = 'CHANGED'", Integer.class)).as("no place was taken").containsExactly(40);
+        } finally {
+            jdbc.update("delete from mail_daily_count");
+            nothingWaits(admin.society().getId());
+        }
+    }
+
+    /** Nothing stays in the queue for the classes after this one. */
+    private void nothingWaits(UUID society) {
+        jdbc.update("delete from held_mail where society_id = ?", society);
+        jdbc.update("update delivery set status = 'SKIPPED', reason = 'DAILY_EMAIL_LIMIT', next_attempt_at = null, finished_at = now() where society_id = ? and status = 'QUEUED'", society);
+    }
+
+    /** B-112: the mail server cannot be reached during the command. The operator reads the truth, and the running server sends the message to the old address later. */
+    @Test
+    void theRunningServerSendsWhatTheCommandCouldNot() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber mobile = admin.person().getMobile();
+        UUID society = admin.society().getId();
+        String old = TestPeople.emailOf(mobile);
+        String address = "later" + UUID.randomUUID().toString().substring(0, 8) + "@example.in";
+        CommandRunner.Run run = masked(mobile, CommandRunner.run(POSTGRES, "change-email", "HSP_SETUP_MOBILE=" + mobile.e164(), "HSP_SETUP_NEW_EMAIL=" + address,
+                "spring.mail.host=127.0.0.1", "spring.mail.port=1", "hsp.notification.email.sender=smtp"));
+        assertThat(run.exitCode()).as(run.output()).isZero();
+        assertThat(run.output()).contains("Message to the old address t***@example.in: not sent yet, the mail server could not be reached (NO_CONNECTION). The running server tries again for up to 3 days;"
+                        + " the notification log shows the result.")
+                .contains("Message to the new address l***@example.in: not sent, the mail server could not be reached (NO_CONNECTION).").contains(ONE_WAITS)
+                .doesNotContain("o message was sent").doesNotContain("used up").doesNotContain(address).doesNotContain(old);
+        assertThat(jdbc.queryForObject("select to_address from held_mail where society_id = ?", String.class, society)).isEqualTo(old);
+
+        jdbc.update("update delivery set next_attempt_at = now() where society_id = ? and status = 'QUEUED'", society); // the minute is over
+        nts.sendOnly(society);
+        nts.sendOnly(society);
+        assertThat(mailsTo(old, 5000)).singleElement().satisfies(m -> assertThat(m.get("Text").asString()).contains("by the platform operator").doesNotContain(address));
+        assertThat(jdbc.queryForObject("select count(*) from held_mail where society_id = ?", Integer.class, society)).isZero();
+    }
+
+    /** B-117 (AC-B117.2, F-025 AC-10.6): without mail settings nothing is sent and nothing can wait: the person has to be told. No full number and no address in any line. */
+    @Test
+    void withoutMailSettingsNobodyIsTold() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber mobile = admin.person().getMobile();
+        String address = "alone" + UUID.randomUUID().toString().substring(0, 8) + "@example.in";
+        CommandRunner.Run run = masked(mobile, CommandRunner.run(POSTGRES, "change-email", "HSP_SETUP_MOBILE=" + mobile.e164(), "HSP_SETUP_NEW_EMAIL=" + address,
+                "hsp.notification.email.enabled=false", "hsp.notification.email.sender=smtp"));
+        assertThat(run.exitCode()).as(run.output()).isZero();
+        assertThat(run.output()).contains("Message to the old address t***@example.in: not sent, e-mail is not set up on this server (NOT_SET_UP).")
+                .contains("Message to the new address a***@example.in: not sent, e-mail is not set up on this server (NOT_SET_UP).")
+                .contains("The change is made, but no message was sent and none waits. Tell the person yourself.").doesNotContain("still waits")
+                .doesNotContain(address).doesNotContain(TestPeople.emailOf(mobile));
+        assertThat(storedAddress(admin.member())).isEqualTo(address);
+        assertThat(jdbc.queryForObject("select count(*) from held_mail where society_id = ?", Integer.class, admin.society().getId())).isZero();
+    }
+
     /** AC-10.4, 10.6: refused with the reason and nothing changed; without a working mail server the change is made and the output says that nobody was told. */
     @Test
     void changeEmailSaysWhatItDidAndWhatItDidNot() {
@@ -184,11 +263,12 @@ class OperatorCommandIT extends MailpitSupport {
             MAILPIT.getDockerClient().unpauseContainerCmd(MAILPIT.getContainerId()).exec();
         }
         assertThat(run.exitCode()).isZero();
-        assertThat(run.output()).contains("no message was sent").contains(": not sent").doesNotContain(address);
+        assertThat(run.output()).contains("no message was sent and none waits. Tell the person yourself.").contains(": not sent").doesNotContain("still waits").doesNotContain(address);
         assertThat(storedAddress(admin.member())).isEqualTo(address);
         nts.process(admin.society().getId());
         assertThat(nts.inboxOf(second.member().getId())).singleElement().satisfies(i -> assertThat((String) i.get("body")).startsWith("The platform operator changed the login e-mail address of "));
         assertThat(nts.inboxOf(admin.member().getId())).extracting(i -> i.get("type")).containsExactly("LOGIN_EMAIL_CHANGED");
+        nothingWaits(admin.society().getId());
     }
 
     @Test
@@ -217,6 +297,104 @@ class OperatorCommandIT extends MailpitSupport {
             assertThat(run.output()).contains("NOT DONE. ").contains("HSP_SETUP_MAIL_TO").doesNotContain("@");
         }
         assertThat(accountMails()).isEqualTo(before);
+    }
+
+    private int passes(Member m) {
+        return jdbc.queryForObject("select count(*) from operator_pass where person_id = ?", Integer.class, m.getPersonId());
+    }
+
+    private int freed(Member m) {
+        return jdbc.queryForObject("select count(*) from audit_log where action = 'NUMBER_FREED' and target_id = ?", Integer.class, m.getPersonId());
+    }
+
+    /**
+     * B-089, AC-B089.2, .3: started for real. The pass that the other process wrote counts in this application, masked output, a record with "operator" and
+     * without the number and the address.
+     */
+    @Test
+    void theOperatorOpensANumberForOneNetworkAddress() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber mobile = admin.person().getMobile();
+        String home = "203.0.113." + (1 + (int) (Math.random() * 250));
+        for (int i = 0; i < 10; i++) { // somebody else used up the day of the number
+            jdbc.update("insert into login_code (id, mobile_hash, address_hash, code_hash, deliverable, attempts, created_at, expires_at) values (?, ?, ?, ?, false, 0, now() - interval '70 minutes',"
+                    + " now() - interval '60 minutes')", UUID.randomUUID(), hasher.mobileHash(mobile), hasher.networkHash(TestLogin.randomAddress()), hasher.hash("x" + UUID.randomUUID()));
+        }
+        api.requestCode(mobile, home).andExpect(status().isTooManyRequests());
+
+        CommandRunner.Run run = masked(mobile, CommandRunner.run(POSTGRES, "free-number", "HSP_SETUP_MOBILE=" + mobile.e164(), "HSP_SETUP_NETWORK_ADDRESS=" + home));
+
+        assertThat(run.exitCode()).as(run.output()).isZero();
+        assertThat(run.port()).isLessThanOrEqualTo(0);
+        assertThat(run.output()).contains("The number " + mobile.masked() + " is open for the network address 203.0.*.* for 30 minutes").doesNotContain(home).doesNotContain("NOT DONE");
+        assertThat(jdbc.queryForList("select actor, society_id, target_type, detail::text as detail from audit_log where action = 'NUMBER_FREED' and target_id = ?", admin.person().getId()))
+                .singleElement().satisfies(r -> assertThat(r).containsEntry("actor", "operator").containsEntry("society_id", admin.society().getId())
+                        .containsEntry("target_type", "person").containsEntry("detail", null)); // no detail at all: no number, no address
+        api.requestCode(mobile, TestLogin.randomAddress()).andExpect(status().isTooManyRequests());
+        api.requestCode(mobile, home).andExpect(status().isAccepted());
+    }
+
+    /** AC-B089.4: an unknown number, a missing or an invalid value. The reason, an error code, and nothing changed. */
+    @Test
+    void freeNumberRefusesWhatItCannotDoAndChangesNothing() {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber mobile = admin.person().getMobile();
+        LoggedIn gone = login.active(admin.society(), Set.of(Role.OWNER));
+        jdbc.update("update society_member set status = 'DEACTIVATED' where id = ?", gone.member().getId());
+        int allPasses = jdbc.queryForObject("select count(*) from operator_pass", Integer.class);
+        int allRecords = jdbc.queryForObject("select count(*) from audit_log", Integer.class);
+        String home = "203.0.113.7";
+        List<String[]> refusals = List.of(new String[] {"HSP_SETUP_MOBILE", TestLogin.randomMobile().e164(), "HSP_SETUP_NETWORK_ADDRESS", home}, new String[] {"HSP_SETUP_NETWORK_ADDRESS", home},
+                new String[] {"HSP_SETUP_MOBILE", mobile.e164()}, new String[] {"HSP_SETUP_MOBILE", "", "HSP_SETUP_NETWORK_ADDRESS", home}, new String[] {"HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NETWORK_ADDRESS", " "},
+                new String[] {"HSP_SETUP_MOBILE", "1e9", "HSP_SETUP_NETWORK_ADDRESS", home}, new String[] {"HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NETWORK_ADDRESS", home + "/24"},
+                new String[] {"HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NETWORK_ADDRESS", "example.in"}, new String[] {"HSP_SETUP_MOBILE", gone.person().getMobile().e164(), "HSP_SETUP_NETWORK_ADDRESS", home});
+        for (String[] values : refusals) {
+            CommandRunner.Run run = command("free-number", values);
+            assertThat(run.exitCode()).as(String.join(" ", values)).isEqualTo(2);
+            assertThat(run.output()).startsWith("NOT DONE. ").doesNotContain(home).doesNotContain("example.in").doesNotContain(mobile.e164().substring(3)).doesNotContain(" is open ");
+        }
+        assertThat(jdbc.queryForObject("select count(*) from operator_pass", Integer.class)).isEqualTo(allPasses);
+        assertThat(jdbc.queryForObject("select count(*) from audit_log", Integer.class)).as("no record either").isEqualTo(allRecords);
+        // and with right values it works, for everybody who may log in (D-17), and again
+        for (int i = 1; i <= 2; i++) {
+            assertThat(masked(mobile, command("free-number", "HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NETWORK_ADDRESS", home)).exitCode()).isZero();
+            assertThat(passes(admin.member())).as("one pass at a time").isEqualTo(1);
+            assertThat(freed(admin.member())).isEqualTo(i);
+        }
+    }
+
+    /** B-044, design 5.7: the command gives every token the new key; the reasons of what stays are in plain words; no token and no key is printed. */
+    @Test
+    void rekeyDataWritesTheTokensWithTheNewKey() {
+        String testKey = environment.getProperty("hsp.data-key.value");
+        String newKey = java.util.Base64.getEncoder().encodeToString("a-new-data-key-of-a-command-0001".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        jdbc.update("delete from device_registration"); // it works for all societies
+        LoggedIn person = login.login(login.active(Set.of(Role.OWNER)).member(), "MOBILE");
+        String token = "tokenOfACommand" + UUID.randomUUID();
+        jdbc.update("insert into device_registration (id, society_id, member_id, session_id, installation_id, platform, provider, push_token, push_token_hash, app_language, created_at, last_seen_at)"
+                + " values (?, ?, ?, ?, ?, 'ANDROID', 'FCM', ?, ?, 'en', now(), now())", UUID.randomUUID(), person.member().getSocietyId(), person.member().getId(), person.sessionId(), UUID.randomUUID(),
+                token, hasher.hash("push-token|" + token));
+
+        CommandRunner.Run run = command("rekey-data");
+        assertThat(run.exitCode()).as(run.output()).isZero();
+        assertThat(run.output()).isEqualToIgnoringNewLines("Done. 1 stored push tokens were written again with the data key number 1. No token needs a former key any more: remove HSP_DATA_KEY_OLD and start the server again.");
+        // started for real, with the new key and the former one
+        run = CommandRunner.run(POSTGRES, "rekey-data", "hsp.data-key.value=" + newKey, "hsp.data-key.number=7", "hsp.data-key.old=1:" + testKey);
+        assertThat(run.exitCode()).as(run.output()).isZero();
+        assertThat(run.port()).isLessThanOrEqualTo(0);
+        assertThat(run.output()).contains("Done. 1 stored push tokens were written again with the data key number 7.").doesNotContain(token).doesNotContain(newKey).doesNotContain(testKey);
+        assertThat(jdbc.queryForObject("select push_token_key from device_registration", Integer.class)).isEqualTo(7);
+        assertThat(jdbc.queryForList("select actor, detail::text as detail from audit_log where action = 'DATA_KEY_CHANGED' and society_id = ? order by occurred_at", person.member().getSocietyId()))
+                .hasSize(2).allSatisfy(r -> assertThat(r).containsEntry("actor", "operator"));
+        // without the key of the tokens: said in plain words, and nothing is lost
+        run = command("rekey-data");
+        assertThat(run.exitCode()).isEqualTo(2);
+        assertThat(run.output()).startsWith("NOT DONE. ").contains("1: this server does not have their key (KEY_MISSING)").contains("HSP_DATA_KEY_OLD");
+        run = CommandRunner.run(POSTGRES, "rekey-data", "hsp.data-key.value=" + newKey, "hsp.data-key.number=8", "hsp.data-key.old=7:" + testKey);
+        assertThat(run.exitCode()).isEqualTo(2);
+        assertThat(run.output()).contains("1: the key with their number does not open them (KEY_WRONG)").doesNotContain(newKey).doesNotContain(testKey);
+        assertThat(jdbc.queryForObject("select push_token_key from device_registration", Integer.class)).isEqualTo(7);
+        jdbc.update("delete from device_registration");
     }
 
     private int accountMails() {

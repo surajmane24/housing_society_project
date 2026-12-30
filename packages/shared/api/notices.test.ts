@@ -141,6 +141,10 @@ describe('errors of notices', () => {
     expect(describeNoticeError(error(409, 'NOTICE_URGENT_LIMIT', { retryAt: '2026-12-25T01:10:00Z' }), t)).toBe(
       'At most 3 Urgent notices in 24 hours. The next one is possible after 25-Dec-2026, 6:40 AM.',
     );
+    // B-067: the figure comes with the answer of the server
+    expect(describeNoticeError(error(409, 'NOTICE_LIMIT', { most: 7, retryAt: '2026-12-25T01:10:00Z' }), t)).toBe(
+      'At most 7 notices in 24 hours. The next one is possible after 25-Dec-2026, 6:40 AM.',
+    );
     expect(describeNoticeError(error(409, 'NOTICE_PIN_LIMIT'), t)).toBe(
       'At most 3 notices can be pinned. Unpin one first.',
     );

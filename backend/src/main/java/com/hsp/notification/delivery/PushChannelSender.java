@@ -74,14 +74,14 @@ public class PushChannelSender implements ChannelSender {
         return on.isEmpty() ? "off" : String.join("+", on);
     }
 
-    /** At creation (design 5.4): no phone → {@code NO_DEVICE} (AC-7.6); only phones whose provider is off → {@code NOT_SET_UP}. */
+    /** At creation (design 5.4): no phone → {@code NO_DEVICE} (AC-7.6); only phones whose provider is off, or whose token this server cannot read → {@code NOT_SET_UP}. */
     @Override
     public Optional<DeliveryReason> unreachable(UUID memberId) {
         List<DeviceRegistration> own = devices.ofMember(memberId, clock.instant());
         if (own.isEmpty()) {
             return Optional.of(DeliveryReason.NO_DEVICE);
         }
-        return own.stream().anyMatch(p -> senderFor(p).isPresent()) ? Optional.empty() : Optional.of(DeliveryReason.NOT_SET_UP);
+        return own.stream().anyMatch(p -> p.pushToken() != null && senderFor(p).isPresent()) ? Optional.empty() : Optional.of(DeliveryReason.NOT_SET_UP);
     }
 
     @Override
@@ -96,7 +96,7 @@ public class PushChannelSender implements ChannelSender {
         Map<DeviceRegistration, SendResult> results = new LinkedHashMap<>();
         for (DeviceRegistration phone : own) {
             Optional<PushSender> sender = senderFor(phone);
-            if (sender.isEmpty()) {
+            if (sender.isEmpty() || phone.pushToken() == null) { // B-044: no key for its token on this server; the registration stays
                 results.put(phone, SendResult.permanent(DeliveryReason.NOT_SET_UP));
             } else {
                 calls.put(phone, phones.submit(() -> sender.get().send(phone, push)));

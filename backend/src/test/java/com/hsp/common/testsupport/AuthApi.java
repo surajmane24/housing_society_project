@@ -101,7 +101,8 @@ public class AuthApi {
     private ResultActions login(String codeRequestId, MobileNumber mobile, String code, String client, String address, Device device) throws Exception {
         return mvc.perform(from(device, post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"codeRequestId\":" + (codeRequestId == null ? "null" : "\"" + codeRequestId + "\"") + ",\"mobile\":\""
-                        + mobile.e164() + "\",\"code\":\"" + code + "\",\"client\":\"" + client + "\"}")
+                        + mobile.e164() + "\",\"code\":\"" + code + "\",\"client\":\"" + client + "\""
+                        + (device.bodyMark() == null ? "" : ",\"deviceMark\":\"" + device.bodyMark() + "\"") + "}")
                 .with(r -> {
                     r.setRemoteAddr(address);
                     return r;

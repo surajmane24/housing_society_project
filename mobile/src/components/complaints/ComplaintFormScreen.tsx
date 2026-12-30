@@ -5,6 +5,7 @@ import {
   useComplaintForm,
   useMe,
   useMyFlats,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { COMPLAINT_CATEGORIES } from '@hsp/shared/constants';
 import {
@@ -35,7 +36,7 @@ export function ComplaintFormScreen() {
   if (!flats.data)
     return (
       <AppScreen>
-        <FormAlert>{t('complaints.form.flatsFailed')}</FormAlert>
+        <FormAlert>{describeFailedRead(flats.error, t, t('complaints.form.flatsFailed'))}</FormAlert>
         <Button variant="outline" label={t('common.tryAgain')} onPress={() => void flats.refetch()} />
       </AppScreen>
     );

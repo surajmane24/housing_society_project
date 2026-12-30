@@ -14,6 +14,7 @@ import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.notification.NotificationTestSupport;
 import com.hsp.notification.RecordingSender;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
@@ -33,6 +34,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.hibernate.resource.jdbc.internal.ResourceRegistryStandardImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,23 +45,28 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * F-025 AC-14.1 to 14.5, 4.8, design 7.2. Logins and both ways to change an address over a real HTTP connection with every logger
  * at the level TRACE; then the codes, the addresses, the numbers and the hash of the address are searched in every log line, in every answer, and in
- * every text column of the tables that could keep one.
+ * every text column of the tables that could keep one. B-093: also an invite, and also what Hibernate writes only when a server starts at TRACE.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class NoSecretAnywhereIT extends AbstractIntegrationTest {
 
     private static final List<String> TABLES = List.of("audit_log", "notification", "inbox_item", "delivery", "delivery_attempt", "notification_request", "login_code",
-            "email_confirmation", "known_device");
+            "email_confirmation", "known_device", "operator_pass",
+            "device_registration");
 
     @LocalServerPort int port;
     @Autowired TestLogin login;
     @Autowired RecordingLoginCodeSender sender;
     @Autowired HmacHasher hasher;
     @Autowired @Qualifier("recordingEmailSender") RecordingSender mails;
+    @Autowired NotificationTestSupport nts;
+    @Autowired com.hsp.notification.api.DeviceTokenKeys tokenKeys;
+    @org.springframework.beans.factory.annotation.Value("${hsp.data-key.value}") String dataKey;
     final JdbcTemplate owner = OwnerJdbc.template();
     private final HttpClient http = HttpClient.newHttpClient();
     private final List<String> answers = new ArrayList<>();
@@ -181,6 +188,70 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
         return found;
     }
 
+    /** B-093, AC-B093.1: an invite with its mail and its push, by a Society Admin; masked forms are allowed, whole numbers and addresses are not. */
+    @Test
+    void noAddressAndNoNumberIsLeftBehindByAnInvite(CapturedOutput output) throws Exception {
+        assertThat(ReflectionTestUtils.getField(ResourceRegistryStandardImpl.class, "IS_TRACE_ENABLED")).as("Hibernate writes what it writes on a server that starts at TRACE (TestDatabase)")
+                .isEqualTo(true);
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber invited = TestLogin.randomMobile();
+        Map<String, String> secrets = new LinkedHashMap<>();
+        for (MobileNumber m : List.of(admin.person().getMobile(), invited)) {
+            secrets.put("address " + secrets.size(), TestPeople.emailOf(m));
+            secrets.put("number " + secrets.size(), m.e164().substring(3));
+        }
+        Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        Level before = root.getLevel();
+        int start = output.getAll().length();
+        root.setLevel(Level.TRACE);
+        try {
+            assertThat(request("POST", "people", admin, "{\"name\":\"New Person\",\"email\":\"" + TestPeople.emailOf(invited) + "\",\"mobile\":\"" + invited.e164()
+                    + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")).startsWith("201");
+            ask(invited);
+            assertThat(sender.lastCode(invited)).isPresent();
+        } finally {
+            root.setLevel(before);
+        }
+        String log = output.getAll().substring(start);
+        assertThat(log).as("the log was really at TRACE").contains("TRACE").contains("/api/v1/people");
+        assertThat(leaks(log, secrets)).isEmpty();
+    }
+
+    /** B-044, AC-B044.4: a phone registers, a row from before the encryption is encrypted, and the phone logs out. */
+    @Test
+    void noPushTokenIsLeftBehind(CapturedOutput output) throws Exception {
+        Member m = login.active(Set.of(Role.OWNER)).member();
+        LoggedIn phone = login.login(m, "MOBILE");
+        LoggedIn old = login.login(m, "MOBILE");
+        Map<String, String> secrets = new LinkedHashMap<>();
+        secrets.put("token new", "tokenNew" + UUID.randomUUID().toString().replace("-", ""));
+        secrets.put("token old", "tokenOld" + UUID.randomUUID().toString().replace("-", ""));
+        secrets.put("key", dataKey);
+        owner.update("insert into device_registration (id, society_id, member_id, session_id, installation_id, platform, provider, push_token, push_token_hash, app_language, created_at,"
+                + " last_seen_at) values (?, ?, ?, ?, ?, 'ANDROID', 'FCM', ?, ?, 'en', now(), now())", UUID.randomUUID(), m.getSocietyId(), m.getId(), old.sessionId(), UUID.randomUUID(),
+                secrets.get("token old"), hasher.hash("push-token|" + secrets.get("token old")));
+        Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        Level before = root.getLevel();
+        int start = output.getAll().length();
+        root.setLevel(Level.TRACE);
+        String body = "{\"platform\":\"ANDROID\",\"pushToken\":\"" + secrets.get("token new") + "\",\"appLanguage\":\"en\"}";
+        try {
+            answers.add(request("PUT", "me/devices/" + UUID.randomUUID(), phone, body));
+            answers.add(request("PUT", "me/devices/" + UUID.randomUUID(), phone, body.replace("ANDROID", "WINDOWS"))); // refused
+            assertThat(answers).element(answers.size() - 2).asString().startsWith("204");
+            assertThat(answers.getLast()).startsWith("400");
+            assertThat(tokenKeys.renew().changed()).isGreaterThanOrEqualTo(1);
+            assertThat(owner.queryForObject("select count(*) from device_registration where member_id = ? and push_token_cipher is not null", Integer.class, m.getId())).isEqualTo(2);
+            assertThat(leaks(output.getAll().substring(start), secrets)).isEmpty();
+            answers.add(request("POST", "auth/logout", phone, "{}"));
+        } finally {
+            root.setLevel(before);
+        }
+        String log = output.getAll().substring(start);
+        assertThat(log).as("the log was really at TRACE").contains("TRACE").contains("/api/v1/me/devices");
+        assertThat(leaks(log, secrets)).isEmpty();
+    }
+
     private String request(String method, String path, LoggedIn in, String body) throws Exception {
         HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/" + path)).header("Content-Type", "application/json")
                 .header("Authorization", in.bearer()).method(method, HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
@@ -198,7 +269,10 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
         return java.util.regex.Pattern.compile("(?<![0-9])[0-9]{6}(?![0-9])").matcher(mails.calls().getLast().body()).results().findFirst().orElseThrow().group();
     }
 
-    /** Slice D: the own change with a wrong code, a refused address and a mail that fails, then a change by the Society Admin. */
+    /**
+     * Slice D: the own change with a wrong code, a refused address and a mail that fails, then a change by the Society Admin. B-091: his message to the former
+     * mailbox waits for the next day; {@code held_mail} is the one table that keeps an address meanwhile, and nothing of it is in a log.
+     */
     @Test
     void noCodeNoAddressAndNoNumberIsLeftBehindByAChange(CapturedOutput output) throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
@@ -233,9 +307,17 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
             secrets.put("code " + secrets.size(), fresh);
             step(me, "/new-code", "{\"email\":\"" + failed + "\",\"code\":\"" + fresh + "\"}", "40");
             assertThat(request("POST", "me/login-email/change/new-code", me, "{\"email\":\"" + first + "\",\"code\":\"" + fresh + "\"}")).startsWith("200").contains(first);
+            // B-113: the place is asked for by the change; it was the sender who found none
+            owner.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values (?, 'CHANGED', ?, 1000) on conflict (day, mail_class, scope_id) do update set sent = 1000",
+                    com.hsp.common.time.BusinessTime.today(java.time.Clock.systemUTC()), admin.society().getId());
             Long version = owner.queryForObject("select version from society_member where id = ?", Long.class, me.member().getId());
             assertThat(request("PUT", "people/" + me.member().getId() + "/login-email", admin, "{\"email\":\"" + second + "\",\"version\":" + version
                     + ",\"confirmed\":true}")).startsWith("200").contains(second);
+            assertThat(owner.queryForList("select to_address from held_mail where society_id = ?", String.class, admin.society().getId())).containsExactly(first);
+            owner.update("update delivery set next_attempt_at = now() - interval '1 minute' where id in (select delivery_id from held_mail where society_id = ?)", admin.society().getId());
+            nts.sendOnly(admin.society().getId());
+            assertThat(mails.calls().getLast().addressOverride().value()).isEqualTo(first);
+            assertThat(owner.queryForObject("select count(*) from held_mail where society_id = ?", Integer.class, admin.society().getId())).isZero();
         } finally {
             root.setLevel(before);
             mails.reset();

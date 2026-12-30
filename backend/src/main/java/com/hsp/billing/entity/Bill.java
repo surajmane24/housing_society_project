@@ -51,6 +51,10 @@ public class Bill extends BaseEntity {
     @Column(name = "flat_label", nullable = false, length = 30, updatable = false)
     private String flatLabel;
 
+    /** Made by the database from the label: its natural order (V42, B-043). */
+    @Column(name = "flat_label_sort", insertable = false, updatable = false)
+    private String flatLabelSort;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "flat_use", nullable = false, length = 20, updatable = false)
     private FlatUse flatUse;

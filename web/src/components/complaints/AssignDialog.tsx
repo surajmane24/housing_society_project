@@ -1,6 +1,13 @@
 'use client';
 
-import { useComplaintHandlers, useHandlerStep, useMe, type HandlerComplaint, type Seen } from '@hsp/shared/api';
+import {
+  useComplaintHandlers,
+  useHandlerStep,
+  useMe,
+  type HandlerComplaint,
+  type Seen,
+  describeFailedRead,
+} from '@hsp/shared/api';
 import { complaintStatusText } from '@hsp/shared/format';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +65,9 @@ export function AssignDialog({ complaint: c }: { complaint: HandlerComplaint }) 
         },
       ]}
     >
-      {people.isError && <FormAlert>{t('complaints.handler.peopleFailed')}</FormAlert>}
+      {people.isError && (
+        <FormAlert>{describeFailedRead(people.error, t, t('complaints.handler.peopleFailed'))}</FormAlert>
+      )}
       <FormField
         id="assign-person"
         label={t('complaints.handler.assignPerson')}

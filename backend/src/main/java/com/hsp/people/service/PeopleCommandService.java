@@ -20,6 +20,7 @@ import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.people.entity.Person;
 import com.hsp.people.event.AccessEnded;
+import com.hsp.people.event.CommitteeRoleGiven;
 import com.hsp.people.event.LoginIdentityChangedByOther;
 import com.hsp.people.repository.MemberRepository;
 import com.hsp.people.repository.PersonRepository;
@@ -106,8 +107,8 @@ public class PeopleCommandService {
         if (directory.mobileInUse(newMobile)) {
             throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "The new number belongs to someone else");
         }
-        moveNumber(person, oldMobile, newMobile, null);
-        members.findByPerson_Id(person.getId()).ifPresent(m -> events.publishEvent(new LoginIdentityChangedByOther(m.getId(), null)));
+        UUID change = moveNumber(person, oldMobile, newMobile, null);
+        members.findByPerson_Id(person.getId()).ifPresent(m -> events.publishEvent(new LoginIdentityChangedByOther(m.getId(), null, change)));
     }
 
     /**
@@ -118,12 +119,13 @@ public class PeopleCommandService {
         return directory.societyOfMobile(mobile);
     }
 
-    private void moveNumber(Person person, MobileNumber oldMobile, MobileNumber newMobile, UUID societyId) {
+    private UUID moveNumber(Person person, MobileNumber oldMobile, MobileNumber newMobile, UUID societyId) {
         person.setMobile(newMobile);
         persons.saveAndFlush(person);
-        audit.record(AuditAction.MOBILE_CHANGED, societyId, new AuditLog.Target("person", person.getId()),
+        UUID change = audit.record(AuditAction.MOBILE_CHANGED, societyId, new AuditLog.Target("person", person.getId()),
                 Map.of("old", oldMobile.masked(), "new", newMobile.masked()));
         events.publishEvent(new AccessEnded(person.getId(), "MOBILE_CHANGED"));
+        return change;
     }
 
     // ---- admin functions (slice B) ----
@@ -137,8 +139,13 @@ public class PeopleCommandService {
         EmailAddress email = EmailAddress.of(request.email());
         Member admin = activeAdmin(caller);
         limit.take(caller);
-        refuseNumberInUse(mobile, null);
-        addresses.check(email, null, request.roles(), "email");
+        try {
+            refuseNumberInUse(mobile, null);
+            addresses.check(email, null, request.roles(), "email");
+        } catch (HspException e) {
+            limit.refused(caller, PeopleAdminLimit.Kind.INVITE, e);
+            throw e;
+        }
         Instant now = clock.instant();
         Person person = persons.save(new Person(name, mobile, email));
         Member member = members.saveAndFlush(new Member(person, EnumSet.copyOf(request.roles()), null, MemberStatus.INVITED,
@@ -173,7 +180,8 @@ public class PeopleCommandService {
                 && !newRoles.contains(Role.SOCIETY_ADMIN)) {
             requireAnotherAdmin(target);
         }
-        if (newRoles.stream().anyMatch(r -> !r.isResident() && !oldRoles.contains(r))) {
+        boolean committeeRoleGiven = newRoles.stream().anyMatch(r -> !r.isResident() && !oldRoles.contains(r));
+        if (committeeRoleGiven) {
             // F-025 AC-11.3: a committee role needs an address of one's own. Not asked again for a role he has already, so another change stays possible
             addresses.checkStored(target, newRoles);
         }
@@ -186,6 +194,9 @@ public class PeopleCommandService {
         if (rolesChanged) {
             audit.record(AuditAction.ROLES_CHANGED, m.getSocietyId(), target(m),
                     Map.of("from", roleNames(oldRoles), "to", roleNames(newRoles)));
+        }
+        if (committeeRoleGiven) {
+            events.publishEvent(new CommitteeRoleGiven(m.getId()));
         }
         if (nameChanged) {
             audit.record(AuditAction.PERSON_CHANGED, m.getSocietyId(), target(m), Map.of("field", "name"));
@@ -208,11 +219,16 @@ public class PeopleCommandService {
             throw new ValidationFailedException("same number", List.of(new FieldViolation("mobile", "validation.invalid")));
         }
         limit.take(caller);
-        refuseNumberInUse(mobile, target.getPersonId());
+        try {
+            refuseNumberInUse(mobile, target.getPersonId());
+        } catch (HspException e) {
+            limit.refused(caller, PeopleAdminLimit.Kind.NUMBER, e);
+            throw e;
+        }
         Member m = target;
         members.forceIncrementVersion(m);
-        moveNumber(m.getPerson(), old, mobile, m.getSocietyId());
-        events.publishEvent(new LoginIdentityChangedByOther(m.getId(), admin.getId()));
+        UUID change = moveNumber(m.getPerson(), old, mobile, m.getSocietyId());
+        events.publishEvent(new LoginIdentityChangedByOther(m.getId(), admin.getId(), change));
         members.saveAndFlush(m);
         return query.details(caller, m);
     }

@@ -24,7 +24,7 @@ public interface FlatCreditRepository extends HspRepository<FlatCredit, UUID> {
 
     Optional<FlatCredit> findByPaymentId(UUID paymentId);
 
-    Optional<FlatCredit> findByOpeningBalanceId(UUID openingBalanceId);
+    List<FlatCredit> findByOpeningBalanceIdIn(Collection<UUID> openingBalanceIds);
 
     List<FlatCredit> findByKindAndVoidedAtIsNull(CreditKind kind);
 

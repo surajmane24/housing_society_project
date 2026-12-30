@@ -16,8 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * What the society spent, by the expense date (F-007 C-2; BR-10, BR-11). The only place that adds up expenses: the summary uses it, and the
- * budget and the reports (F-021, F-022) must, so all screens agree. Exact decimal sums made by the database, never stored (AC-7.8). The caller
+ * What the society spent, by the expense date (F-007 C-2; BR-10, BR-11). The only place that adds up expenses: the summary uses it, and so
+ * do the dashboard and the reports of F-012; every later screen must too, so all of them agree. Exact decimal sums made by the database, never stored (AC-7.8). The caller
  * decides who may see them.
  */
 @Service

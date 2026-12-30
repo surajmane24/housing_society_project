@@ -12,6 +12,7 @@ import com.hsp.billing.repository.BillRepository;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.NotFoundException;
 import com.hsp.common.error.ValidationFailedException;
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.society.service.SocietyService;
@@ -37,9 +38,6 @@ import org.springframework.transaction.annotation.Transactional;
 /** The committee's view of bills (F-004 US-12, design 3.5). */
 @Service
 public class BillQueryService {
-
-    static final Map<String, String> SORT_PATHS = Map.of("billingMonth", "billingMonth", "billNumber", "billNumber", "flatLabel", "flatLabel", "total", "total",
-            "dueDate", "dueDate", "billDate", "billDate");
 
     /** Newest first by bill date: a one-time bill has no month (F-006 R-2). */
     static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("billDate"), Sort.Order.desc("billingMonth"), Sort.Order.asc("flatLabel"));
@@ -68,7 +66,7 @@ public class BillQueryService {
         if (!problems.isEmpty()) {
             throw new ValidationFailedException("The filter of the bills list is not valid", problems);
         }
-        Page<Bill> found = bills.findAll(filters(filter), page.toPageable(SORT_PATHS, NEWEST_FIRST, "id"));
+        Page<Bill> found = bills.findAll(filters(filter), page.toPageableByPaths(FlatLabelOrder.STORED_PATHS, NEWEST_FIRST, "id"));
         Map<UUID, BillSettlements.Summary> sums = settlements.summaries(found.getContent());
         List<BillListItem> items = found.getContent().stream().map(b -> BillMapper.item(b, sums.get(b.getId()))).toList();
         BillTotals totals = totals(filter);
@@ -94,7 +92,7 @@ public class BillQueryService {
     @Transactional(readOnly = true)
     public BillDetails get(UUID id) {
         Bill b = bills.findWithLinesById(id).orElseThrow(() -> new NotFoundException("Bill not found"));
-        return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, true), true);
+        return mapper.forCommittee(b, societies.letterhead(SocietyContext.require()), settlements.details(b, true));
     }
 
     /**

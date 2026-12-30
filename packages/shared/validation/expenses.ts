@@ -1,6 +1,5 @@
 import { DOCUMENT_FILE_LIMITS, type FileLimits } from './files';
 import { isSafeText, startsWithLetterOrDigit } from './text';
-import { z } from './zod';
 
 /** BR-6, in the order of the requirements. */
 export const EXPENSE_CATEGORIES = [
@@ -36,8 +35,6 @@ export const EXPENSE_LIMITS = {
   descriptionMax: 200,
   billNumberMax: 30,
   paymentReferenceMax: 35,
-  reasonMin: 5,
-  reasonMax: 200,
   searchMin: 2,
   searchMax: 100,
 } as const;
@@ -105,11 +102,12 @@ export function checkExpense(v: ExpenseFormValues, today: string): Record<string
   else if (!(EXPENSE_CATEGORIES as readonly string[]).includes(v.category)) e.category = 'validation.invalid';
 
   const vendor = clean(v.vendor);
-  if (vendor !== '' && isSafeText(vendor) && !startsWithLetterOrDigit(vendor)) e.vendor = 'validation.text';
+  if (vendor !== '' && isSafeText(vendor) && !startsWithLetterOrDigit(vendor)) e.vendor = 'validation.vendorStart';
   else put('vendor', textProblem(v.vendor, EXPENSE_LIMITS.vendorMin, EXPENSE_LIMITS.vendorMax));
 
   const amount = paise(v.amount.trim());
   if (v.amount.trim() === '') e.amount = 'validation.required';
+  else if (/^[\d.,]*,[\d.,]*$/.test(v.amount.trim())) e.amount = 'validation.amountCommas';
   else if (amount === null || amount < 1n || amount > paise(EXPENSE_LIMITS.amountMax)!)
     e.amount = 'validation.amountRange';
 
@@ -137,17 +135,6 @@ export function expenseBody(v: ExpenseFormValues, fileIds: string[]) {
     fileIds,
   };
 }
-
-/** The reason of a cancel or a rejection: 5 to 200 characters after trimming (AC-4.5, 6.3), as `ExpenseRules.requireReason`. */
-export const expenseReasonSchema = z.object({
-  reason: z
-    .string()
-    .transform(clean)
-    .superRefine((reason, ctx) => {
-      const message = textProblem(reason, EXPENSE_LIMITS.reasonMin, EXPENSE_LIMITS.reasonMax);
-      if (message) ctx.addIssue({ code: 'custom', message });
-    }),
-});
 
 /** The search text to send: the text when it can be searched for, `''` for an empty box, null while it is too short or cannot be used (AC-3.3). */
 export function expenseSearch(text: string): string | null {

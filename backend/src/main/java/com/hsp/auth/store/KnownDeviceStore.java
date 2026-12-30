@@ -3,6 +3,9 @@ package com.hsp.auth.store;
 import com.hsp.auth.dto.ClientType;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -17,10 +20,20 @@ public class KnownDeviceStore {
         this.jdbc = jdbc;
     }
 
-    /** True when somebody logged in with this number on the device with this mark after the moment. */
-    public boolean isKnown(String markHash, String mobileHash, Instant after) {
-        return Boolean.TRUE.equals(jdbc.sql("select exists (select 1 from known_device where mark_hash = :mark and mobile_hash = :mobile and last_login_at > :after)")
-                .param("mark", markHash).param("mobile", mobileHash).param("after", Timestamp.from(after)).query(Boolean.class).single());
+    /** True when somebody logged in with this number after the moment on the device with one of these marks. */
+    public boolean isKnown(List<String> markHashes, String mobileHash, Instant after) {
+        return Boolean.TRUE.equals(jdbc.sql("select exists (select 1 from known_device where mark_hash in (:marks) and mobile_hash = :mobile and last_login_at > :after)")
+                .param("marks", markHashes).param("mobile", mobileHash).param("after", Timestamp.from(after)).query(Boolean.class).single());
+    }
+
+    /** Of these marks the ones that are still known: the hash of the mark and the hash of the number it belongs to. */
+    public Map<String, String> numbersOf(List<String> markHashes, Instant after) {
+        Map<String, String> found = new HashMap<>();
+        jdbc.sql("select mark_hash, mobile_hash from known_device where mark_hash in (:marks) and last_login_at > :after")
+                .param("marks", markHashes).param("after", Timestamp.from(after)).query(rs -> {
+                    found.put(rs.getString(1), rs.getString(2));
+                });
+        return found;
     }
 
     /** The same person logged in with the same number again on a device that is still known: it is known from now on again. False when it is not. */

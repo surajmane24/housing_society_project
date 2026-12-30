@@ -1,6 +1,7 @@
 import { COMPLAINT_CATEGORIES } from '../constants';
 import { cleanText, issueKeys, textProblem, type TextLimits } from './cleanText';
 import { DOCUMENT_FILE_LIMITS, type FileLimits } from './files';
+import { REASON_LIMITS } from './reason';
 import { stripSpaces } from './text';
 import { z } from './zod';
 
@@ -11,10 +12,10 @@ export const COMPLAINT_TEXTS = {
   place: { min: 0, max: 80, lineBreaks: false },
   comment: { min: 1, max: 1000, lineBreaks: true },
   resolutionNote: { min: 5, max: 1000, lineBreaks: true },
-  notSolvedReason: { min: 5, max: 500, lineBreaks: false },
-  reopenReason: { min: 5, max: 200, lineBreaks: false },
-  withdrawReason: { min: 0, max: 200, lineBreaks: false },
-  removalReason: { min: 5, max: 200, lineBreaks: false },
+  notSolvedReason: { min: 5, max: 500, lineBreaks: false, reason: true },
+  reopenReason: REASON_LIMITS,
+  withdrawReason: { min: 0, max: 200, lineBreaks: false, reason: true },
+  removalReason: REASON_LIMITS,
   workGivenTo: { min: 0, max: 80, lineBreaks: false },
   ratingText: { min: 0, max: 500, lineBreaks: true },
 } as const satisfies Record<string, TextLimits>;

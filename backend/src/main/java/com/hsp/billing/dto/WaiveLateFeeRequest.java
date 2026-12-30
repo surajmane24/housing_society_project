@@ -1,7 +1,12 @@
 package com.hsp.billing.dto;
 
-import com.hsp.common.text.SafeText;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import com.hsp.common.text.ReasonRules;
+import com.hsp.common.text.ReasonText;
+import io.swagger.v3.oas.annotations.media.Schema;
 
-public record WaiveLateFeeRequest(@NotBlank(message = "{validation.required}") @Size(min = 5, max = 200, message = "{validation.size}") @SafeText String reason) {}
+public record WaiveLateFeeRequest(@ReasonText @Schema(requiredMode = Schema.RequiredMode.REQUIRED, minLength = ReasonRules.MIN, maxLength = ReasonRules.MAX) String reason) {
+
+    public WaiveLateFeeRequest {
+        reason = ReasonRules.clean(reason);
+    }
+}

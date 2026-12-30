@@ -46,9 +46,27 @@ class ComplaintNotifications {
                 .requestedBy(ComplaintVisibility.raiserOf(c)));
     }
 
-    /** AC-14.3: not to somebody who took it himself. */
+    /** Whether this step of a handler has somebody to tell. The limit of such steps asks the same question (B-076). */
+    boolean sends(Complaint c, ComplaintEntry e) {
+        if (e.getActorSide() != ActorSide.HANDLER || !ComplaintRules.NOTIFYING_HANDLER_KINDS.contains(e.getKind())) {
+            return false;
+        }
+        if (e.getKind() == EntryKind.ASSIGNED) {
+            return !e.getAssigneeMemberId().equals(e.getActorMemberId()); // not to somebody who took it himself (AC-14.3)
+        }
+        boolean ownComplaint = ComplaintVisibility.raiserOf(c).equals(e.getActorMemberId());
+        return !ownComplaint || e.getKind() == EntryKind.COMMENT && tellsAssignee(c, e);
+    }
+
+    /** The raiser as the assignee of his own complaint has the message to the raiser already (AC-14.6). */
+    private boolean tellsAssignee(Complaint c, ComplaintEntry e) {
+        UUID assignee = c.getAssigneeMemberId();
+        return assignee != null && !assignee.equals(e.getActorMemberId()) && !assignee.equals(ComplaintVisibility.raiserOf(c)) && handlers.isHandler(assignee);
+    }
+
+    /** AC-14.3. */
     void assigned(Complaint c, ComplaintEntry e) {
-        if (!e.getAssigneeMemberId().equals(e.getActorMemberId())) {
+        if (sends(c, e)) {
             send(of(COMPLAINT_ASSIGNED, c, e).recipients(RecipientRule.persons(e.getAssigneeMemberId())));
         }
     }
@@ -57,7 +75,7 @@ class ComplaintNotifications {
     void statusChanged(Complaint c, ComplaintEntry e) {
         UUID raiser = ComplaintVisibility.raiserOf(c);
         boolean byRaiser = e.getActorSide() == ActorSide.RAISER;
-        if (!byRaiser && raiser.equals(e.getActorMemberId())) {
+        if (e.getActorSide() == ActorSide.HANDLER && !sends(c, e)) {
             return; // a handler with his own complaint
         }
         Value lastDay = e.getKind() == EntryKind.RESOLVED ? Value.date(LocalDate.ofInstant(c.getResolvedAt().plus(ComplaintStatusPolicy.CONFIRM_WITHIN), BusinessTime.ASIA_KOLKATA)) : Value.omit();
@@ -77,10 +95,8 @@ class ComplaintNotifications {
         if (!raiser.equals(e.getActorMemberId())) {
             comment(c, e, Direction.TO_RAISER, RecipientRule.persons(raiser));
         }
-        UUID assignee = c.getAssigneeMemberId();
-        // the raiser as the assignee of his own complaint has the message to the raiser already (AC-14.6)
-        if (assignee != null && !assignee.equals(e.getActorMemberId()) && !assignee.equals(raiser) && handlers.isHandler(assignee)) {
-            comment(c, e, Direction.TO_HANDLERS, RecipientRule.persons(assignee));
+        if (tellsAssignee(c, e)) {
+            comment(c, e, Direction.TO_HANDLERS, RecipientRule.persons(c.getAssigneeMemberId()));
         }
     }
 

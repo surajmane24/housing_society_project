@@ -57,6 +57,7 @@ export function HandlerView({ complaint: c }: { complaint: HandlerComplaint }) {
       title={t('complaints.handler.removeTitle', { what })}
       text={t('complaints.handler.removeText')}
       reasonLabel={t('complaints.handler.removeReason')}
+      reasonHint={t('complaints.handler.removeReasonHint')}
       rule="removalReason"
       confirmLabel={t('complaints.handler.remove')}
       keepLabel={t('complaints.handler.keep')}
@@ -134,7 +135,17 @@ export function HandlerView({ complaint: c }: { complaint: HandlerComplaint }) {
     },
     { key: 'raised', label: t('complaints.fields.raisedAt'), value: formatDateTime(c.raisedAt) },
     { key: 'category', label: t('complaints.fields.category'), value: t(`complaintCategory.${c.category}`) },
-    { key: 'about', label: t('complaints.fields.about'), value: complaintAbout(c, t) },
+    {
+      key: 'about',
+      label: t('complaints.fields.about'),
+      value: (
+        <>
+          <PlainLine text={complaintAbout(c, t)} />
+          {c.place && <span className="block">{removal('PLACE', t('complaints.what.PLACE'))}</span>}
+        </>
+      ),
+      testId: 'complaint-about',
+    },
     {
       key: 'assignee',
       label: t('complaints.fields.assignee'),

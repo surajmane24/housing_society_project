@@ -1,1 +1,2 @@
 org.springframework.boot.EnvironmentPostProcessor=com.hsp.common.config.StartupSettingsGuard
+org.springframework.boot.diagnostics.FailureAnalyzer=com.hsp.common.tenancy.StartRefusedAnalyzer

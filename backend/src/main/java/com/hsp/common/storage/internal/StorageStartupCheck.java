@@ -1,6 +1,7 @@
 package com.hsp.common.storage.internal;
 
 import com.hsp.common.config.StartupSettingsGuard;
+import com.hsp.common.storage.FileScanner;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +20,8 @@ import software.amazon.awssdk.services.s3.model.BucketVersioningStatus;
  * stops the start. A storage that does not answer at all is an ERROR line and the server starts: bills and payments must not go down with
  * the storage. Local, test, dev: the bucket is made when {@code create-bucket} is on, and every problem is only a WARN line. Not for the
  * operator commands ({@code hsp.command}): they store no file and end by themselves.
+ *
+ * <p>It also asks the virus check of PDFs once (B-065). A scan service that is away is one WARN line and the server starts (design E-3).
  */
 @Component
 public class StorageStartupCheck {
@@ -28,8 +31,10 @@ public class StorageStartupCheck {
     private final StorageProperties properties;
     private final boolean strict;
     private final boolean command;
+    private final FileScanner scanner;
 
-    public StorageStartupCheck(StorageProperties properties, Environment environment) {
+    public StorageStartupCheck(StorageProperties properties, Environment environment, FileScanner scanner) {
+        this.scanner = scanner;
         this.properties = properties;
         this.strict = StartupSettingsGuard.isStrict(environment);
         this.command = environment.getProperty("hsp.command") != null;
@@ -39,6 +44,17 @@ public class StorageStartupCheck {
     public void onReady() {
         if (!command) {
             check();
+            checkScanner();
+        }
+    }
+
+    void checkScanner() {
+        if (properties.scan().mode() == StorageProperties.ScanMode.STUB) {
+            log.info("Virus check: a stand-in that knows only the standard test file (hsp.storage.scan.mode: stub)");
+        } else if (scanner.answers()) {
+            log.info("Virus check: the scan service answers");
+        } else {
+            log.warn("Virus check: the scan service does not answer (HSP_SCAN_HOST); the server runs, but no PDF is accepted until it is back");
         }
     }
 

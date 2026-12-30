@@ -21,7 +21,7 @@ export function createSecureTokenStore(): RefreshTokenStore {
 
 export const DEVICE_MARK_KEY = 'hsp.deviceMark';
 
-/** F-025 (AC-12.3): the mark of a known device. It stays after a log-out; a new install or cleared app data has none. */
+/** F-025 (AC-12.3), B-090: the marks of a known device, one text of the server that is never looked into. It stays after a log-out; a new install or cleared app data has none. */
 export const deviceMarkStore: DeviceMarkStore = {
   get: () => SecureStore.getItemAsync(DEVICE_MARK_KEY),
   set: (mark) =>

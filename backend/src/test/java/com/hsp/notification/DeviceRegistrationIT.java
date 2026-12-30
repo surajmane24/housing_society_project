@@ -41,6 +41,7 @@ class DeviceRegistrationIT extends AbstractIntegrationTest {
     @Autowired TestLogin login;
     @Autowired MockMvc mvc;
     @Autowired MutableClock clock;
+    @Autowired DeviceTokens tokens;
     final JdbcTemplate owner = OwnerJdbc.template();
 
     @AfterEach
@@ -66,12 +67,12 @@ class DeviceRegistrationIT extends AbstractIntegrationTest {
     }
 
     private List<Map<String, Object>> rowsOf(Member m) {
-        return owner.queryForList("select id, society_id, member_id, session_id, installation_id, platform, provider, push_token, push_token_hash, "
+        return owner.queryForList("select id, society_id, member_id, session_id, installation_id, platform, provider, push_token, push_token_cipher, push_token_key, push_token_hash, "
                 + "app_language, created_at, last_seen_at from device_registration where member_id = ? order by created_at", m.getId());
     }
 
     private List<Map<String, Object>> rowsWithToken(String token) {
-        return owner.queryForList("select member_id, society_id from device_registration where push_token = ?", token);
+        return owner.queryForList("select member_id, society_id from device_registration where push_token_hash = ?", tokens.hash(token));
     }
 
     /** AC-7.1: a phone-app session registers its phone; the same installation again refreshes the one row. */
@@ -89,14 +90,16 @@ class DeviceRegistrationIT extends AbstractIntegrationTest {
         assertThat(rows).singleElement().satisfies(r -> {
             assertThat(r).containsEntry("society_id", web.society().getId()).containsEntry("session_id", phone.sessionId())
                     .containsEntry("installation_id", installation).containsEntry("platform", "ANDROID").containsEntry("provider", "FCM")
-                    .containsEntry("push_token", token).containsEntry("app_language", "mr");
+                    .containsEntry("push_token", null).containsEntry("app_language", "mr");
+            assertThat(tokens.read(r)).isEqualTo(token);
             assertThat((String) r.get("push_token_hash")).matches("[0-9a-f]{64}").doesNotContain(token);
         });
         clock.advance(Duration.ofMinutes(5));
         String refreshed = token();
         register(phone, installation, "ANDROID", refreshed, "hi").andExpect(status().isNoContent());
         assertThat(rowsOf(web.member())).singleElement().satisfies(r -> {
-            assertThat(r).containsEntry("push_token", refreshed).containsEntry("app_language", "hi");
+            assertThat(r).containsEntry("push_token", null).containsEntry("app_language", "hi");
+            assertThat(tokens.read(r)).isEqualTo(refreshed);
             assertThat(r.get("last_seen_at")).isNotEqualTo(rows.get(0).get("last_seen_at"));
             assertThat(r.get("created_at")).isEqualTo(rows.get(0).get("created_at"));
         });

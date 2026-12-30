@@ -178,6 +178,7 @@
     "code": "Enter the 6 digits of the code",
     "nameLength": "The name must have 2 to 100 characters",
     "text": "This text contains characters that are not allowed",
+    "textTooLong": "This text is too long",
     "email": "Enter a valid email address",
     "rolesRequired": "Choose at least one role",
     "flatRequired": "Enter the flat for this role",
@@ -229,6 +230,8 @@
     "flatsNotForAll": "Flats are chosen only for Selected flats",
     "noFlats": "The society has no flats yet",
     "amountRange": "Enter an amount from {{min}} to {{max}} with at most 2 decimals",
+    "amountCommas": "Type the amount without commas, for example 12500.00.",
+    "vendorStart": "Paid to must start with a letter or a digit.",
     "range": "Choose 1 to 5 stars",
     "complaint": {
       "flat": "Choose one of the flats you are linked to now"
@@ -270,6 +273,7 @@
     "REACTIVATION_NEEDED": "{{existingName}} is deactivated. Confirm to give access back.",
     "IMPORT_FILE_INVALID": "This file cannot be read. Use the template of HSP, saved as .xlsx, without a password.",
     "FILE_TOO_LARGE": "The file is too large. The limit is 5 MB.",
+    "REQUEST_TOO_LARGE": "The request is too large. Shorten the text and try again.",
     "IMPORT_RUNNING": "An import is running for your society. Please wait a minute and try again.",
     "IMPORT_FILE_CHANGED": "The file is not the one that was checked. Choose the file again and check it again.",
     "IMPORT_HAS_ERRORS": "Nothing was saved. Correct the rows named in the check and upload the file again.",
@@ -322,10 +326,12 @@
     "NOTICE_NOT_LIVE": "Only a notice that residents can see can be pinned.",
     "NOTICE_PIN_LIMIT": "At most 3 notices can be pinned. Unpin one first.",
     "NOTICE_URGENT_LIMIT": "At most 3 Urgent notices in 24 hours. The next one is possible after {{retryAt}}.",
+    "NOTICE_LIMIT": "At most {{most}} notices in 24 hours. The next one is possible after {{retryAt}}.",
     "FILE_REFUSED": "This file cannot be used. Choose a photo (JPEG or PNG) or a PDF.",
     "FILE_NOT_FOUND": "A file is not available any more. Remove it and add it again.",
     "FILE_LIMIT_REACHED": "You have too many uploaded files that are not saved yet. Save or remove them first, or try again tomorrow.",
     "FILE_STORAGE_UNAVAILABLE": "Files cannot be saved right now. Please try again.",
+    "FILE_SCAN_UNAVAILABLE": "PDF files cannot be checked at the moment. Please try again later, or attach a photo (JPEG or PNG).",
     "COMPLAINTS_NOT_LINKED": "Complaints appear here once the committee has linked you to your flat.",
     "COMPLAINT_ALREADY_SAVED": "This form was already sent with other values. Please open the form again.",
     "COMPLAINT_CHANGED": "This complaint was changed by someone else. Please open it again.",
@@ -335,22 +341,32 @@
     "COMPLAINT_OPEN_LIMIT": "You have 10 complaints that are not closed. Wait until one is closed, or add a comment to one of them.",
     "COMPLAINT_REOPEN_LIMIT": "You have reopened this complaint twice. If the problem is still there, raise a new complaint and name {{number}}.",
     "COMPLAINT_COMMENT_RATE": "Too many comments. Try again after {{time}}.",
-    "COMPLAINT_COMMENT_LIMIT": "This complaint has reached 100 comments. Raise a new complaint if needed.",
-    "COMPLAINT_PHOTO_LIMIT": "This complaint already has 15 photos.",
+    "COMPLAINT_UPDATE_RATE": "Too many updates on this complaint in a short time. Please try again after {{time}}.",
+    "COMPLAINT_COMMENT_LIMIT": "This complaint cannot take more comments. Raise a new complaint if needed.",
+    "COMPLAINT_PHOTO_LIMIT": "This complaint cannot take more photos.",
     "COMPLAINT_ALREADY_RATED": "You have already rated this complaint.",
     "COMPLAINT_RATING_NOT_POSSIBLE": "This complaint cannot be rated.",
     "COMPLAINT_ALREADY_REMOVED": "This was removed already.",
     "EXPORT_IN_PROGRESS": "Your last export is still being made. Please wait.",
+    "NOTIFICATIONS_BUSY": "The server is busy sending messages. Please try again in a minute.",
+    "REMINDERS_BUSY": "Reminders are being sent, try again in a minute.",
     "EXPORT_SERVER_BUSY": "The server is making other files. Please try again in a minute.",
     "EXPORT_TOO_LARGE": "Too many rows. Please choose a shorter period or more filters.",
+    "EXPORT_TOOK_TOO_LONG": "Making this file took too long. Please choose a shorter period.",
     "EXPORT_PERIOD_REQUIRED": "Please set the period first.",
     "EMAIL_SHARE_LIMIT": "This e-mail address is already used by the most people allowed in your society. Use another address.",
     "EMAIL_COMMITTEE_SHARED": "A person with a committee role (Society Admin, Treasurer, Committee member) cannot share an e-mail address with anyone in the society. Use another address.",
     "EMAIL_UNCHANGED": "This is already the e-mail address. Nothing was changed.",
     "EMAIL_CHANGE_NOT_PROVED": "Please start again: a code goes to your current e-mail address. If you cannot read it any more, ask your Society Admin to change the address.",
+    "RATE_LIMITED_REQUESTS": "Too many requests. Please try again in {{wait}}.",
     "RATE_LIMITED_EMAIL_CHANGE": "You started this change too often today. Please try again in {{wait}}.",
+    "RATE_LIMITED_account-mail": "No more address changes can be made today. Nothing was changed. Please try again in {{wait}}.",
     "RATE_LIMITED_ADMIN_ACTIONS": "You changed too many people in one hour. Please try again in {{wait}}.",
-    "RATE_LIMITED_FAMILY_ADD": "You tried to add family members too often today. Please try again in {{wait}}."
+    "RATE_LIMITED_FAMILY_ADD": "You tried to add family members too often today. Please try again in {{wait}}.",
+    "RATE_LIMITED_file-transfers": "Too many files at the same time. Please wait until one is finished and try again.",
+    "RATE_LIMITED_requests-at-a-time": "Too many requests at the same time. Please wait a moment and try again.",
+    "RATE_LIMITED_society-busy": "Other changes of your society are being saved right now. Nothing was changed. Please try again in a moment.",
+    "SERVICE_UNAVAILABLE": "The server is busy. Please try again in a minute."
   },
   "people": {
     "title": "People",
@@ -1219,6 +1235,7 @@
       "lateFeeDays": "Days",
       "lateFeeCountedTo": "Counted to",
       "lateFeeAmount": "Amount",
+      "lateFeeEarlier": "Earlier dues of the flat",
       "lateFeeRule": {
         "SIMPLE_INTEREST": "Late fee: simple interest {{rate}} percent a year, counted per day from the day after the due date, {{grace}} grace days",
         "FIXED_AMOUNT": "Late fee: {{amount}} once, when unpaid after {{grace}} grace days"
@@ -1740,6 +1757,7 @@
       "EMAIL": "E-mail"
     },
     "status": {
+      "SENDING": "Sending...",
       "SENT": "Sent",
       "NOT_SENT": "Not sent"
     },
@@ -1762,6 +1780,7 @@
     "TOO_MANY": "Too many",
     "DAILY_EMAIL_LIMIT": "Daily e-mail limit reached",
     "SOCIETY_EMAIL_LIMIT": "Daily e-mail limit of this society reached",
+    "HELD_FOR_NEXT_DAY": "Waiting for the next day (daily e-mail limit)",
     "PERSON_NOT_ACTIVE": "Person no longer active",
     "NO_LONGER_LINKED": "No longer linked to the flat",
     "SOURCE_CLOSED": "No longer available",
@@ -1787,6 +1806,7 @@
     "TEST_NOTIFICATION": "Test message",
     "EXPENSE_APPROVAL_NEEDED": "Expense waiting for approval",
     "EXPENSE_DECIDED": "Expense approved or rejected",
+    "EXPENSE_APPROVAL_SWITCHED": "Approval of expenses switched",
     "NOTICE_PUBLISHED": "New notice",
     "NOTICE_URGENT": "Urgent notice",
     "COMPLAINT_RAISED": "New complaint",
@@ -1847,6 +1867,8 @@
       "TYPE": "Only JPEG, PNG or PDF files are accepted.",
       "UNREADABLE": "This picture cannot be read. Take the photo again or choose another file.",
       "TOO_MANY_PIXELS": "This picture has more than 50 million pixels. Choose a smaller one.",
+      "TOOK_TOO_LONG": "Reading this picture took too long. Please try again.",
+      "VIRUS": "This PDF was refused by the virus check. It was not saved.",
       "TOO_LARGE": "This file is larger than {{size}} MB.",
       "TOO_MANY": "At most {{max}} files can be attached."
     },
@@ -2348,6 +2370,7 @@
     "what": {
       "TITLE": "title",
       "DESCRIPTION": "description",
+      "PLACE": "place",
       "COMMENT": "comment",
       "NOTE": "internal note",
       "RESOLUTION_NOTE": "resolution note",
@@ -2414,6 +2437,7 @@
       "removeTitle": "Remove this ({{what}})?",
       "removeText": "It cannot be brought back. In its place everybody reads that it was removed. Only the committee sees the reason.",
       "removeReason": "Reason. Only the committee sees this. (5 to 200 characters)",
+      "removeReasonHint": "The reason is kept for good and cannot be removed. Do not write names, phone numbers or the removed text in it.",
       "keep": "Keep it",
       "own": "You raised this complaint",
       "ownHint": "Here you answer as the resident. What you write here is a comment that everybody of this complaint can read."
@@ -2503,6 +2527,7 @@
     "excel": "Download Excel",
     "pdf": "Download PDF",
     "limit": "You made too many files in one hour. Please try again in {{wait}}.",
+    "tookTooLong": "Making this file took too long. Please try again in a few minutes.",
     "tooLongForPdf": "This list is too long for a PDF. Use Excel.",
     "periodTooLong": "Please choose a shorter period. At most {{max}} days."
   },
@@ -2520,9 +2545,9 @@
     },
     "filter": "E-mail address",
     "filterMissing": "No e-mail address",
-    "cannotLogIn": "{{count}} people cannot log in: no e-mail address",
-    "cannotLogIn_one": "{{count}} person cannot log in: no e-mail address",
-    "cannotLogIn_other": "{{count}} people cannot log in: no e-mail address",
+    "cannotLogIn": "{{count}} people cannot log in: no e-mail address, or one that cannot be used",
+    "cannotLogIn_one": "{{count}} person cannot log in: no e-mail address, or one that cannot be used",
+    "cannotLogIn_other": "{{count}} people cannot log in: no e-mail address, or one that cannot be used",
     "showThem": "Show them"
   },
   "changeEmail": {

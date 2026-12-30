@@ -118,6 +118,12 @@
             "format" : "date",
             "type" : "string"
           },
+          "earlierDuesAmount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
           "flatId" : {
             "format" : "uuid",
             "type" : "string"
@@ -1390,7 +1396,7 @@
             "type" : "string"
           },
           "target" : {
-            "enum" : [ "TITLE", "DESCRIPTION", "ENTRY_TEXT", "RATING_TEXT", "PHOTO" ],
+            "enum" : [ "TITLE", "DESCRIPTION", "PLACE", "ENTRY_TEXT", "RATING_TEXT", "PHOTO" ],
             "type" : "string"
           },
           "targetId" : {
@@ -3004,6 +3010,10 @@
           "place" : {
             "type" : "string"
           },
+          "placeRemovedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
           "raisedAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -3110,7 +3120,7 @@
             "type" : "integer"
           },
           "removedKind" : {
-            "enum" : [ "TITLE", "DESCRIPTION", "COMMENT", "NOTE", "RESOLUTION_NOTE", "REASON", "RATING_TEXT", "PHOTO" ],
+            "enum" : [ "TITLE", "DESCRIPTION", "PLACE", "COMMENT", "NOTE", "RESOLUTION_NOTE", "REASON", "RATING_TEXT", "PHOTO" ],
             "type" : "string"
           },
           "round" : {
@@ -3839,6 +3849,11 @@
           },
           "codeRequestId" : {
             "format" : "uuid",
+            "type" : "string"
+          },
+          "deviceMark" : {
+            "description" : "MOBILE only: the deviceMark this phone has, sent back as it is, so that the phone stays known for the other people who logged in on it. Ignored on WEB, which has a cookie. An unknown, damaged or longer one is ignored, never refused.",
+            "maxLength" : 219,
             "type" : "string"
           },
           "mobile" : {
@@ -4911,7 +4926,7 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "HELD_FOR_NEXT_DAY", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "result" : {
@@ -4928,7 +4943,7 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "HELD_FOR_NEXT_DAY", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
@@ -4958,7 +4973,7 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "HELD_FOR_NEXT_DAY", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
@@ -5299,6 +5314,10 @@
           "overdue" : {
             "type" : "boolean"
           },
+          "paymentStatus" : {
+            "enum" : [ "UNPAID", "PARTLY_PAID", "PAID" ],
+            "type" : "string"
+          },
           "title" : {
             "type" : "string"
           }
@@ -5410,7 +5429,8 @@
       "OtpRequest" : {
         "properties" : {
           "deviceMark" : {
-            "description" : "Phone only: the deviceMark of the last login on this phone. The web app has it in a cookie that scripts cannot read. An unknown one is ignored.",
+            "description" : "Phone only: the deviceMark of the last login on this phone, sent back as it is. The web app has it in a cookie that scripts cannot read. An unknown, damaged or longer one is ignored, never refused.",
+            "maxLength" : 219,
             "type" : "string"
           },
           "mobile" : {
@@ -6768,6 +6788,10 @@
           "place" : {
             "type" : "string"
           },
+          "placeRemovedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
           "raisedAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -6947,6 +6971,16 @@
           }
         },
         "required" : [ "requestKey" ],
+        "type" : "object"
+      },
+      "ServerStatus" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "UP" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
         "type" : "object"
       },
       "SkippedFlat" : {
@@ -7307,11 +7341,11 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "SOCIETY_EMAIL_LIMIT", "HELD_FOR_NEXT_DAY", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "enum" : [ "SENT", "NOT_SENT" ],
+            "enum" : [ "SENDING", "SENT", "NOT_SENT" ],
             "type" : "string"
           }
         },
@@ -7320,6 +7354,10 @@
       },
       "TestNotificationResult" : {
         "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "results" : {
             "items" : {
               "$ref" : "#/components/schemas/TestChannelResult"
@@ -7327,7 +7365,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "results" ],
+        "required" : [ "id", "results" ],
         "type" : "object"
       },
       "TokenResponse" : {
@@ -7336,7 +7374,8 @@
             "type" : "string"
           },
           "deviceMark" : {
-            "description" : "After a login on MOBILE: keep it in the secure store and send it with every code request",
+            "description" : "After a login on MOBILE: an opaque text. Keep it as it is in the secure store and send it with every code request and every login",
+            "maxLength" : 219,
             "type" : "string"
           },
           "expiresInSeconds" : {
@@ -11828,6 +11867,33 @@
       "post" : {
         "operationId" : "send",
         "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestNotificationResult"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "my-test-notification-controller" ]
+      }
+    },
+    "/api/v1/me/test-notification/{id}" : {
+      "get" : {
+        "operationId" : "result",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
           "200" : {
             "content" : {
               "*/*" : {
@@ -14618,6 +14684,24 @@
           }
         },
         "tags" : [ "society-controller" ]
+      }
+    },
+    "/api/v1/status" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ServerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "status-controller" ]
       }
     },
     "/api/v1/wings" : {

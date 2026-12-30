@@ -16,7 +16,7 @@ import org.springframework.boot.context.properties.source.MapConfigurationProper
 class NotificationPropertiesTest {
 
     private static NotificationProperties of(Duration lease, Duration sendWait) {
-        return new NotificationProperties(null, null, null, lease, null, sendWait, null);
+        return new NotificationProperties(null, null, null, lease, null, sendWait, null, null);
     }
 
     @Test

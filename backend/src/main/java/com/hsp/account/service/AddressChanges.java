@@ -93,20 +93,22 @@ class AddressChanges {
         }
     }
 
-    /** Checks the sharing rules, saves the address and does everything that has to follow. Inside {@link #underLocks}. Returns the key of the messages. */
+    /** Takes the place of the message to the former mailbox, checks the sharing rules, saves the address and does everything that has to follow. Inside {@link #underLocks}. Returns the key of the messages. */
     @Transactional(propagation = Propagation.MANDATORY)
     public String apply(Facts person, EmailAddress address, Actor actor) {
+        // B-113: first, so that a refusal for a missing place says nothing about the new address
+        Instant sendOldAfter = messages.bookPlace(person, actor.path());
         addresses.check(address, person.personId(), person.roles(), "email");
         Instant now = clock.instant();
         boolean proved = actor.path() == Path.SELF;
         addresses.replace(person.memberId(), address, proved ? now : null);
         proofs.cancelOpen(person.memberId());
         logins.afterAddressChange(person.personId(), person.mobile(), actor.keepSession(), actor.path() != Path.SELF);
-        record(person, address, actor.path(), proved);
-        return messages.addressChanged(person, address, actor, now);
+        UUID change = record(person, address, actor.path(), proved);
+        return messages.addressChanged(person, address, actor, now, change, sendOldAfter);
     }
 
-    private void record(Facts person, EmailAddress address, Path path, boolean proved) {
+    private UUID record(Facts person, EmailAddress address, Path path, boolean proved) {
         UUID society = SocietyContext.require();
         AuditLog.Target target = new AuditLog.Target("member", person.memberId());
         Map<String, Object> detail = new LinkedHashMap<>();
@@ -116,17 +118,39 @@ class AddressChanges {
         }
         detail.put("newHash", proofs.addressHash(address.value()));
         detail.put("confirmed", proved);
-        audit.record(person.email() == null ? AuditAction.EMAIL_SET : AuditAction.EMAIL_CHANGED, society, target, detail);
+        UUID change = audit.record(person.email() == null ? AuditAction.EMAIL_SET : AuditAction.EMAIL_CHANGED, society, target, detail);
         if (proved) {
             audit.record(AuditAction.EMAIL_CONFIRMED, society, target, Map.of("path", "change"));
         }
+        return change;
+    }
+
+    /** B-113: the message to the former mailbox has no place on three days, so nothing was changed. */
+    static boolean noPlace(HspException refusal) {
+        return refusal.code() == ErrorCode.RATE_LIMITED && "account-mail".equals(refusal.properties().get("limit"));
     }
 
     /** After the transaction of the change was rolled back: the refusal is recorded when it is one of the rules. */
     void recordRefusal(HspException refusal, UUID memberId, Path path) {
-        if (RECORDED.contains(refusal.code())) {
-            tx.executeWithoutResult(status -> audit.record(AuditAction.EMAIL_CHANGE_REFUSED, SocietyContext.require(),
-                    new AuditLog.Target("member", memberId), Map.of("path", path.name(), "reason", refusal.code().name())));
+        if (RECORDED.contains(refusal.code()) || noPlace(refusal)) {
+            tx.executeWithoutResult(status -> record(refusal, memberId, path));
         }
+    }
+
+    /**
+     * B-121: an own change without a place ends in the transaction that writes its record. So the same code is refused next, a new start is needed, and a day has no
+     * more of these records than starts; of two requests at the same moment only the one that ended the change writes one.
+     */
+    void endForNoPlace(HspException refusal, UUID memberId, UUID session) {
+        tx.executeWithoutResult(status -> {
+            if (proofs.cancel(memberId, session)) {
+                record(refusal, memberId, Path.SELF);
+            }
+        });
+    }
+
+    private void record(HspException refusal, UUID memberId, Path path) {
+        audit.record(AuditAction.EMAIL_CHANGE_REFUSED, SocietyContext.require(), new AuditLog.Target("member", memberId),
+                Map.of("path", path.name(), "reason", refusal.code().name()));
     }
 }

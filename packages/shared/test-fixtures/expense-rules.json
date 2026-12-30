@@ -179,13 +179,13 @@
     {
       "field": "vendor",
       "value": "\u00a0",
-      "key": "validation.text",
+      "key": "validation.vendorStart",
       "note": "a no-break space is no space to trim"
     },
     {
       "field": "vendor",
       "value": "\u00a0Tanker",
-      "key": "validation.text",
+      "key": "validation.vendorStart",
       "note": "starts with a no-break space"
     },
     {
@@ -227,19 +227,19 @@
     {
       "field": "vendor",
       "value": "=1+1",
-      "key": "validation.text",
+      "key": "validation.vendorStart",
       "note": "formula"
     },
     {
       "field": "vendor",
       "value": "@home",
-      "key": "validation.text",
+      "key": "validation.vendorStart",
       "note": "formula sign"
     },
     {
       "field": "vendor",
       "value": "<b>x</b>",
-      "key": "validation.text",
+      "key": "validation.vendorStart",
       "note": "starts with a sign"
     },
     {
@@ -331,48 +331,6 @@
       "value": "a\u202eb",
       "key": "validation.text",
       "note": "direction override"
-    }
-  ],
-  "reasons": [
-    {
-      "value": "  typed twice ",
-      "key": null
-    },
-    {
-      "value": "     ",
-      "key": "validation.required"
-    },
-    {
-      "value": "four",
-      "key": "validation.size"
-    },
-    {
-      "value": "  four   ",
-      "key": "validation.size"
-    },
-    {
-      "value": "😀😀😀",
-      "key": "validation.size"
-    },
-    {
-      "value": "😀😀😀😀😀",
-      "key": null
-    },
-    {
-      "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
-      "key": null
-    },
-    {
-      "value": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
-      "key": "validation.size"
-    },
-    {
-      "value": "typed\ntwice",
-      "key": "validation.text"
-    },
-    {
-      "value": "typed twice\t",
-      "key": "validation.text"
     }
   ]
 }

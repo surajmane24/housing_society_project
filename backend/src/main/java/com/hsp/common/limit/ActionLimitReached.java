@@ -11,7 +11,7 @@ final class ActionLimitReached extends HspException {
     ActionLimitReached(ActionLimit limit, long retryAfterSeconds, Runnable record) {
         super(ErrorCode.RATE_LIMITED, "Limit " + limit.name() + " reached");
         this.record = record;
-        withDetail("error.RATE_LIMITED." + limit.name());
+        withDetail(limit.textKey());
         with("limit", limit.name());
         with("retryAfterSeconds", retryAfterSeconds);
     }

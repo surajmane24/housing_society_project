@@ -103,6 +103,9 @@ describe('one complaint for the person who raised it (S-57; F-009 AC-4.3)', () =
         mine({
           title: null as never,
           titleRemovedAt: '2026-12-21T06:30:00Z',
+          about: 'COMMON_AREA',
+          flatLabel: null as never,
+          placeRemovedAt: '2026-12-21T06:30:00Z',
           description: null as never,
           descriptionRemovedAt: '2026-12-21T06:30:00Z',
           photos: [
@@ -114,6 +117,7 @@ describe('one complaint for the person who raised it (S-57; F-009 AC-4.3)', () =
       ),
     );
     expect(await screen.findAllByText('Removed by the committee on 21-Dec-2026')).toHaveLength(3);
+    expect(screen.getByText('Common area (Removed by the committee on 21-Dec-2026)')).toBeInTheDocument(); // B-074
     const gone = screen.getAllByTestId('photo-gone');
     expect(gone[0]).toHaveTextContent('Photo 1 of the complaintPhoto removed');
     expect(gone[1]).toHaveTextContent('Photo 2 of the complaintPhoto deleted 12 months after closing');

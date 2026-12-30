@@ -32,6 +32,24 @@ describe('one-time charge form (AC-1.3)', () => {
     expect(errors({ title: `Lift${String.fromCodePoint(0x202e)}repair` })).toEqual({ title: 'validation.text' });
   });
 
+  it('counts characters as the server and the database do: an emoji and a Devanagari sign are one each (B-050, D-32)', () => {
+    const size = { title: 'validation.size' };
+    expect(errors({ title: '\u{1f389}a' }), 'two characters, three units').toEqual(size);
+    expect(errors({ title: '\u{1f389}ab' })).toEqual({});
+    expect(errors({ title: '\u{1f389}'.repeat(60) })).toEqual({});
+    expect(errors({ title: '\u{1f389}'.repeat(61) })).toEqual(size);
+    expect(errors({ title: 'कर' })).toEqual(size);
+    expect(errors({ title: 'लिफ्ट दुरुस्ती' })).toEqual({});
+    expect(errors({ title: 'होली का त्योहार' })).toEqual({});
+    expect(errors({ title: 'र'.repeat(60) })).toEqual({});
+    expect(errors({ title: 'र'.repeat(61) })).toEqual(size);
+    expect(errors({ title: 'ab\u00a0\u00a0' }), 'other spaces at the ends').toEqual(size);
+    expect(errors({ title: '\u00a0\u3000' })).toEqual({ title: 'validation.required' });
+    expect(errors({ description: '\u{1f389}'.repeat(200) })).toEqual({});
+    expect(errors({ description: '\u{1f389}'.repeat(201) })).toEqual({ description: 'validation.size' });
+    expect(chargeBody({ ...good, title: '\u00a0Lift \u{1f389}\u3000' }).title).toBe('Lift \u{1f389}');
+  });
+
   it('title and description may hold HTML and Devanagari: they are shown as typed (AC-6.4)', () => {
     expect(errors({ title: '<b>A & B</b>', description: 'गणेश उत्सव' })).toEqual({});
   });

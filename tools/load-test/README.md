@@ -96,3 +96,15 @@ seconds) are intended.
 | `run.sh`, `win.py`, `watch.py`                    | one run, its figures, its watcher                                    |
 | `direct.sh`, `smaps.py`                           | where the memory is: Java's direct buffers; the areas of the process |
 | `awake.ps1`, `down.sh`                            | no sleep on Windows; remove everything                               |
+
+## Do others still get their pictures stored? (B-004, AC-B004.9)
+
+`HeavyPictures` uploads the heaviest pictures with two and three accounts, one and 20 at a time, while another person uploads a phone photo every 4 seconds. After
+`up.sh`, `be.sh` and `seed.sh`:
+
+```
+( . ./env.sh; cd "$LOAD_OUT"; LOAD_SECONDS=120 java -Xmx400m -cp classes HeavyPictures )
+```
+
+It takes about 13 minutes and prints the answers and times of each scene; the result is 1 when the other person was refused. It needs 23 accounts and logs in with each
+of them once, so a second run within an hour needs `LOAD_ACCOUNTS_COMPLAINTS` with a later start.

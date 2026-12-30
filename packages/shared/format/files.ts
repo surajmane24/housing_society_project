@@ -38,8 +38,20 @@ export async function blobToDataUrl(blob: Blob, kind: PictureKind): Promise<stri
 }
 
 /** Why a file is not accepted: the `reason` of `FILE_REFUSED`, or what the app finds itself before it sends the file. */
-export const FILE_PROBLEMS = ['EMPTY', 'TYPE', 'UNREADABLE', 'TOO_MANY_PIXELS', 'TOO_LARGE', 'TOO_MANY'] as const;
+export const FILE_PROBLEMS = [
+  'EMPTY',
+  'TYPE',
+  'UNREADABLE',
+  'TOOK_TOO_LONG',
+  'TOO_MANY_PIXELS',
+  'VIRUS',
+  'TOO_LARGE',
+  'TOO_MANY',
+] as const;
 export type FileProblem = (typeof FILE_PROBLEMS)[number];
+
+/** `limit` of a 429 that ends in seconds: another file, or another request, of the person is still being worked on. */
+const AT_THE_SAME_MOMENT = ['file-transfers', 'requests-at-a-time'];
 
 /** The limits a text can name. */
 export interface FileLimitTexts {
@@ -59,7 +71,8 @@ export function fileProblemText(problem: unknown, t: Translate, limits: FileLimi
     if (problem.code === 'FILE_TOO_LARGE') return text('TOO_LARGE');
     if (problem.code === 'FILE_REFUSED' && FILE_PROBLEMS.includes(problem.details.reason as FileProblem))
       return text(problem.details.reason as FileProblem);
-    if (problem.code === 'RATE_LIMITED')
+    // too many at the same moment has a text of its own (B-107, B-120); every other limit of an upload is one of an hour
+    if (problem.code === 'RATE_LIMITED' && !AT_THE_SAME_MOMENT.includes(problem.details.limit as string))
       return t('files.uploadLimit', {
         wait: formatWait(Number(problem.details.retryAfterSeconds) || 3600, t),
       }) as string;
@@ -73,10 +86,13 @@ export function fileProblemText(problem: unknown, t: Translate, limits: FileLimi
  */
 export function exportProblemText(problem: unknown, t: Translate): string {
   if (problem instanceof ApiError) {
-    if (problem.code === 'RATE_LIMITED')
+    // with a name it is the limit of the reports, not the one of the files (B-004)
+    if (problem.code === 'RATE_LIMITED' && problem.details.limit === undefined)
       return t('export.limit', { wait: formatWait(Number(problem.details.retryAfterSeconds) || 3600, t) }) as string;
     if (problem.code === 'EXPORT_TOO_LARGE' && problem.details.reason === 'PDF_ROWS')
       return t('export.tooLongForPdf') as string;
+    if (problem.code === 'EXPORT_TOOK_TOO_LONG' && problem.details.reason === 'NO_PERIOD')
+      return t('export.tookTooLong') as string;
     if (problem.code === 'EXPORT_PERIOD_REQUIRED' && problem.details.reason === 'TOO_LONG')
       return t('export.periodTooLong', { max: problem.details.maxDays }) as string;
   }

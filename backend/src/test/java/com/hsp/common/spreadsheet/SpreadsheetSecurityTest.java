@@ -289,21 +289,35 @@ class SpreadsheetSecurityTest {
         assertThat(HarmlessCellsCheck.dangerousTexts(headings.toByteArray())).containsExactly("=2*3");
     }
 
-    /**
-     * SEC-1 (= BUG-1), open: in this format {@code _x003D_} stands for {@code =}. The writer looks at the typed characters, so the text that a spreadsheet reads starts with
-     * {@code =} and has no quote prefix. It is still a text cell. This test holds what happens today and turns red when the writer escapes such a text ({@code _x005F_x003D_...});
-     * then it must expect the typed text and lose the name {@code knownGap}.
-     */
+    /** SEC-1 (= BUG-1), B-082 (turned round from knownGap_): in this format {@code _x003D_} stands for {@code =}; the cell shows the typed characters and stays a text. */
     @Test
-    void knownGap_sec1_aCodeForACharacterIsReadAsTheCharacterAndHasNoQuotePrefix() throws Exception {
-        Map<String, String> typedAndRead = Map.of("_x003D_1+1", "=1+1", "_x002B_1", "+1", "_x002D_1", "-1", "_x0040_SUM(A1)", "@SUM(A1)", "_x0009_=1+1", "\t=1+1", "Flat _x0041_ paid", "Flat A paid");
-        for (Map.Entry<String, String> e : typedAndRead.entrySet()) {
-            try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(written(List.of(List.of(e.getKey())))))) {
-                Cell cell = wb.getSheetAt(0).getRow(1).getCell(0);
-                assertThat(cell.getCellType()).as(e.getKey()).isEqualTo(CellType.STRING);
-                assertThat(cell.getStringCellValue()).as(e.getKey()).isEqualTo(e.getValue());
-                assertThat(cell.getCellStyle().getQuotePrefixed()).as(e.getKey()).isFalse();
+    void sec1_aTypedCharacterCodeStaysTheTypedText() throws Exception {
+        List<String> typed = List.of("_x000D_", "_x003D_1+1", "_x002B_1", "_x002D_1", "_x0040_SUM(A1)", "_x0009_=1+1", "Flat _x0041_ paid", "_x0041_x0042_", "_x005F_", "_x005F_x003D_1", "__x003d___x003D_",
+                "=1 _x003D_ 1", "_x00_ _xZZZZ_ _X003D_ x003D_ a_b_", "_x003D", "_x0041_".repeat(2_000));
+        byte[] file = written(typed.stream().map(t -> Arrays.asList(t, Cells.bold(t))).toList());
+        try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(file))) {
+            for (int i = 0; i < typed.size(); i++) {
+                for (int c = 0; c < 2; c++) {
+                    Cell cell = wb.getSheetAt(0).getRow(i + 1).getCell(c);
+                    assertThat(cell.getCellType()).isEqualTo(CellType.STRING);
+                    assertThat(cell.getStringCellValue()).isEqualTo(typed.get(i));
+                    assertThat(cell.getCellStyle().getQuotePrefixed()).as(typed.get(i)).isEqualTo(typed.get(i).startsWith("="));
+                }
             }
+        }
+        assertThat(SpreadsheetWriter.inFile("_x003D_1")).as("as it stands in the file").isEqualTo("_x005F_x003D_1");
+        assertThat(SpreadsheetWriter.inFile("a _x003D 1")).isEqualTo("a _x003D 1");
+    }
+
+    /** The codes make a text longer in the file; it never goes over what a cell can hold, and no code is cut in two. */
+    @Test
+    void aLongTextFullOfCodesStillFitsIntoACell() throws Exception {
+        for (int lead = 0; lead < 15; lead++) {
+            String typed = "a".repeat(lead) + "_x0041_ ".repeat(4_000);
+            byte[] file = written(List.of(List.of(typed)));
+            String shown = (String) HarmlessCellsCheck.rows(file).get(1).getFirst();
+            assertThat(shown).hasSizeGreaterThan(17_000);
+            assertThat(typed).startsWith(shown);
         }
     }
 }

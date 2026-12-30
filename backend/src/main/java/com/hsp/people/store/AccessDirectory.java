@@ -39,9 +39,9 @@ public class AccessDirectory {
 
     /**
      * The one person who may log in with a number, and what the code mail needs (F-025 design 5.4). {@code email} is as stored: null or blank
-     * when there is none, and it may be an old one that breaks the format rule. Nothing of it goes to a log.
+     * when there is none, and it may be an old one that breaks the format rule; {@code emailConfirmed}: he confirmed it. Nothing of it goes to a log.
      */
-    public record LoginAccess(Access access, String personName, String language, String email, String societyName) {
+    public record LoginAccess(Access access, String personName, String language, String email, boolean emailConfirmed, String societyName) {
 
         @Override
         public String toString() {
@@ -58,11 +58,11 @@ public class AccessDirectory {
     /** The person behind a mobile number who may log in right now, if there is one (BR-3), with the address of his code. */
     public Optional<LoginAccess> findForLogin(MobileNumber mobile, Instant now) {
         return jdbc.sql("""
-                select person_id, member_id, society_id, roles, status, person_name, language, email, society_name
+                select person_id, member_id, society_id, roles, status, person_name, language, email, email_confirmed, society_name
                 from hsp_rls.login_by_mobile(:mobile, :now)
                 """).param("now", Timestamp.from(now)).param("mobile", mobile.e164())
                 .query((rs, row) -> new LoginAccess(map(rs, row), rs.getString("person_name"), rs.getString("language"), rs.getString("email"),
-                        rs.getString("society_name"))).optional();
+                        rs.getBoolean("email_confirmed"), rs.getString("society_name"))).optional();
     }
 
     /** A login with a mailed code proves the mailbox (AC-5.2): true when the address was confirmed now; false when it was already, or changed. */

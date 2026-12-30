@@ -10,7 +10,7 @@ import java.util.UUID;
  * @param reason   for handlers only; may be left out for an own photo of a complaint that is not closed (AC-11.3)
  */
 public record ComplaintRemovalForm(
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"TITLE", "DESCRIPTION", "ENTRY_TEXT", "RATING_TEXT", "PHOTO"}) String target,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"TITLE", "DESCRIPTION", "PLACE", "ENTRY_TEXT", "RATING_TEXT", "PHOTO"}) String target,
         UUID targetId,
         @Schema(minLength = 5, maxLength = 200) String reason) {
 

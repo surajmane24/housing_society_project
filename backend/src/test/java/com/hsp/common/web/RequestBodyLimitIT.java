@@ -55,7 +55,7 @@ class RequestBodyLimitIT extends AbstractIntegrationTest {
         for (boolean chunked : new boolean[] {false, true}) {
             HttpResponse<String> r = send(bearer, body(20_000), chunked);
             assertThat(r.statusCode()).as("chunked " + chunked).isEqualTo(413);
-            assertThat(r.body()).contains("FILE_TOO_LARGE").contains("requestId");
+            assertThat(r.body()).contains("REQUEST_TOO_LARGE").contains("requestId");
         }
     }
 

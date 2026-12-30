@@ -197,11 +197,15 @@ export const isNoticeGone = (error: unknown): boolean => error instanceof ApiErr
 export const isRefused = (error: unknown): boolean =>
   error instanceof ApiError && error.status >= 400 && error.status < 500;
 
-/** The text of an error of a notice: "changed by someone else" (AC-2.5) and the time of the next Urgent notice (AC-4.6) as a person reads it. */
+/** The text of an error of a notice: "changed by someone else" (AC-2.5) and the time of the next notice (AC-4.6, B-067) as a person reads it. */
 export function describeNoticeError(error: unknown, t: Translate): string {
   if (error instanceof ApiError && error.code === 'CONCURRENT_MODIFICATION') return t('notices.changedBySomeoneElse');
-  if (error instanceof ApiError && error.code === 'NOTICE_URGENT_LIMIT' && typeof error.details.retryAt === 'string')
-    return urgentLimitText(error.details.retryAt, t);
+  if (error instanceof ApiError && typeof error.details.retryAt === 'string')
+    return t(`errors.${error.code}`, {
+      defaultValue: error.message,
+      ...error.details,
+      retryAt: formatDateTime(error.details.retryAt),
+    });
   return describeError(error, t);
 }
 

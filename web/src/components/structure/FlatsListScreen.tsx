@@ -4,7 +4,6 @@ import {
   FLAT_TYPES,
   FLAT_USES,
   OCCUPANCIES,
-  describeError,
   useExportFlats,
   useFlats,
   useMe,
@@ -12,7 +11,7 @@ import {
   type FlatListItem,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { formatArea } from '@hsp/shared/format';
+import { exportProblemText, formatArea } from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -150,7 +149,7 @@ export function FlatsListScreen() {
       }
       filters={
         <>
-          {exporter.error && <FormAlert>{describeError(exporter.error, t)}</FormAlert>}
+          {exporter.error && <FormAlert>{exportProblemText(exporter.error, t)}</FormAlert>}
           <FilterBar>
             <SearchFilter
               id="flats-search"

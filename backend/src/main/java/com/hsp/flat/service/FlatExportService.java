@@ -2,6 +2,8 @@ package com.hsp.flat.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.export.ExportGate;
+import com.hsp.common.export.ExportKind;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
 import com.hsp.common.spreadsheet.SpreadsheetWriter;
@@ -25,13 +27,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Export of the flats and their current residents to {@code .xlsx} (F-003 US-12, ADR-010): the two sheets of the import template with
  * the same columns, so the file imports into an empty society without errors (AC-12.3). Every text is a string cell and a text that
  * starts with {@code =}, {@code +}, {@code -}, {@code @}, a tab or a carriage return gets the quote prefix (AC-12.2, O-F3-1), in every
- * column. Full mobile numbers only for a caller with {@code PEOPLE_VIEW_MOBILE}, masked ones for anybody else (AC-12.4). One audit
+ * column. It has the limits of every export (B-085: {@link ExportGate#guard}). Full mobile numbers only for a caller with {@code PEOPLE_VIEW_MOBILE}, masked ones for anybody else (AC-12.4). One audit
  * row with the counts. The e-mail column stays empty: the flat module never reads a person's e-mail.
  */
 @Service
@@ -41,17 +42,26 @@ public class FlatExportService {
     private final FlatLinkRepository links;
     private final ResidentAccessService access;
     private final AuditLog audit;
+    private final ExportGate gate;
 
-    public FlatExportService(FlatQueryService query, FlatLinkRepository links, ResidentAccessService access, AuditLog audit) {
+    public FlatExportService(FlatQueryService query, FlatLinkRepository links, ResidentAccessService access, AuditLog audit, ExportGate gate) {
+        this.gate = gate;
         this.query = query;
         this.links = links;
         this.access = access;
         this.audit = audit;
     }
 
-    /** The file for the flats that match the filters of the flat list (no paging). */
-    @Transactional // not read-only: the audit row is written in it
+    /**
+     * The file for the flats that match the filters of the flat list (no paging).
+     *
+     * @throws com.hsp.common.error.HspException as {@link ExportGate#guard}
+     */
     public byte[] export(CurrentUser caller, String search, UUID wingId, String type, String use, String occupancy) {
+        return gate.guard(caller, ExportKind.FLATS, () -> make(caller, search, wingId, type, use, occupancy));
+    }
+
+    private byte[] make(CurrentUser caller, String search, UUID wingId, String type, String use, String occupancy) {
         List<Flat> flats = query.all(caller, search, wingId, type, use, occupancy);
         boolean fullNumbers = caller.can(Permission.PEOPLE_VIEW_MOBILE);
         List<List<Object>> flatRows = new ArrayList<>();

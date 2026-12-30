@@ -78,10 +78,14 @@ public class ComplaintNotificationTypes {
 
     @Bean
     public NotificationTypeDefinition complaintOverdueSummaryType() {
-        return type(COMPLAINT_OVERDUE_SUMMARY, COUNT);
+        return builder(COMPLAINT_OVERDUE_SUMMARY, COUNT).pluralBy(COUNT).build();
     }
 
     private static NotificationTypeDefinition type(String code, String... placeholders) {
-        return NotificationTypeDefinition.of(code, CATEGORY).channels(Channel.IN_APP, Channel.PUSH).placeholders(placeholders).build();
+        return builder(code, placeholders).build();
+    }
+
+    private static NotificationTypeDefinition.Builder builder(String code, String... placeholders) {
+        return NotificationTypeDefinition.of(code, CATEGORY).channels(Channel.IN_APP, Channel.PUSH).placeholders(placeholders);
     }
 }

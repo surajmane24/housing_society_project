@@ -29,7 +29,11 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** US-12 (AC-12.1 to AC-12.3), N10: "Send me a test message", answered per Channel, at most 3 an hour. */
+/**
+ * US-12 (AC-12.1 to AC-12.3), N10: "Send me a test message", answered per Channel, at most 3 an hour. Since B-046 the answer is 202 and the
+ * dispatcher sends; here the commit waits for it (application-test.yml), so the answer has the result already. That a person does not wait for a
+ * slow mail server: {@code NotificationDispatcherQueueIT}.
+ */
 class TestNotificationIT extends AbstractIntegrationTest {
 
     private static final String URL = "/api/v1/me/test-notification";
@@ -69,7 +73,7 @@ class TestNotificationIT extends AbstractIntegrationTest {
         }
         clock.advance(Duration.ofHours(1)); // time does not matter for the mandatory Category
         LoggedIn me = w.as(m);
-        w.api.post(me, URL, "").andExpect(status().isOk()).andExpect(jsonPath("$.results.length()").value(3))
+        w.api.post(me, URL, "").andExpect(status().isAccepted()).andExpect(jsonPath("$.results.length()").value(3))
                 .andExpect(jsonPath(channel("IN_APP") + ".status").value("SENT"))
                 .andExpect(jsonPath(channel("PUSH") + ".status").value("SENT")).andExpect(jsonPath(channel("EMAIL") + ".status").value("SENT"));
         assertThat(nts.inboxOf(m.getId())).hasSize(1);
@@ -90,7 +94,7 @@ class TestNotificationIT extends AbstractIntegrationTest {
         // no confirmed e-mail, no phone
         Member bare = w.person("Bea Bare", Role.OWNER);
         push.cannotReach(bare.getId());
-        w.api.post(w.as(bare), URL, "").andExpect(status().isOk()).andExpect(jsonPath(channel("IN_APP") + ".status").value("SENT"))
+        w.api.post(w.as(bare), URL, "").andExpect(status().isAccepted()).andExpect(jsonPath(channel("IN_APP") + ".status").value("SENT"))
                 .andExpect(jsonPath(channel("PUSH") + ".status").value("NOT_SENT")).andExpect(jsonPath(channel("PUSH") + ".reason").value("NO_DEVICE"))
                 .andExpect(jsonPath(channel("EMAIL") + ".status").value("NOT_SENT"))
                 .andExpect(jsonPath(channel("EMAIL") + ".reason").value("NO_CONFIRMED_EMAIL"));
@@ -115,7 +119,7 @@ class TestNotificationIT extends AbstractIntegrationTest {
         Member q = w.person("Quinn Broken", Role.OWNER);
         w.confirmedEmail(q, "quinn@example.com");
         push.failWith(new IllegalStateException("boom"));
-        w.api.post(w.as(q), URL, "").andExpect(status().isOk()).andExpect(jsonPath(channel("PUSH") + ".reason").value("PROVIDER_ERROR"));
+        w.api.post(w.as(q), URL, "").andExpect(status().isAccepted()).andExpect(jsonPath(channel("PUSH") + ".reason").value("PROVIDER_ERROR"));
     }
 
     /** AC-12.3: 3 an hour; the 4th is refused with "Please wait" and the time; after the hour it works again. */
@@ -127,7 +131,7 @@ class TestNotificationIT extends AbstractIntegrationTest {
         // the database keeps microseconds; the test clock may carry 100 ns digits (Windows), which retryAt cannot show
         Instant first = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         for (int i = 0; i < 3; i++) {
-            w.api.post(me, URL, "").andExpect(status().isOk());
+            w.api.post(me, URL, "").andExpect(status().isAccepted());
             clock.advance(Duration.ofMinutes(2));
         }
         // a second session of the same person gets no more
@@ -142,11 +146,11 @@ class TestNotificationIT extends AbstractIntegrationTest {
         assertThat(nts.inboxOf(m.getId())).hasSize(3);
         // somebody else is not affected
         Member other = w.person("Otto Other", Role.TENANT);
-        w.api.post(w.as(other), URL, "").andExpect(status().isOk());
+        w.api.post(w.as(other), URL, "").andExpect(status().isAccepted());
         // after the oldest one is an hour old, one more is allowed (a sliding window, not a reset)
         clock.advance(Duration.ofMinutes(54).plusSeconds(1));
         LoggedIn later = w.as(m); // the login of an hour ago has run out
-        w.api.post(later, URL, "").andExpect(status().isOk());
+        w.api.post(later, URL, "").andExpect(status().isAccepted());
         w.api.post(later, URL, "").andExpect(status().isTooManyRequests());
         assertThat(nts.inboxOf(m.getId())).hasSize(4);
     }
@@ -167,7 +171,7 @@ class TestNotificationIT extends AbstractIntegrationTest {
             int refused = 0;
             for (Future<Integer> f : results) {
                 int code = f.get();
-                if (code == 200) {
+                if (code == 202) {
                     ok++;
                 } else if (code == 429) {
                     refused++;
@@ -188,8 +192,8 @@ class TestNotificationIT extends AbstractIntegrationTest {
         NotificationWorld w = new NotificationWorld(login, mvc);
         Member m = w.person("Gita Get", Role.OWNER);
         Member other = w.person("Omi Other", Role.OWNER);
-        w.api.post(w.as(m), URL, "").andExpect(status().isOk());
-        w.api.post(w.admin, URL, "").andExpect(status().isOk());
+        w.api.post(w.as(m), URL, "").andExpect(status().isAccepted());
+        w.api.post(w.admin, URL, "").andExpect(status().isAccepted());
         assertThat(nts.inboxOf(m.getId())).hasSize(1);
         assertThat(nts.inboxOf(other.getId())).isEmpty();
         assertThat(nts.inboxOf(w.admin.member().getId())).hasSize(1);
@@ -198,5 +202,33 @@ class TestNotificationIT extends AbstractIntegrationTest {
                 Integer.class, m.getId())).isEqualTo(1);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(URL)).andExpect(status().isUnauthorized());
         assertThat(push.calls()).extracting(c -> c.channel()).containsOnly(Channel.PUSH);
+    }
+
+    /** B-046 (AC-B046.2): the result is read by its id, by the person who asked and for one hour; every other id is not found. */
+    @Test
+    void theResultIsReadByIdByNobodyElseAndForOneHour() throws Exception {
+        NotificationWorld w = new NotificationWorld(login, mvc);
+        Member m = w.person("Rhea Result", Role.OWNER);
+        w.confirmedEmail(m, "rhea@example.com");
+        email.answer(SendResult.permanent(DeliveryReason.ADDRESS_REFUSED));
+        LoggedIn me = w.as(m);
+        String id = com.jayway.jsonpath.JsonPath.read(w.api.post(me, URL, "").andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString(), "$.id");
+        w.api.get(me, URL + "/" + id).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.results.length()").value(3))
+                .andExpect(jsonPath(channel("IN_APP") + ".status").value("SENT")).andExpect(jsonPath(channel("PUSH") + ".status").value("SENT"))
+                .andExpect(jsonPath(channel("EMAIL") + ".reason").value("ADDRESS_REFUSED"));
+        // another person of the society, its admin, and another society
+        NotificationWorld foreign = new NotificationWorld(login, mvc);
+        for (LoggedIn other : List.of(w.as(w.person("Omar Other", Role.OWNER)), w.admin, foreign.admin)) {
+            w.api.get(other, URL + "/" + id).andExpect(status().isNotFound());
+        }
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(URL + "/" + id)).andExpect(status().isUnauthorized());
+        // an unknown id, and the id of a request of mine that is no test message
+        w.api.get(me, URL + "/" + java.util.UUID.randomUUID()).andExpect(status().isNotFound());
+        owner.update("update notification_request set type = 'EMAIL_CONFIRMATION_CODE' where id = ?::uuid", id);
+        w.api.get(me, URL + "/" + id).andExpect(status().isNotFound());
+        owner.update("update notification_request set type = 'TEST_NOTIFICATION' where id = ?::uuid", id);
+        w.api.get(me, URL + "/" + id).andExpect(status().isOk());
+        clock.advance(Duration.ofHours(1).plusSeconds(1));
+        w.api.get(w.as(m), URL + "/" + id).andExpect(status().isNotFound());
     }
 }

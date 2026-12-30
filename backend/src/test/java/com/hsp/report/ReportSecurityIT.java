@@ -128,13 +128,21 @@ class ReportSecurityIT extends ReportSupport {
         }
     }
 
-    /** SEC-1 (= BUG-1) in the files themselves, open: see {@code SpreadsheetSecurityTest.knownGap_sec1_...}. Only a remark of the committee can start like this; a name starts with a letter or a digit. */
+    /** SEC-1 (= BUG-1), B-082 (turned round from knownGap_): the payments, the expenses and the dues show the typed characters. A name of a person cannot hold such a code. */
     @Test
-    void knownGap_sec1_theRemarkOfAPaymentAsAnExcelProgramReadsIt() throws Exception {
+    void sec1_typedCharacterCodesStayTheTypedTextInTheFiles() throws Exception {
         society("A", 1, "500.00", TODAY, YearMonth.of(2026, 12), null);
         api.pay(admin, PaymentsApi.form(flats.get(0), "10.00", "UPI", TODAY, "REF100001", null, null, null, "_x003D_2*3", "_x003D_1+1")).andExpect(status().isCreated());
-        byte[] file = file(admin, "HSP-payments-", PAYMENTS_FILE, "xlsx", "receivedFrom", TODAY, "receivedTo", TODAY);
-        assertThat(HarmlessCellsCheck.text(file)).contains("=1+1").contains("=2*3").doesNotContain("_x003D_");
+        byte[] payments = file(admin, "HSP-payments-", PAYMENTS_FILE, "xlsx", "receivedFrom", TODAY, "receivedTo", TODAY);
+        assertThat(HarmlessCellsCheck.text(payments)).contains("_x003D_1+1").contains("_x003D_2*3").doesNotContain("=1+1").doesNotContain("=2*3");
+        owner.update("update expense set description = '_x000D_ and _x003D_4+4', vendor = 'Lift _x0041_' where id = ?", expense(TODAY, "LIFT", "10.00", "RECORDED", null));
+        byte[] expenses = file(admin, "HSP-expenses-", EXPENSES_FILE, "xlsx", "month", "2026-12");
+        assertThat(HarmlessCellsCheck.text(expenses)).contains("_x000D_ and _x003D_4+4").contains("Lift _x0041_").doesNotContain("=4+4");
+        // the one typed text of the dues file is what was searched for
+        assertThat(HarmlessCellsCheck.text(file(admin, "HSP-dues-", DUES_FILE, "xlsx", "search", "_x003D_5+5"))).contains("_x003D_5+5").doesNotContain("=5+5");
+        for (byte[] file : List.of(payments, expenses)) {
+            assertThat(HarmlessCellsCheck.dangerousTexts(file)).isEmpty();
+        }
         api.post(admin, "/api/v1/flats/" + flats.get(0) + "/owners", "{\"person\":{\"name\":\"_x003D_1+1\",\"email\":\"t9811122234@example.in\",\"mobile\":\"9811122234\"},\"ownerSince\":\"2020-01-01\",\"flatVersion\":0}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.length()").value(1)).andExpect(jsonPath("$.fieldErrors[0].field").value("person.name"));
     }

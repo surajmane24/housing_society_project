@@ -20,8 +20,9 @@ export interface Column<T> {
   /**
    * How the cell wraps. `anywhere` (default): long unbroken text such as a name breaks inside the cell, so it never widens
    * the page (BUG-6). `nowrap`: short values that must stay in one piece (a flat label, a wing code, a number) (F-003/BUG-1).
+   * `words`: a few words of our own, such as a state: a line ends between two words, never inside one (B-087).
    */
-  wrap?: 'anywhere' | 'nowrap';
+  wrap?: 'anywhere' | 'nowrap' | 'words';
   /** With `stackOnSmall`: show the column header before the stacked value ("Floor: 3"), for values that mean little alone. */
   stackLabel?: boolean;
   /** The header may break into lines: a long heading above short numbers. */
@@ -99,7 +100,9 @@ export function DataTable<T>({
                   key={c.key}
                   // long unbroken text (a name of 100 characters) wraps inside the cell instead of widening the page (BUG-6)
                   className={cn(
-                    c.wrap === 'nowrap' ? 'whitespace-nowrap' : 'min-w-0 [overflow-wrap:anywhere]',
+                    c.wrap === 'nowrap' && 'whitespace-nowrap',
+                    c.wrap === 'words' && 'whitespace-normal',
+                    (c.wrap ?? 'anywhere') === 'anywhere' && 'min-w-0 [overflow-wrap:anywhere]',
                     hiddenOnSmall(c) && 'hidden sm:table-cell',
                     c.align === 'right' && 'text-right',
                   )}

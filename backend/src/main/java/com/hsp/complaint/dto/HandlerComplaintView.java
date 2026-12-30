@@ -19,6 +19,7 @@ public record HandlerComplaintView(
         UUID flatId,
         String flatLabel,
         String place,
+        Instant placeRemovedAt,
         String title,
         Instant titleRemovedAt,
         String description,

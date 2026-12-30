@@ -2,24 +2,33 @@ package com.hsp.people;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.testsupport.TestPeople;
+import com.hsp.people.entity.EmailState;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /** F-025 T-C5: who sees the state of an address and who sees the address (AC-7.5, 9.1, 9.2), and the number behind the hint. */
 class EmailStateIT extends AbstractIntegrationTest {
@@ -88,9 +97,47 @@ class EmailStateIT extends AbstractIntegrationTest {
         jdbc.update("update society_member set invite_expires_at = now() - interval '1 day' where id = ?", expired.getId());
         read(admin, "/email-summary").andExpect(jsonPath("$.cannotLogIn").value(2));
         read(other, "/email-summary").andExpect(jsonPath("$.cannotLogIn").value(0));
+        // B-098: a text that is no usable address cannot get a code either
+        Member broken = member(admin, "Broken One", Role.OWNER, MemberStatus.ACTIVE);
+        jdbc.update("update person set email = 'asha at example.in' where id = ?", broken.getPersonId());
+        read(admin, "/email-summary").andExpect(jsonPath("$.cannotLogIn").value(3));
+        read(admin, "?emailState=MISSING&search=Broken").andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].emailState").value("MISSING"));
+        read(admin, "?emailState=NOT_CONFIRMED&search=Broken").andExpect(jsonPath("$.items.length()").value(0));
+        // AC-B098.3: the Society Admin corrects it, one less
+        mvc.perform(put("/api/v1/people/" + broken.getId() + "/login-email").header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"asha.fixed@example.in\",\"version\":" + broken.getVersion() + ",\"confirmed\":true}")).andExpect(status().isOk());
+        read(admin, "/email-summary").andExpect(jsonPath("$.cannotLogIn").value(2));
         // a resident reads nobody, also not himself, on this path
         LoggedIn owner = login.login(login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE), "WEB");
         read(owner, "/email-summary").andExpect(status().isForbidden());
         read(other, "/" + active.getId()).andExpect(status().isNotFound());
+    }
+
+    /** AC-B098.2: the database and Java give the same answer for every example of the shared file, confirmed or not: the count, the filter and the state. */
+    @Test
+    void theCountTheFilterAndTheStateAgree() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        Member probe = member(admin, "Probe Person", Role.OWNER, MemberStatus.ACTIVE);
+        JsonNode examples = JsonMapper.builder().build().readTree(Files.readString(Path.of("../packages/shared/test-fixtures/email-addresses.json")));
+        List<String> inputs = new ArrayList<>();
+        examples.get("valid").forEach(n -> inputs.add(n.get("input").asString()));
+        examples.get("invalid").forEach(n -> inputs.add(n.asString()));
+        int checked = 0;
+        for (String input : inputs) {
+            if (input.isBlank() || input.length() > 254 || input.indexOf('\0') >= 0) {
+                continue; // the column holds none of these
+            }
+            for (boolean confirmed : new boolean[] {false, true}) {
+                jdbc.update("update person set email = ?, email_confirmed_at = case when ? then now() end where id = ?", input, confirmed, probe.getPersonId());
+                EmailState expected = EmailAddress.parse(input).isEmpty() ? EmailState.MISSING : confirmed ? EmailState.CONFIRMED : EmailState.NOT_CONFIRMED;
+                read(admin, "/email-summary").andExpect(jsonPath("$.cannotLogIn").value(expected == EmailState.MISSING ? 1 : 0));
+                for (EmailState filter : EmailState.values()) {
+                    read(admin, "?search=Probe&emailState=" + filter).andExpect(jsonPath("$.items.length()").value(filter == expected ? 1 : 0));
+                }
+                read(admin, "?search=Probe").andExpect(jsonPath("$.items[0].emailState").value(expected.name()));
+            }
+            checked++;
+        }
+        assertThat(checked).isGreaterThan(20);
     }
 }

@@ -182,7 +182,7 @@ class LinkReadsSecurityTesterIT extends AbstractIntegrationTest {
      * </ul>
      */
     @Test
-    void sec10_aSoftDeletedFlatWingOrTenancyUnderACurrentLink_recorded() throws Exception {
+    void sec10_aSoftDeletedFlatWingOrTenancyUnderACurrentLink_givesNoBill() throws Exception {
         FlatApi api = new FlatApi(mvc);
         World a = world(api, "SX" + UUID.randomUUID().toString().substring(0, 3).toUpperCase());
         UUID sa = a.admin().society().getId();
@@ -192,13 +192,16 @@ class LinkReadsSecurityTesterIT extends AbstractIntegrationTest {
         owner.update("update flat_link set moved_in_on = null where member_id = ?", a.tenantM().getId());
         owner.update("update tenancy set deleted_at = now(), deleted_by = 'test' where id = ?", a.tenancy());
         Map<UUID, List<BillViewerLink>> batch = in(sa, () -> facts.billViewerLinks(members));
-        assertThat(batch.get(a.tenantM().getId())).as("SEC-10 recorded: tenant link of a deleted tenancy, no start date")
-                .containsExactly(new BillViewerLink(a.flat(), batch.get(a.ownerM().getId()).getFirst().label(), LinkRelation.TENANT, null));
+        // B-048: no date of its own and no tenancy to take one from: no bill, on the batched and on the screens' read; the owner keeps his link
+        assertThat(batch).containsOnlyKeys(a.ownerM().getId());
+        assertThat(in(sa, () -> facts.billViewerLinks(a.tenantM().getId()))).isEmpty();
+        assertThat(in(sa, () -> facts.billViewerLinks(a.ownerM().getId()))).isEqualTo(batch.get(a.ownerM().getId()));
         List<Object> oldJoin = in(sa, () -> em.createQuery("select t.movedInOn from FlatLink l join l.flat f join f.wing w left join l.tenancy t "
                 + "where l.memberId = :m and l.movedOutOn is null").setParameter("m", a.tenantM().getId()).getResultList().stream().map(o -> (Object) o).toList());
-        assertThat(oldJoin).as("the pre-BUG-7 joined query gave the same empty date").containsExactly((Object) null);
-        assertThat(refused(() -> in(sa, () -> facts.billViewerLinks(a.tenantM().getId())))).as("screens: refused").isTrue();
-        assertThat(refused(() -> in(sa, () -> recipients.currentLinks(flats, OWNER_TENANT)))).as("expansion candidates: refused").isTrue();
+        assertThat(oldJoin).as("the pre-BUG-7 joined query gives an empty date").containsExactly((Object) null);
+        // he still lives there: the link stays a candidate for the messages of the flat; the money types ask billViewerLinks (LinkWithoutDateIT)
+        assertThat(in(sa, () -> recipients.currentLinks(flats, OWNER_TENANT))).extracting(FlatLinkFact::memberId)
+                .containsExactlyInAnyOrder(a.ownerM().getId(), a.tenantM().getId());
         owner.update("update tenancy set deleted_at = null, deleted_by = null where id = ?", a.tenancy());
 
         owner.update("update wing set deleted_at = now(), deleted_by = 'test' where id = (select wing_id from flat where id = ?)", a.flat());
@@ -210,15 +213,6 @@ class LinkReadsSecurityTesterIT extends AbstractIntegrationTest {
         assertThat(in(sa, () -> facts.billViewerLinks(members))).isEmpty();
         assertThat(in(sa, () -> recipients.currentLinks(flats, OWNER_TENANT))).isEmpty();
         assertThat(in(sa, () -> recipients.currentRelationsBetween(flats, members))).as("SEC-7 read: a deleted flat holds no link").isEmpty();
-    }
-
-    private static boolean refused(Runnable call) {
-        try {
-            call.run();
-            return false;
-        } catch (jakarta.persistence.EntityNotFoundException | org.springframework.orm.jpa.JpaObjectRetrievalFailureException e) {
-            return true;
-        }
     }
 
     @Test

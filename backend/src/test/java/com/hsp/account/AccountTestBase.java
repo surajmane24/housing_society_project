@@ -61,6 +61,8 @@ abstract class AccountTestBase extends AbstractIntegrationTest {
     void clean() {
         email.reset();
         clock.reset();
+        // B-091: a code of a change takes its place of the day in the request; no test may leave a used-up day to the next one
+        owner.update("delete from mail_daily_count");
     }
 
     static String fresh(String name) {

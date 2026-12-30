@@ -60,7 +60,8 @@ export function useLoginEmailChange(client: HspClient) {
       return true;
     } catch (error) {
       setFailure(error);
-      if (error instanceof ApiError && STATE_CHANGED.has(error.code)) {
+      // B-121: without a place for its message the change is ended, too
+      if (error instanceof ApiError && (STATE_CHANGED.has(error.code) || error.details.limit === 'account-mail')) {
         if (error.code === 'CONCURRENT_MODIFICATION') void queryClient.invalidateQueries({ queryKey: meQueryKey });
         await query.refetch();
       }

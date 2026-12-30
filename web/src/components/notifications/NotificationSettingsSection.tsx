@@ -5,6 +5,7 @@ import {
   useMyNotificationSettings,
   useUpdateMyNotificationSettings,
   type MyNotificationSettings,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
@@ -19,7 +20,8 @@ export function NotificationSettingsSection({ children }: { children?: React.Rea
   const { t } = useTranslation();
   const settings = useMyNotificationSettings(useHspClient());
   if (settings.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
-  if (!settings.data) return <FormAlert>{t('notificationSettings.loadFailed')}</FormAlert>;
+  if (!settings.data)
+    return <FormAlert>{describeFailedRead(settings.error, t, t('notificationSettings.loadFailed'))}</FormAlert>;
   return <Settings settings={settings.data}>{children}</Settings>;
 }
 

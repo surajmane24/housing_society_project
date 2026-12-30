@@ -7,7 +7,6 @@ import {
   noticeFormSchema,
   noticeSearch,
   noticeSearchSchema,
-  withdrawReasonSchema,
   type NoticeFormValues,
 } from './notices';
 
@@ -21,7 +20,6 @@ interface Case {
 const data = JSON.parse(readFileSync(new URL('../test-fixtures/notice-rules.json', import.meta.url), 'utf8')) as {
   today: string;
   cases: (Case & { field: keyof NoticeFormValues })[];
-  reasons: Case[];
   searches: Case[];
 };
 const valueOf = (c: Case) => c.value.repeat(c.repeat ?? 1);
@@ -85,10 +83,7 @@ describe('noticeFormSchema (F-008 AC-2.3, 2.4, the same answers as the backend)'
   });
 });
 
-describe('withdrawReasonSchema (AC-6.4) and noticeSearchSchema (AC-7.2)', () => {
-  it.each(data.reasons)('reason: $note', (c) => {
-    expect(problems(withdrawReasonSchema.safeParse({ reason: valueOf(c) }))).toEqual(c.key ? [`reason:${c.key}`] : []);
-  });
+describe('noticeSearchSchema (AC-7.2)', () => {
   it.each(data.searches)('search: $note', (c) => {
     expect(problems(noticeSearchSchema.safeParse(valueOf(c)))).toEqual(c.key ? [`:${c.key}`] : []);
   });

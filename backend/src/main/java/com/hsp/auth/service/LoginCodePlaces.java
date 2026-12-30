@@ -14,6 +14,8 @@ public interface LoginCodePlaces {
     /**
      * Takes every mail place of one login code, all or none, in a transaction of its own. Call it with no transaction and no lock, before the
      * code is armed. Only the keyed hash of the address comes in.
+     *
+     * @param known the code was asked for by a known request; only such a one may use the places that are kept for them (B-095)
      */
-    Result take(String mailHash, UUID societyId);
+    Result take(String mailHash, UUID societyId, boolean known);
 }

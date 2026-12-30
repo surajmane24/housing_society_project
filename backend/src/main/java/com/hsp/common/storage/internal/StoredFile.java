@@ -51,6 +51,13 @@ public class StoredFile extends BaseEntity {
     @Column(name = "stored_at")
     private Instant storedAt;
 
+    /** V39: "CLEAN" for every PDF stored since then, null for a picture and for a PDF from before. */
+    @Column(name = "scan_result", updatable = false, length = 10)
+    private String scanResult;
+
+    @Column(name = "scanned_at", updatable = false)
+    private Instant scannedAt;
+
     @Column(name = "owner_type", length = 30)
     private String ownerType;
 
@@ -78,8 +85,12 @@ public class StoredFile extends BaseEntity {
 
     protected StoredFile() {}
 
-    /** A new upload: the storage has not confirmed the bytes yet, so it can be neither attached nor read. */
-    public StoredFile(String purpose, FileKind kind, int sizeBytes, String sha256, Integer width, Integer height, UUID uploadedByMemberId) {
+    /**
+     * A new upload: the storage has not confirmed the bytes yet, so it can be neither attached nor read.
+     *
+     * @param foundCleanAt when the virus check found nothing; null for a picture. The database refuses a PDF without it ({@code ck_stored_file_pdf_scanned})
+     */
+    public StoredFile(String purpose, FileKind kind, int sizeBytes, String sha256, Integer width, Integer height, UUID uploadedByMemberId, Instant foundCleanAt) {
         this.purpose = purpose;
         this.kind = kind;
         this.sizeBytes = sizeBytes;
@@ -87,6 +98,8 @@ public class StoredFile extends BaseEntity {
         this.width = width;
         this.height = height;
         this.uploadedByMemberId = uploadedByMemberId;
+        this.scanResult = foundCleanAt == null ? null : "CLEAN";
+        this.scannedAt = foundCleanAt;
         this.status = FileStatus.PENDING;
     }
 
@@ -102,6 +115,12 @@ public class StoredFile extends BaseEntity {
         this.ownerId = owner.id();
         this.position = (short) position;
         this.attachedAt = at;
+    }
+
+    /** Another place in the same record. */
+    public void moveTo(int position) {
+        require(status == FileStatus.ATTACHED, "moved");
+        this.position = (short) position;
     }
 
     /** Nobody can read the file from now on; the owner stays on the row as history. */

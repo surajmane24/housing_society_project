@@ -1,6 +1,6 @@
 'use client';
 
-import { describeError, fieldErrorTexts, useLoginEmailChange, useMe } from '@hsp/shared/api';
+import { describeError, fieldErrorTexts, useLoginEmailChange, useMe, describeFailedRead } from '@hsp/shared/api';
 import { formatCountdown } from '@hsp/shared/auth';
 import { emailCodeSchema, newEmailSchema } from '@hsp/shared/validation';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -58,7 +58,7 @@ export function ChangeEmailScreen() {
     return frame(
       flow.loadError ? (
         <>
-          <FormAlert>{t('changeEmail.loadFailed')}</FormAlert>
+          <FormAlert>{describeFailedRead(flow.loadError, t, t('changeEmail.loadFailed'))}</FormAlert>
           <Button variant="outline" className="w-fit" onClick={flow.reload}>
             {t('common.tryAgain')}
           </Button>

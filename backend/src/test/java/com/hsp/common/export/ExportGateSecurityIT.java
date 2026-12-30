@@ -8,6 +8,7 @@ import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.common.export.ExportGate.Content;
+import com.hsp.common.limit.LimitRows;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
@@ -89,34 +90,99 @@ class ExportGateSecurityIT extends AbstractIntegrationTest {
     }
 
     /**
-     * SEC-2, open: a file that needs longer than the time limit ends in an error without a text of its own (the person reads the general server error, against AC-11.9),
-     * and it is not counted, so the same person can ask for it again and again and keep one of the two places. Holds what happens today.
+     * SEC-2, B-083 (turned round from knownGap_): both ends of the time limit, a statement that the database cancels and the limit of the transaction seen before the next
+     * statement, give an answer of their own, and the try counts; so the 31st slow file of an hour is refused like every other.
      */
     @Test
-    void knownGap_sec2_aFileOverTheTimeLimitIsAServerErrorAndIsNotCounted() {
+    void sec2_aFileOverTheTimeLimitHasItsOwnAnswerAndIsCounted() {
         LoggedIn asha = login.active(Set.of(Role.TREASURER));
         ExportGate server = server(Duration.ofSeconds(1));
-        for (int i = 0; i < 3; i++) {
-            assertThatThrownBy(() -> make(server, asha, () -> {
-                jdbc.sql("select 1 from pg_sleep(5)").query(Integer.class).single();
-                return ExportSupport.content();
-            })).isNotInstanceOf(HspException.class);
-        }
-        assertThat(counted(asha)).isZero();
-        assertThat(owner.queryForObject("select count(*) from audit_log where action = 'EXPORT' and society_id = ?", Integer.class, asha.society().getId())).isZero();
+        tookTooLong(server, asha, () -> jdbc.sql("select 1 from pg_sleep(5)").query(Integer.class).single());
+        assertThat(counted(asha)).isEqualTo(1);
+        tookTooLong(server, asha, () -> {
+            try {
+                Thread.sleep(1_100); // the work itself is slow, no statement is
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            jdbc.sql("select 1").query(Integer.class).single();
+        });
+        assertThat(counted(asha)).isEqualTo(2);
+        assertThat(owner.queryForObject("select count(*) from audit_log where action = 'EXPORT' and society_id = ?", Integer.class, asha.society().getId())).as("no file, no audit row").isZero();
         assertThat(make(server(Duration.ofSeconds(60)), asha, ExportSupport::content).content()).as("the place and the lock are free again").isNotEmpty();
+        owner.update("insert into export_attempt (id, society_id, member_id, made_at) select gen_random_uuid(), society_id, member_id, now() from export_attempt, generate_series(1, 9) where member_id = ?",
+                asha.member().getId());
+        assertThatThrownBy(() -> make(server, asha, ExportSupport::content)).isInstanceOfSatisfying(HspException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.RATE_LIMITED));
     }
 
-    /** SEC-3, open: the two places are for all societies of a server together, so two people of one society can make everybody else wait. Holds what happens today. */
+    private void tookTooLong(ExportGate server, LoggedIn who, Runnable slow) {
+        assertThatThrownBy(() -> make(server, who, () -> {
+            slow.run();
+            return ExportSupport.content();
+        })).isInstanceOfSatisfying(HspException.class, e -> {
+            assertThat(e.code()).isEqualTo(ErrorCode.EXPORT_TOOK_TOO_LONG);
+            SocietyContext.runAs(who.society().getId(), () -> LimitRows.recordRefusal(e)); // as the error handler does
+        });
+    }
+
+    /** SEC-3, B-004 (turned round from knownGap_): a society holds one place of a server at most, so two people of one society cannot make everybody else wait. */
     @Test
-    void knownGap_sec3_twoPeopleOfOneSocietyHoldThePlacesOfAllSocieties() throws Exception {
+    void sec3_oneSocietyHoldsOnePlaceSoAnotherSocietyMakesItsFile() throws Exception {
         ExportGate server = server(Duration.ofSeconds(60));
         LoggedIn first = login.active(Set.of(Role.TREASURER));
         LoggedIn second = login.active(first.society(), Set.of(Role.SOCIETY_ADMIN));
         LoggedIn other = login.active(Set.of(Role.TREASURER));
-        CountDownLatch inside = new CountDownLatch(2);
+        LoggedIn third = login.active(Set.of(Role.TREASURER));
         CountDownLatch go = new CountDownLatch(1);
-        Supplier<Content> slow = () -> {
+        CompletableFuture<ExportedFile> one = slowFile(server, first, go);
+        try {
+            long start = System.nanoTime();
+            busy(() -> make(server, second, ExportSupport::content));
+            assertThat(Duration.ofNanos(System.nanoTime() - start)).as("it waits for slot-wait first").isGreaterThanOrEqualTo(Duration.ofMillis(200));
+            assertThat(counted(second)).isZero();
+            CompletableFuture<ExportedFile> two = slowFile(server, other, go);
+            busy(() -> make(server, third, ExportSupport::content)); // both places are taken, by two societies
+            busy(() -> make(server, second, ExportSupport::content));
+            go.countDown();
+            assertThat(two.join().content()).isNotEmpty();
+        } finally {
+            go.countDown();
+        }
+        assertThat(one.join().content()).isNotEmpty();
+        // both places are free again, also after refusals and an error
+        assertThatThrownBy(() -> make(server, first, () -> {
+            throw new IllegalStateException("broken by the test");
+        })).isInstanceOf(IllegalStateException.class);
+        CountDownLatch again = new CountDownLatch(1);
+        CompletableFuture<ExportedFile> held = slowFile(server, second, again);
+        try {
+            assertThat(make(server, third, ExportSupport::content).content()).isNotEmpty();
+        } finally {
+            again.countDown();
+        }
+        assertThat(held.join().content()).isNotEmpty();
+    }
+
+    /** The second person of the society gets the place as soon as the first is done, when that is within the waiting time. */
+    @Test
+    void sec3_aColleagueWaitsForThePlaceOfTheSociety() throws Exception {
+        ExportGate server = new ExportGate(new ExportProperties(2, Duration.ofSeconds(30), 30, Duration.ofSeconds(60), null, null), transactions, locks, tries, audit, names, clock);
+        LoggedIn first = login.active(Set.of(Role.TREASURER));
+        LoggedIn second = login.active(first.society(), Set.of(Role.SOCIETY_ADMIN));
+        CountDownLatch go = new CountDownLatch(1);
+        CompletableFuture<ExportedFile> one = slowFile(server, first, go);
+        CompletableFuture<ExportedFile> two = CompletableFuture.supplyAsync(() -> make(server, second, ExportSupport::content), task -> new Thread(task).start());
+        Thread.sleep(300);
+        assertThat(two).isNotDone();
+        go.countDown();
+        assertThat(one.join().content()).isNotEmpty();
+        assertThat(two.get(20, java.util.concurrent.TimeUnit.SECONDS).content()).isNotEmpty();
+    }
+
+    /** A file that is being made until {@code go}; returns when it has its place. */
+    private CompletableFuture<ExportedFile> slowFile(ExportGate server, LoggedIn who, CountDownLatch go) throws InterruptedException {
+        CountDownLatch inside = new CountDownLatch(1);
+        CompletableFuture<ExportedFile> file = CompletableFuture.supplyAsync(() -> make(server, who, () -> {
             inside.countDown();
             try {
                 go.await();
@@ -124,17 +190,12 @@ class ExportGateSecurityIT extends AbstractIntegrationTest {
                 throw new IllegalStateException(e);
             }
             return ExportSupport.content();
-        };
-        CompletableFuture<ExportedFile> one = CompletableFuture.supplyAsync(() -> make(server, first, slow));
-        CompletableFuture<ExportedFile> two = CompletableFuture.supplyAsync(() -> make(server, second, slow));
-        try {
-            inside.await();
-            assertThatThrownBy(() -> make(server, other, ExportSupport::content)).isInstanceOfSatisfying(HspException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.EXPORT_SERVER_BUSY));
-        } finally {
-            go.countDown();
-        }
-        assertThat(one.join().content()).isNotEmpty();
-        assertThat(two.join().content()).isNotEmpty();
-        assertThat(make(server, other, ExportSupport::content).content()).isNotEmpty();
+        }), task -> new Thread(task).start());
+        assertThat(inside.await(20, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        return file;
+    }
+
+    private static void busy(org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
+        assertThatThrownBy(call).isInstanceOfSatisfying(HspException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.EXPORT_SERVER_BUSY));
     }
 }

@@ -1,0 +1,209 @@
+{
+  "_note": "Read by the Java test ReasonRulesTest and the TypeScript test reason.test.ts: the one rule for every reason, the same answer on the server and in the apps (B-055, B-057, D-32). `value` is repeated `repeat` times; `key` is the message key of the refusal, null when the reason is accepted; `stored` is the text that is stored when it differs from the value.",
+  "cases": [
+    {
+      "value": "wrong",
+      "key": null,
+      "note": "5 characters"
+    },
+    {
+      "value": "four",
+      "key": "validation.size",
+      "note": "4 characters"
+    },
+    {
+      "value": "  four   ",
+      "key": "validation.size",
+      "note": "4 characters between spaces"
+    },
+    {
+      "value": "  typed twice ",
+      "key": null,
+      "stored": "typed twice",
+      "note": "spaces at the ends are not stored"
+    },
+    {
+      "value": "x\u00a0\u00a0\u00a0\u00a0",
+      "key": "validation.size",
+      "note": "one letter padded with no-break spaces (AC-B057.1)"
+    },
+    {
+      "value": " x    ",
+      "key": "validation.size",
+      "note": "one letter padded with spaces (AC-B055.2)"
+    },
+    {
+      "value": "four\u00a0\u2003\u3000",
+      "key": "validation.size",
+      "note": "4 characters padded with other spaces"
+    },
+    {
+      "value": "\u00a0\u2007\u202f four\u0085",
+      "key": "validation.size",
+      "note": "4 characters between other spaces"
+    },
+    {
+      "value": "\u00a0\u2003Wrong date\u202f\u00a0",
+      "key": null,
+      "stored": "Wrong date",
+      "note": "other spaces at the ends are not stored"
+    },
+    {
+      "value": "wrong date\t",
+      "key": null,
+      "stored": "wrong date",
+      "note": "a tab at the end is a space"
+    },
+    {
+      "value": "\r\nwrong date\n",
+      "key": null,
+      "stored": "wrong date",
+      "note": "line breaks at the ends are spaces"
+    },
+    {
+      "value": "\u200b\ufeffwrong date\u2060\u200d\u200c",
+      "key": null,
+      "stored": "wrong date",
+      "note": "invisible characters at the ends are not stored"
+    },
+    {
+      "value": "x\u200b\u200b\u200b\u200b",
+      "key": "validation.size",
+      "note": "one letter padded with zero width spaces"
+    },
+    {
+      "value": "\u200b\u200c\u200d\u2060\ufeff",
+      "key": "validation.required",
+      "note": "only invisible characters"
+    },
+    {
+      "value": "",
+      "key": "validation.required",
+      "note": "empty"
+    },
+    {
+      "value": "     ",
+      "key": "validation.required",
+      "note": "only spaces"
+    },
+    {
+      "value": "\u00a0\u00a0\u00a0\u00a0\u00a0",
+      "key": "validation.required",
+      "note": "only no-break spaces"
+    },
+    {
+      "value": "\u3000\u00a0",
+      "key": "validation.required",
+      "note": "only other spaces"
+    },
+    {
+      "value": "x",
+      "repeat": 200,
+      "key": null,
+      "note": "200 characters"
+    },
+    {
+      "value": "x",
+      "repeat": 201,
+      "key": "validation.size",
+      "note": "201 characters"
+    },
+    {
+      "value": "😀",
+      "repeat": 4,
+      "key": "validation.size",
+      "note": "4 emoji"
+    },
+    {
+      "value": "😀",
+      "repeat": 5,
+      "key": null,
+      "note": "5 emoji"
+    },
+    {
+      "value": "😀",
+      "repeat": 200,
+      "key": null,
+      "note": "200 emoji"
+    },
+    {
+      "value": "😀",
+      "repeat": 201,
+      "key": "validation.size",
+      "note": "201 emoji"
+    },
+    {
+      "value": "गलत राशि दर्ज हुई।",
+      "key": null,
+      "note": "Hindi"
+    },
+    {
+      "value": "चुकीची रक्कम नोंदवली.",
+      "key": null,
+      "note": "Marathi"
+    },
+    {
+      "value": "क्\u200dषमा करें",
+      "key": null,
+      "note": "Hindi with a joiner between two Devanagari characters"
+    },
+    {
+      "value": "\u00a0रक्कम चुकली\u200d",
+      "key": null,
+      "stored": "रक्कम चुकली",
+      "note": "Marathi, cleaned at the ends"
+    },
+    {
+      "value": "गलत",
+      "key": "validation.size",
+      "note": "3 characters in Hindi"
+    },
+    {
+      "value": "र",
+      "repeat": 200,
+      "key": null,
+      "note": "200 characters in Devanagari"
+    },
+    {
+      "value": "र",
+      "repeat": 201,
+      "key": "validation.size",
+      "note": "201 characters in Devanagari"
+    },
+    {
+      "value": "देयक चुकले 🙏",
+      "key": null,
+      "note": "Marathi and an emoji"
+    },
+    {
+      "value": "=1+1 <b>typed twice</b>",
+      "key": null,
+      "note": "markup stays a text"
+    },
+    {
+      "value": "typed\ntwice",
+      "key": "validation.text",
+      "note": "a line break inside"
+    },
+    {
+      "value": "wrong\tdate",
+      "key": "validation.text",
+      "note": "a tab inside"
+    },
+    {
+      "value": "wrong\u202edate",
+      "key": "validation.text",
+      "note": "right-to-left override"
+    },
+    {
+      "value": "wrong\u200bdate",
+      "key": "validation.text",
+      "note": "a zero width space inside"
+    },
+    {
+      "value": "wrong\u0000date",
+      "key": "validation.text",
+      "note": "a zero byte"
+    }
+  ]
+}

@@ -76,6 +76,14 @@ class ComplaintTemplatesTest {
         ALL.forEach(t -> titles.add(renderer.render(t, "en", v).inAppTitle()));
         assertThat(titles).containsExactly("New complaint C-123456: Lift", "Complaint C-123456 was assigned to you", "Complaint C-123456: past its target date", "New comment on complaint C-123456",
                 "Complaint C-123456 (Lift): past its target date", "3 complaints are past their target date");
+        // B-072 (AC-B072.1 to .3): one complaint has a text of its own
+        for (var one : Map.of("en", "1 complaint is past its target date", "hi", "1 शिकायत की लक्ष्य तिथि बीत चुकी है", "mr", "1 तक्रारीची लक्ष्य तारीख उलटून गेली आहे").entrySet()) {
+            Rendered r = renderer.render(ALL.get(5), one.getKey(), Map.of("count", Value.text("1")));
+            assertThat(List.of(r.inAppTitle(), r.pushTitle())).containsOnly(one.getValue());
+        }
+        for (String count : List.of("0", "2", "11", "21", "100")) {
+            assertThat(renderer.render(ALL.get(5), "en", Map.of("count", Value.text(count))).inAppTitle()).isEqualTo(count + " complaints are past their target date");
+        }
         assertThat(renderer.render(ALL.get(2), "en", v).pushBody()).isEqualTo("Please confirm by 02-Jan-2027. Open the complaint to read it.");
     }
 }

@@ -71,6 +71,14 @@ describe('person screen (S-7)', () => {
     expect(await screen.findByRole('button', { name: 'Reactivate' })).toBeInTheDocument();
   });
 
+  it('B-089 (AC-B089.7): a Society Admin finds these actions and none that frees a number', async () => {
+    const s = setup({ ...admin, permissions: [...ALL, 'PEOPLE_LOGIN_EMAIL'] }, person());
+    renderApp(<PersonScreen id={ID} />, { fetch: s.fetch });
+    await screen.findByRole('button', { name: 'Deactivate' });
+    const actions = screen.getAllByRole('button').map((b) => b.textContent);
+    expect(actions).toEqual(['Edit', 'Change mobile number', 'Change e-mail address', 'Deactivate']);
+  });
+
   it('offers no deactivate and no change of number for myself (AC-6.5)', async () => {
     const s = setup(admin, person({ self: true }));
     renderApp(<PersonScreen id={ID} />, { fetch: s.fetch });

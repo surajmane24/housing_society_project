@@ -226,3 +226,20 @@ The entity manager stays where it is: the new `HspRepository.inChunks` is implem
 - **New rule:** `PersonRepository` stays inside `com.hsp.people.service`; `LoginAddresses` is the only class that writes `person.email` for an existing person. `ProfileService.update` no longer writes it.
 - **New rule:** no class depends on `com.hsp.account` except `com.hsp.setup`.
 - **Safe start:** `StartupSettingsGuard` also checks, in strict mode and not for operator commands, the settings for real e-mail delivery of login codes (F-025 design 5.10). `LoginCodeSenderGuard` is removed. **The guard checks settings only; it is not a permission to start a server** (README list "Before any server").
+
+## Amended 2026-12-28 (P1 fix round, batch 5; ADR-006)
+- **Direct SQL allowed (new):** `com.hsp.auth.store.OperatorPassStore` (`operator_pass`).
+- **Narrow callers:** `AccessDirectory.findForLogin` also from `OperatorPasses`; `OperatorPassStore.purge` ← `AuthCleanupJob`; `OperatorPassStore.insert` ← `OperatorPasses`; **`OperatorPasses.open` ← `SetupCommand` only**, so no endpoint can free a number (D-5).
+- **The lock `otp-mobile:…`** is also taken by `OperatorPasses.open`, first and alone.
+
+## Amended 2026-12-28 (P1 fix round, batch 6; ADR-012, ADR-016)
+- **Direct SQL allowed (new):** `com.hsp.common.audit.AuditTrail` (two narrow functions). `NotificationStore` also reads and writes `held_mail`.
+- **Narrow callers:** `AuditTrail.*` ← `AddressChangeMessages`; `NotificationStore.purgeHeldMail` ← `NotificationCleanupJob`; `MailBudget.takeInRequest` ← `DefaultAddressProofs`.
+- **Function list** (`QUERY_WORDS_BEFORE_BRACKET`): `regexp_like` added (B-098), a standard function of Hibernate that reads one text and a constant pattern; shown in `goodexamples/GoodSliceBQueries`. The design asked for the format check in the query, so that the count and the list behind it use one condition.
+
+## Ratified 2026-12-28 (architect, before gate G-2 of the P1 fix round)
+The two amendments of batches 5 and 6 above are ratified as written (`docs/phases/P1-core/02-design.md` 14.3), with these rules:
+- **`regexp_like`:** the pattern is a constant in the code and never a value of a request, and the text it reads is a stored column with a length limit. A pattern that a person can send is a new decision.
+- **`AuditTrail`** stays at its two functions and its one caller. A further question to the record of actions is a new narrow function with its own line here and in ADR-012; the application gets no right to read `audit_log`.
+- `MailBudget.takeInRequest` has one caller (`DefaultAddressProofs`); a second one needs a line here.
+- *2026-12-29, B-113:* `MailBudget.bookInRequest` (the place of a message to a former mailbox, on one of three days, in the transaction of the change) has one caller: `DefaultNotificationService.bookFormerAddressMail`, asked by `AddressChangeMessages`. A day that is refused is undone with a savepoint (`MailBudgetStore.allOrNone`), because the application may not lower a counter.

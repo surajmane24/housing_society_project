@@ -10,7 +10,7 @@ const MOBILES = "'+919000000301', '+919000000302', '+919000000303', '+9190000003
 const reset = () =>
   sql(`
     DELETE FROM inbox_item; DELETE FROM notification_request; DELETE FROM flat_link; DELETE FROM tenancy; DELETE FROM flat; DELETE FROM wing;
-    DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile IN (${MOBILES}));
+    DELETE FROM action_attempt; DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile IN (${MOBILES}));
     DELETE FROM known_device; DELETE FROM person WHERE mobile IN (${MOBILES});
     UPDATE society_member SET roles_follow_links = false WHERE flat_label IS NOT NULL;
   `);
@@ -42,6 +42,8 @@ test('S-17 tester: wrong files, a big file, double click, import twice, reload, 
   await shot(page, 'T-C-import-fake-xlsx', SCREENSHOTS_F003);
   expect(fakeText).not.toMatch(/NOT_XLSX|IMPORT_FILE_INVALID|undefined|\[object/);
   await expect(page.getByRole('button', { name: 'Import', exact: true })).toHaveCount(0);
+  // B-022 (AC-B022.2): the name of the refused file is not there any more
+  await expect(page.getByText(/Chosen file/)).toHaveCount(0);
 
   // a file over 5 MB: refused (in the browser or by the server), a message, no import button
   await input.setInputFiles({
@@ -84,6 +86,13 @@ test('S-17 tester: wrong files, a big file, double click, import twice, reload, 
   await shot(page, 'T-C-import-same-file-again', SCREENSHOTS_F003);
   expect(sql('select count(*) from flat')).toBe('2');
   expect(sql('select count(*) from flat_link')).toBe(sql('select count(*) from flat_link'));
+
+  // B-022 (AC-B022.1): the warnings in the order of the file
+  await page.goto('/flats/import');
+  await page.getByLabel(/Excel file/).setInputFiles(fixture('flats-ok.xlsx'));
+  const warnings = page.getByRole('region', { name: /^Warnings/ });
+  await expect(warnings.locator('tbody tr')).toHaveCount(4);
+  expect(await warnings.locator('tbody tr td:nth-child(2)').allInnerTexts()).toEqual(['2', '3', '4', '5']);
 
   // a file with errors, then a reload: no stale result, no import button
   await page.goto('/flats/import');

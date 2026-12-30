@@ -76,6 +76,24 @@ class OneTimeChargeRulesTest {
         assertThat(description("x".repeat(201))).containsExactly("description validation.size");
     }
 
+    /** B-050 (D-32): characters are code points, as {@code char_length} of the database counts them; {@code charges.test.ts} has the same cases. */
+    @Test
+    void anEmojiIsOneCharacterAndADevanagariSignToo() {
+        assertThat(title("\uD83C\uDF89a")).as("two characters, three units").containsExactly("title validation.size");
+        assertThat(title("\uD83C\uDF89ab")).isEmpty();
+        assertThat(title("\uD83C\uDF89".repeat(60))).isEmpty();
+        assertThat(title("\uD83C\uDF89".repeat(61))).containsExactly("title validation.size");
+        assertThat(title("कर")).containsExactly("title validation.size");
+        assertThat(title("लिफ्ट दुरुस्ती")).isEmpty();
+        assertThat(title("होली का त्योहार")).isEmpty();
+        assertThat(title("र".repeat(60))).isEmpty();
+        assertThat(title("र".repeat(61))).containsExactly("title validation.size");
+        assertThat(title("ab\u00a0\u00a0")).as("other spaces at the ends").containsExactly("title validation.size");
+        assertThat(title("\u00a0\u3000")).containsExactly("title validation.required");
+        assertThat(description("\uD83C\uDF89".repeat(200))).isEmpty();
+        assertThat(description("\uD83C\uDF89".repeat(201))).containsExactly("description validation.size");
+    }
+
     @Test
     void theRateHasALimitPerMethodAndTwoDecimals() {
         assertThat(rate(ChargeMethod.FIXED_PER_FLAT, "0.01")).isEmpty();

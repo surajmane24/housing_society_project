@@ -236,6 +236,31 @@ class FlatImportIT extends AbstractIntegrationTest {
         assertThat(com.jayway.jsonpath.JsonPath.<Integer>read(body, "$.counts.newPeople")).isZero();
     }
 
+    /** B-022 (AC-B022.1): two kinds of warnings, found one after the other, and still in the order of the file; the errors too. */
+    @Test
+    void theMessagesStandInTheOrderOfTheFile() throws Exception {
+        LoggedIn admin = admin();
+        String asha = mobile();
+        String ravi = mobile();
+        byte[] first = file(rows(flat("A", "1"), flat("A", "2")), rows(resident("A", "1", "Owner", null, "Asha Rao", asha, "Y", "01-01-2020"), resident("A", "2", "Owner", null, "Ravi Rao", ravi, "Y", "01-01-2020")));
+        ImportFiles.run(mvc, admin, first, ImportFiles.hashOf(mvc, admin, first)).andExpect(status().isOk());
+        String meena = login.member(admin.society(), TestLogin.randomMobile(), "Meena Real", Set.of(Role.OWNER), MemberStatus.ACTIVE).getPerson().getMobile().e164();
+        String kiran = login.member(admin.society(), TestLogin.randomMobile(), "Kiran Real", Set.of(Role.OWNER), MemberStatus.ACTIVE).getPerson().getMobile().e164();
+        byte[] again = file(rows(flat("A", "1"), flat("A", "2"), flat("A", "3"), flat("A", "4")),
+                rows(resident("A", "1", "Owner", null, "Asha Rao", asha, "Y", "01-01-2020"), resident("A", "3", "Owner", null, "Another Name", meena, "Y", "01-01-2020"),
+                        resident("A", "2", "Owner", null, "Ravi Rao", ravi, "Y", "01-01-2020"), resident("A", "4", "Owner", null, "One More Name", kiran, "Y", "01-01-2020")));
+        String body = errors(again, admin);
+        assertThat(com.jayway.jsonpath.JsonPath.<List<Integer>>read(body, "$.warnings[*].row")).as(body).containsExactly(2, 3, 4, 5);
+        assertThat(com.jayway.jsonpath.JsonPath.<List<String>>read(body, "$.warnings[*].messageKey")).containsExactly("import.warnings.alreadyLinked", "import.warnings.nameDiffers",
+                "import.warnings.alreadyLinked", "import.warnings.nameDiffers");
+
+        byte[] wrong = file(rows(flat("A", "5"), flat("B", "B", "1", 1, "Castle", null, 400, null, "N")), rows(resident("Z", "9", "Owner", null, "Nowhere Rao", mobile(), "Y", "01-01-2020"),
+                resident("A", "5", "Owner", null, "Wrong Number", "12345", "Y", "01-01-2020"), resident("Z", "8", "Owner", null, "Nowhere Too", mobile(), "Y", "01-01-2020")));
+        String errors = errors(wrong, admin);
+        assertThat(com.jayway.jsonpath.JsonPath.<List<String>>read(errors, "$.errors[*].sheet")).isSortedAccordingTo(java.util.Comparator.naturalOrder()).contains("Flats", "Residents");
+        assertThat(com.jayway.jsonpath.JsonPath.<List<Integer>>read(errors, "$.errors[?(@.sheet == 'Residents')].row")).isSorted().contains(2, 3, 4);
+    }
+
     @Test
     void householdRulesAreChecked() throws Exception {
         LoggedIn admin = admin();

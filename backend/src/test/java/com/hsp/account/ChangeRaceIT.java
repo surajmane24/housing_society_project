@@ -56,6 +56,8 @@ class ChangeRaceIT extends AccountTestBase {
     }
 
     private Pair pair() {
+        // B-113: a change is refused without a place for its message. These rounds are more changes than one installation has places in three days
+        owner.update("delete from mail_daily_count where mail_class = 'CHANGED'");
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         return new Pair(admin, login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE));
     }

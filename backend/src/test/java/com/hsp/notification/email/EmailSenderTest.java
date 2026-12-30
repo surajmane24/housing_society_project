@@ -78,7 +78,7 @@ class EmailSenderTest {
     }
 
     EmailSender sender(boolean enabled, String from, int limit) {
-        SmtpMail smtp = new SmtpMail(provider, new NotificationEmailProperties(enabled, from, new Limits(null, null, limit, null, null, null)), env);
+        SmtpMail smtp = new SmtpMail(provider, new NotificationEmailProperties(enabled, from, new Limits(null, null, null, limit, null, null, null, null, null, null)), env);
         return new EmailSender(smtp, contacts, societies, templates, catalogue, store, budget, mock(PlatformTransactionManager.class), "https://app.example/");
     }
 

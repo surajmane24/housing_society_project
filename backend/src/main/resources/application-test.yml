@@ -49,10 +49,17 @@ hsp:
     create-bucket: true
     # tests call FilePurgeJob.runOnce() themselves
     purge-enabled: false
+    # B-065: the real scan service has a test class of its own (ClamAvScannerIT)
+    scan:
+      mode: stub
   billing:
     auto-run-enabled: false
     # F-010: the automatic Dues reminders are off in tests; tests call DuesReminderJob.runOnce
     dues-reminder-enabled: false
+  ops:
+    # tests feed MemoryTrend and MemoryWatch themselves
+    memory-watch: false
+    mail-tries: 0ms,20ms,40ms
   complaint:
     # tests call ComplaintClockJob.runOnce() or run(society) themselves
     clock-enabled: false
@@ -60,8 +67,10 @@ hsp:
     # F-010: no background loop in tests; tests call NotificationWorker.runOnce / runFor
     worker-enabled: false
     cleanup-enabled: false
+    # B-044: contexts with other keys share the database; tests call PushTokenEncryption themselves
+    token-step-enabled: false
     # F-010: test types (NotificationTestTypes) have their English Templates in src/test/resources/notifications-test.properties
-    template-bundles: notifications,notifications-f025,notifications-test
+    template-bundles: notifications,notifications-f025,notifications-p1,notifications-test
     # tests run with all three languages (R-5: production default is en until the product owner approves hi and mr)
     approved-languages: en,hi,mr
     # the texts of F-025 are tested in three languages; that production sends them in English only: LoginCodeMailTest, TemplateCatalogueTest
@@ -82,6 +91,8 @@ hsp:
       # limit of 10 per hour are tested where they are switched on (PushTest: QuietHoursIT, PushDeliveryIT)
       quiet-hours-enabled: false
       max-per-hour: 1000000
+  data-key:
+    value: bG9jYWwtb25seS10ZXN0LQAAAAAAAAAAAAAAAAAAAAA=
   auth:
     # Published local-only values (the guard refuses the marker outside local and test)
     jwt-secret: local-only-test-jwt-secret-0123456789abcdef

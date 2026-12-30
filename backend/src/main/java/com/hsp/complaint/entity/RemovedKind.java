@@ -4,6 +4,7 @@ package com.hsp.complaint.entity;
 public enum RemovedKind {
     TITLE,
     DESCRIPTION,
+    PLACE,
     COMMENT,
     NOTE,
     RESOLUTION_NOTE,

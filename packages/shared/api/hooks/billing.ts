@@ -30,6 +30,7 @@ import {
   type NewRateInput,
 } from '../billing';
 import type { HspClient } from '../client';
+import { retryWhenRefusedForAMoment } from '../retry';
 
 export const billingSettingsKey = ['billing', 'settings'] as const;
 export const chargeHeadsKey = ['billing', 'heads'] as const;
@@ -141,7 +142,7 @@ export const useBillPreview = (client: HspClient, month: string, enabled = true)
     queryKey: ['billing', 'preview', month],
     queryFn: () => previewBills(client, month),
     enabled,
-    retry: false,
+    retry: retryWhenRefusedForAMoment,
   });
 
 export function useGenerateBills(client: HspClient) {

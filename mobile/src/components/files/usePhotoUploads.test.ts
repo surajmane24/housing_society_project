@@ -91,8 +91,17 @@ describe('photos of a form on the phone (F-009 AC-3.6, AC-3.7, AC-3.9)', () => {
     expect(s.now().fileIds).toHaveLength(1);
   });
 
-  it('"Try again" after a failed upload sends the small copy again without the camera, and deletes it then', async () => {
-    const s = await setup(jest.fn(okUpload).mockImplementationOnce(down));
+  it.each([
+    ['the server cannot be used', down],
+    [
+      'the server ran out of time with it (B-084)',
+      () =>
+        Promise.reject(
+          new ApiError({ status: 422, code: 'FILE_REFUSED', message: 'x', details: { reason: 'TOOK_TOO_LONG' } }),
+        ),
+    ],
+  ])('"Try again" sends the small copy again without the camera, and deletes it then: %s', async (_, fails) => {
+    const s = await setup(jest.fn(okUpload).mockImplementationOnce(fails));
     await s.add();
     expect([originalsLeft(), disk.size]).toEqual([0, 1]);
     phone.calls = [];

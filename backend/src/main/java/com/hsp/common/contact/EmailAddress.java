@@ -21,6 +21,12 @@ public final class EmailAddress {
     private static final Pattern FORMAT = Pattern.compile("(?=[^@]{1,64}@)" + ATOM + "(?:\\." + ATOM + ")*@(?:" + LABEL
             + "\\.)+[A-Za-z][A-Za-z0-9-]{0,61}[A-Za-z0-9]");
 
+    /**
+     * The format rule for {@code regexp_like} in a query, so that counting in the database and {@link #parse} never disagree (B-098). To be used on the trimmed
+     * text together with {@link #MAX_LENGTH}.
+     */
+    public static final String SQL_FORMAT = "^(?:" + FORMAT.pattern() + ")$";
+
     private final String value;
 
     private EmailAddress(String value) {

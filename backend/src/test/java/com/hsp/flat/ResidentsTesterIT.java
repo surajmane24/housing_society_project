@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.PressAgain;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
@@ -482,7 +483,7 @@ class ResidentsTesterIT extends AbstractIntegrationTest {
             String body = i % 2 == 0
                     ? "{\"name\":\"Kin Person\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"SON\"}"
                     : "{\"household\":\"OWNER\",\"person\":" + FlatApi.newPerson("Kin Person", TestLogin.randomMobile().e164()) + ",\"familyRelation\":\"SON\"}";
-            jobs.add(() -> api.post(who, path, body).andReturn().getResponse().getStatus());
+            jobs.add(() -> PressAgain.status(() -> api.post(who, path, body).andReturn().getResponse()));
         }
         List<Integer> codes = parallel(jobs);
         assertThat(codes).noneMatch(c -> c >= 500);

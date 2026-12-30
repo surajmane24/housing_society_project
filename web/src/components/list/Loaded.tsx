@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, describeError } from '@hsp/shared/api';
+import { ApiError, describeError, describeFailedRead } from '@hsp/shared/api';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '@/components/form/FormAlert';
@@ -11,7 +11,11 @@ export function LoadFailed({ error, text, onRetry }: { error: unknown; text: str
   const { t } = useTranslation();
   return (
     <div className="flex flex-col items-start gap-3">
-      <FormAlert>{error instanceof ApiError && error.isNetworkError ? describeError(error, t) : text}</FormAlert>
+      <FormAlert>
+        {error instanceof ApiError && error.isNetworkError
+          ? describeError(error, t)
+          : describeFailedRead(error, t, text)}
+      </FormAlert>
       <Button variant="outline" onClick={onRetry}>
         {t('common.tryAgain')}
       </Button>

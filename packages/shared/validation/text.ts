@@ -61,6 +61,18 @@ export function stripSpaces(text: string): string {
   return text.slice(from, to);
 }
 
+/** What cannot be seen at the ends of a reason: every kind of space, and zero width space, joiners, word joiner and byte order mark. */
+const isNothing = (c: number): boolean => isSpace(c) || (c >= 0x200b && c <= 0x200d) || c === 0x2060 || c === 0xfeff;
+
+/** A reason as the server reads and stores it (B-055, B-057), the twin of `ReasonRules.clean`; proved by `test-fixtures/reason-rules.json`. */
+export function cleanReason(text: string): string {
+  let from = 0;
+  let to = text.length;
+  while (from < to && isNothing(text.charCodeAt(from))) from++;
+  while (to > from && isNothing(text.charCodeAt(to - 1))) to--;
+  return text.slice(from, to);
+}
+
 /** How many characters a person sees as typed (code points, as the server and the database count): an emoji is one (B-050). */
 export const textLength = (text: string): number => Array.from(text).length;
 

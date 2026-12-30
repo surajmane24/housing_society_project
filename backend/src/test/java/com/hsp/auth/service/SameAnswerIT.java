@@ -5,6 +5,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.Role;
@@ -34,6 +38,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -106,7 +113,7 @@ class SameAnswerIT extends AbstractIntegrationTest {
     private void fullMailbox(String kind) {
         String hash = hasher.hash(EmailAddress.hashKey(TestPeople.emailOf(numbers.get(kind))));
         for (int i = 0; i < 10; i++) {
-            assertThat(places.take(hash, society.getId())).isEqualTo(LoginCodePlaces.Result.TAKEN);
+            assertThat(places.take(hash, society.getId(), true)).isEqualTo(LoginCodePlaces.Result.TAKEN);
         }
     }
 
@@ -245,5 +252,182 @@ class SameAnswerIT extends AbstractIntegrationTest {
             assertThat(log).doesNotContain(m.e164().substring(3)).doesNotContain(m.masked());
             sender.lastCode(m).ifPresent(code -> assertThat(log).doesNotContain(code));
         }
+    }
+
+    // ---- B-089, B-090, B-095 (AC-B089.6): marks and an open pass tell nothing either
+
+    /** What one request gave: the comparable answer, the seconds to wait, and every SQL statement that ran before the answer, in its order. */
+    private record Given(int status, String answer, long seconds, List<String> statements) {}
+
+    /** The statements of the request thread: the same texts in the same order mean the same work, whatever is found. */
+    private Given request(MobileNumber m, String address, AuthApi.Device device) throws Exception {
+        gate.countDown(); // not held here, and waited for below: nothing of this test is left in the queue for the next one
+        int before = resolved.get();
+        Logger jdbc = (Logger) LoggerFactory.getLogger(JdbcTemplate.class);
+        Level level = jdbc.getLevel();
+        ListAppender<ILoggingEvent> lines = new ListAppender<>();
+        lines.setContext(jdbc.getLoggerContext());
+        lines.start();
+        jdbc.addAppender(lines);
+        jdbc.setLevel(Level.DEBUG);
+        MockHttpServletResponse r;
+        try {
+            r = api.requestCode(m.e164(), address, device).andReturn().getResponse();
+        } finally {
+            jdbc.setLevel(level);
+            jdbc.detachAppender(lines);
+        }
+        if (r.getStatus() == 202) {
+            await(() -> resolved.get() == before + 1);
+        }
+        String here = Thread.currentThread().getName();
+        List<String> statements = List.copyOf(lines.list).stream().filter(l -> l.getThreadName().equals(here)).map(ILoggingEvent::getFormattedMessage)
+                .filter(l -> l.contains("Executing prepared SQL statement [")).map(l -> l.replaceAll("(?s)^.*?\\[(.*)]$", "$1")).toList();
+        String body = r.getContentAsString();
+        java.util.regex.Matcher wait = java.util.regex.Pattern.compile("\"retryAfterSeconds\":(\\d+)").matcher(body);
+        String answer = comparable(r).replaceAll("\"(codeRequestId|requestId)\":\"[^\"]*\"", "ID").replaceAll("\"retryAfterSeconds\":\\d+", "WAIT")
+                .replaceAll("Retry-After=\\[\\d+]", "WAIT").replace(m.masked(), "NUMBER");
+        return new Given(r.getStatus(), answer, wait.find() ? Long.parseLong(wait.group(1)) : 0, statements);
+    }
+
+    private String mark(MobileNumber number, Member member) {
+        String mark = UUID.randomUUID().toString().replace("-", "") + "Mark_of_him";
+        owner.update("insert into known_device (id, mark_hash, mobile_hash, person_id, client, created_at, last_login_at) values (?, ?, ?, ?, 'WEB', now(), now())", UUID.randomUUID(),
+                hasher.hash("device:" + mark), hasher.mobileHash(number), member.getPersonId());
+        return mark;
+    }
+
+    private void open(MobileNumber number, Member member, String address) {
+        owner.update("insert into operator_pass (id, mobile_hash, address_hash, person_id, created_at, expires_at) values (?, ?, ?, ?, now(), now() + interval '30 minutes')", UUID.randomUUID(),
+                hasher.mobileHash(number), hasher.networkHash(address), member.getPersonId());
+    }
+
+    /**
+     * AC-B089.6 without a clock: a registered and an unknown number get the same answer after the same statements, with no mark, with marks that are not
+     * theirs, with a damaged text, with their own mark among five, with a pass for the asking address and with one for another address; before the limits
+     * and when they are used up. At the limits only the own mark and the own address get a code, and that answer is the one everybody gets before the limits.
+     */
+    @Test
+    void theAnswerAndTheStatementsDoNotDependOnNumberMarkOrPass() throws Exception {
+        MobileNumber other = TestLogin.randomMobile();
+        Member otherMember = login.member(society, other, "Other Test", Set.of(Role.OWNER), MemberStatus.ACTIVE);
+        List<String> ofOthers = java.util.stream.Stream.generate(() -> mark(other, otherMember)).limit(5).toList();
+        for (boolean usedUp : List.of(false, true)) {
+            Map<String, Given> asBefore = new LinkedHashMap<>();
+            Map<String, Given> known = new LinkedHashMap<>();
+            for (boolean registered : List.of(true, false)) {
+                for (String how : List.of("nothing", "one foreign mark", "five foreign marks", "damaged", "pass for another address", "own mark among five", "pass for this address")) {
+                    if (!registered && (how.startsWith("pass") || how.startsWith("own"))) {
+                        continue; // nobody can make one: a mark comes with a login, a pass with the command for a registered number
+                    }
+                    MobileNumber number = TestLogin.randomMobile();
+                    Member member = registered ? login.member(society, number, "Asha Test", Set.of(Role.OWNER), MemberStatus.ACTIVE) : null;
+                    String address = TestLogin.randomAddress();
+                    if (how.startsWith("pass")) {
+                        open(number, member, how.endsWith("this address") ? address : TestLogin.randomAddress());
+                    }
+                    AuthApi.Device device = AuthApi.Device.web(switch (how) {
+                        case "one foreign mark" -> ofOthers.getFirst();
+                        case "five foreign marks" -> String.join(".", ofOthers);
+                        case "damaged" -> ofOthers.getFirst() + ".x";
+                        case "own mark among five" -> String.join(".", ofOthers.subList(0, 4)) + "." + mark(number, member);
+                        default -> null;
+                    });
+                    for (int i = 0; usedUp && i < 10; i++) {
+                        owner.update("insert into login_code (id, mobile_hash, address_hash, code_hash, deliverable, attempts, created_at, expires_at)"
+                                + " values (?, ?, ?, ?, false, 0, now() - interval '70 minutes', now() - interval '60 minutes')", UUID.randomUUID(), hasher.mobileHash(number),
+                                hasher.networkHash(TestLogin.randomAddress()), hasher.hash("x" + UUID.randomUUID()));
+                    }
+                    Given given = request(number, address, device);
+                    (how.startsWith("own") || how.endsWith("this address") ? known : asBefore).put((registered ? "registered, " : "unknown, ") + how, given);
+                }
+            }
+            assertThat(asBefore).hasSize(9);
+            assertThat(known).hasSize(2);
+            Given reference = asBefore.get("unknown, nothing");
+            assertThat(reference.status()).isEqualTo(usedUp ? 429 : 202);
+            assertThat(reference.statements()).as("both look-ups run").filteredOn(q -> q.contains("known_device")).singleElement().asString().contains("(?, ?, ?, ?, ?)");
+            assertThat(reference.statements()).filteredOn(q -> q.contains("operator_pass")).hasSize(1);
+            asBefore.forEach((name, given) -> {
+                assertThat(given.answer()).as(name).isEqualTo(reference.answer());
+                assertThat(given.statements()).as(name).isEqualTo(reference.statements());
+                assertThat(given.seconds()).as(name).isBetween(reference.seconds() - 5, reference.seconds() + 5);
+            });
+            Given accepted = usedUp ? request(TestLogin.randomMobile(), TestLogin.randomAddress(), AuthApi.Device.web(null)) : reference;
+            known.forEach((name, given) -> {
+                assertThat(given.status()).as(name).isEqualTo(202);
+                assertThat(given.answer()).as(name).isEqualTo(accepted.answer());
+                assertThat(given.statements()).as(name).isEqualTo(accepted.statements());
+            });
+        }
+    }
+
+    /** While a pass is open, and after its person used the reserve, a stranger who asks from elsewhere reads the refusal he read before, with the same time. */
+    @Test
+    void aStrangerDoesNotNoticeThatANumberWasOpened() throws Exception {
+        MobileNumber number = TestLogin.randomMobile();
+        Member member = login.member(society, number, "Asha Test", Set.of(Role.OWNER), MemberStatus.ACTIVE);
+        MobileNumber unknown = TestLogin.randomMobile();
+        for (MobileNumber m : List.of(number, unknown)) {
+            for (int i = 0; i < 10; i++) {
+                owner.update("insert into login_code (id, mobile_hash, address_hash, code_hash, deliverable, attempts, created_at, expires_at)"
+                        + " values (?, ?, ?, ?, false, 0, now() - interval '70 minutes', now() - interval '60 minutes')", UUID.randomUUID(), hasher.mobileHash(m),
+                        hasher.networkHash(TestLogin.randomAddress()), hasher.hash("x" + UUID.randomUUID()));
+            }
+        }
+        String home = TestLogin.randomAddress();
+        AuthApi.Device none = AuthApi.Device.UNKNOWN;
+        Given before = request(number, TestLogin.randomAddress(), none);
+        open(number, member, home);
+        Given open = request(number, TestLogin.randomAddress(), none);
+        assertThat(request(number, home, none).status()).isEqualTo(202);
+        Given used = request(number, TestLogin.randomAddress(), none);
+        Given ofUnknown = request(unknown, TestLogin.randomAddress(), none);
+        for (Given given : List.of(open, used, ofUnknown)) {
+            assertThat(given.answer()).isEqualTo(before.answer());
+            assertThat(given.statements()).isEqualTo(before.statements());
+            assertThat(given.seconds()).isBetween(before.seconds() - 5, before.seconds());
+        }
+    }
+
+    /** General codes of a number, each asked from an address of its own, unless one is given. */
+    private void generalCodes(MobileNumber number, String address, int codes, String ago) {
+        for (int i = 0; i < codes; i++) {
+            owner.update("insert into login_code (id, mobile_hash, address_hash, code_hash, deliverable, attempts, created_at, expires_at)"
+                    + " values (?, ?, ?, ?, false, 0, now() - ?::interval, now() - ?::interval)", UUID.randomUUID(), hasher.mobileHash(number),
+                    hasher.networkHash(address == null ? TestLogin.randomAddress() : address), hasher.hash("x" + UUID.randomUUID()), ago, ago);
+        }
+    }
+
+    /**
+     * AC-B111.1: a known request has just got a code from the reserve. Whoever asks for the same number from elsewhere within the next 60 seconds gets the
+     * answer he gets for a number nobody has with the same general codes, after the same statements: in all three states of the general codes.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"used up", "one comes free in this minute", "not used up"})
+    void aCodeFromTheReserveDoesNotDelayAStranger(String generalCodes) throws Exception {
+        MobileNumber number = TestLogin.randomMobile();
+        Member member = login.member(society, number, "Asha Test", Set.of(Role.OWNER), MemberStatus.ACTIVE);
+        MobileNumber unknown = TestLogin.randomMobile();
+        String home = TestLogin.randomAddress();
+        for (MobileNumber m : List.of(number, unknown)) {
+            switch (generalCodes) {
+                case "used up" -> generalCodes(m, null, 10, "70 minutes");
+                case "one comes free in this minute" -> {
+                    generalCodes(m, null, 1, "3570 seconds");
+                    generalCodes(m, null, 4, "20 minutes");
+                }
+                default -> generalCodes(m, home, 3, "20 minutes"); // only the share of the own address is used up
+            }
+        }
+        assertThat(request(number, home, AuthApi.Device.web(mark(number, member))).status()).isEqualTo(202);
+        assertThat(owner.queryForObject("select count(*) from login_code where mobile_hash = ? and reserve", Integer.class, hasher.mobileHash(number))).isEqualTo(1);
+
+        Given ofRegistered = request(number, TestLogin.randomAddress(), AuthApi.Device.UNKNOWN);
+        Given ofUnknown = request(unknown, TestLogin.randomAddress(), AuthApi.Device.UNKNOWN);
+        assertThat(ofUnknown.status()).isEqualTo(generalCodes.equals("not used up") ? 202 : 429);
+        assertThat(ofRegistered.answer()).isEqualTo(ofUnknown.answer());
+        assertThat(ofRegistered.seconds()).isBetween(ofUnknown.seconds() - 5, ofUnknown.seconds() + 5);
+        assertThat(ofRegistered.statements()).isEqualTo(ofUnknown.statements());
     }
 }

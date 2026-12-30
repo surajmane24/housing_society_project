@@ -66,7 +66,7 @@ public class AuthController {
     }
 
     /**
-     * The caller address is the direct connection only; {@code X-Forwarded-For} is not trusted (design 7). The mark of the device comes in the cookie
+     * The caller address is the direct connection only; {@code X-Forwarded-For} is not trusted (design 7). The marks of the device come in the cookie
      * (web) or in the body (phone).
      */
     @PostMapping("/otp")
@@ -81,7 +81,7 @@ public class AuthController {
     @PublicEndpoint
     public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
         LoginOutcome outcome = codes.login(request.codeRequestId(), MobileNumber.of(request.mobile()), request.code(), request.client(),
-                http.getRemoteAddr(), request.client() == ClientType.WEB ? deviceMarkOfOurWebApp(http) : null);
+                http.getRemoteAddr(), request.client() == ClientType.WEB ? deviceMarkOfOurWebApp(http) : request.deviceMark());
         // Thrown here, after the transaction ended, so the attempt counter stays counted (trap 1)
         if (outcome instanceof LoginOutcome.Incorrect incorrect) {
             throw new HspException(ErrorCode.OTP_INCORRECT, "Wrong code").with("triesLeft", incorrect.triesLeft());

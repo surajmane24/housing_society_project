@@ -40,6 +40,8 @@ public enum ErrorCode {
     /** F-003: the import file cannot be read as a template; the property {@code reason} says why (E-11). */
     IMPORT_FILE_INVALID(HttpStatus.BAD_REQUEST),
     FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE),
+    /** B-004: a request without a file is larger than allowed; it was not read. */
+    REQUEST_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE),
     /** F-003: another import of this society is running (AC-11.9). */
     IMPORT_RUNNING(HttpStatus.CONFLICT),
     /** F-003: the file is not the one that was previewed. */
@@ -86,7 +88,8 @@ public enum ErrorCode {
     CHARGE_ISSUE_FAILED(HttpStatus.UNPROCESSABLE_CONTENT),
     /** F-006: the charge has no live bill left. */
     CHARGE_ALREADY_CANCELLED(HttpStatus.CONFLICT),
-    /** F-007: the content of an uploaded file is not accepted; property {@code reason} ({@code EMPTY}, {@code TYPE}, {@code UNREADABLE}, {@code TOO_MANY_PIXELS}). */
+    /** F-007: the content of an uploaded file is not accepted; property {@code reason} ({@code EMPTY}, {@code TYPE}, {@code UNREADABLE}, {@code TOO_MANY_PIXELS},
+     * {@code VIRUS}). */
     FILE_REFUSED(HttpStatus.UNPROCESSABLE_CONTENT),
     /** F-007: no such file for this caller and this record; one answer for every reason. */
     FILE_NOT_FOUND(HttpStatus.NOT_FOUND),
@@ -94,6 +97,8 @@ public enum ErrorCode {
     FILE_LIMIT_REACHED(HttpStatus.CONFLICT),
     /** F-007: the file storage does not answer, or the stored bytes are not the ones that were saved. */
     FILE_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE),
+    /** B-065: the virus check cannot be asked, so no PDF is accepted; pictures are. */
+    FILE_SCAN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE),
     /** F-007: the same form key came again with other content or from another person; property {@code expenseId}. */
     EXPENSE_ALREADY_SAVED(HttpStatus.CONFLICT),
     /** F-007: an approved expense is never changed, only cancelled (BR-5). */
@@ -126,6 +131,8 @@ public enum ErrorCode {
     NOTICE_PIN_LIMIT(HttpStatus.CONFLICT),
     /** F-008: 3 Urgent notices in the last 24 hours; property {@code retryAt}. */
     NOTICE_URGENT_LIMIT(HttpStatus.CONFLICT),
+    /** B-067: so many normal notices of the society in the last 24 hours; properties {@code most} and {@code retryAt}. */
+    NOTICE_LIMIT(HttpStatus.CONFLICT),
     /** F-009 (AC-2.8): the person has no current flat link; one answer on every resident address of complaints, before any id is looked at. */
     COMPLAINTS_NOT_LINKED(HttpStatus.FORBIDDEN),
     /** F-009: the same form key came again with other content or from another person. */
@@ -143,6 +150,8 @@ public enum ErrorCode {
     COMPLAINT_REOPEN_LIMIT(HttpStatus.CONFLICT),
     /** F-009: 20 comments and notes of the person in the last hour; property {@code retryAfterSeconds}. */
     COMPLAINT_COMMENT_RATE(HttpStatus.TOO_MANY_REQUESTS),
+    /** B-076: so many steps of handlers on the complaint in the last hour that sent a message; property {@code retryAfterSeconds}. */
+    COMPLAINT_UPDATE_RATE(HttpStatus.TOO_MANY_REQUESTS),
     /** F-009: 100 comments and notes on the complaint. */
     COMPLAINT_COMMENT_LIMIT(HttpStatus.CONFLICT),
     /** F-009: 15 photos on the complaint. */
@@ -165,10 +174,14 @@ public enum ErrorCode {
     EMAIL_UNCHANGED(HttpStatus.CONFLICT),
     /** F-025: the current address was not proved in this session within the last 15 minutes. */
     EMAIL_CHANGE_NOT_PROVED(HttpStatus.CONFLICT),
+    /** B-046: the queue of messages of this server is full, nothing was saved; property {@code retryAfterSeconds}. */
+    NOTIFICATIONS_BUSY(HttpStatus.SERVICE_UNAVAILABLE),
     /** F-010: a mandatory Category cannot be switched off (AC-9.3). */
     PREFERENCE_LOCKED(HttpStatus.BAD_REQUEST),
     /** F-010: no dues reminder for this flat; property {@code reason} ({@code NO_DUES}, {@code NOBODY}). */
     REMINDER_NOT_ALLOWED(HttpStatus.CONFLICT),
+    /** B-004: dues reminders of the society are being sent; the answer comes at once, nobody waits for the lock. */
+    REMINDERS_BUSY(HttpStatus.CONFLICT),
     /** F-010: a bulk reminder over more flats than allowed; property {@code max}. */
     TOO_MANY_FLATS(HttpStatus.BAD_REQUEST),
     /** F-012: an export of the same person is still being made, on this or another server (AC-11.7). */
@@ -177,6 +190,8 @@ public enum ErrorCode {
     EXPORT_SERVER_BUSY(HttpStatus.TOO_MANY_REQUESTS),
     /** F-012: more rows match than the file may hold; properties {@code limit} and {@code reason} ({@code PDF_ROWS}, {@code PAYMENT_ROWS}, {@code EXPENSE_ROWS}, {@code ROWS}). */
     EXPORT_TOO_LARGE(HttpStatus.BAD_REQUEST),
+    /** B-083: the file was not ready within the time limit; the try counts. Property {@code reason} ({@code NO_PERIOD}) when there is no shorter period to choose. */
+    EXPORT_TOOK_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT),
     /** F-012: the export of a list that needs a period; properties {@code reason} ({@code MISSING}, {@code TOO_LONG}) and, for a long one, {@code maxDays}. */
     EXPORT_PERIOD_REQUIRED(HttpStatus.BAD_REQUEST),
     /** A programming error: tenant data was touched without a society context. Logged, never the client's fault. */

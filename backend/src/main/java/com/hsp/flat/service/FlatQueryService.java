@@ -4,6 +4,7 @@ import com.hsp.common.contact.MobileSearch;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.NotFoundException;
 import com.hsp.common.error.ValidationFailedException;
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PageResponse;
 import com.hsp.common.security.CurrentUser;
@@ -35,8 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class FlatQueryService {
 
     static final int MAX_SEARCH = 100;
-    /** The API sort names and the entity paths behind them; the label sorts by wing code, then by number. */
-    static final Map<String, List<String>> SORT_PATHS = Map.of("label", List.of("wing.code", "number"), "floor", List.of("floor"),
+    /** The API sort names and the entity paths behind them; the label sorts in natural order (B-043). */
+    static final Map<String, List<String>> SORT_PATHS = Map.of("label", FlatLabelOrder.OF_A_FLAT, "floor", List.of("floor"),
             "area", List.of("area"), "type", List.of("type"));
     private static final UUID NO_WING = new UUID(0L, 0L);
 
@@ -59,7 +60,7 @@ public class FlatQueryService {
     public PageResponse<FlatListItem> list(CurrentUser caller, String search, UUID wingId, String type, String use, String occupancy, PageQuery page) {
         Filters f = filters(caller, search, wingId, type, use, occupancy);
         Page<Flat> found = flats.search(f.wingId(), NO_WING, f.type(), f.use(), f.occupancy(), f.text(), likePattern(f.text()), f.mobilePattern(),
-                page.toPageableByPaths(SORT_PATHS, Sort.by("wing.code", "number"), "id"));
+                page.toPageableByPaths(SORT_PATHS, Sort.by("label"), "id"));
         Map<UUID, LinkQueryService.RowFacts> facts = households.rowFacts(found.getContent());
         return PageResponse.of(found, fl -> FlatMapper.toListItem(fl, facts.get(fl.getId())));
     }
@@ -69,7 +70,7 @@ public class FlatQueryService {
     public List<Flat> all(CurrentUser caller, String search, UUID wingId, String type, String use, String occupancy) {
         Filters f = filters(caller, search, wingId, type, use, occupancy);
         return flats.search(f.wingId(), NO_WING, f.type(), f.use(), f.occupancy(), f.text(), likePattern(f.text()), f.mobilePattern(),
-                org.springframework.data.domain.Pageable.unpaged(Sort.by("wing.code", "number", "id"))).getContent();
+                org.springframework.data.domain.Pageable.unpaged(Sort.by(FlatLabelOrder.OF_A_FLAT.toArray(String[]::new)).and(Sort.by("id")))).getContent();
     }
 
     private Filters filters(CurrentUser caller, String search, UUID wingId, String type, String use, String occupancy) {

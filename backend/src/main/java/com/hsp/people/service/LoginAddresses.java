@@ -125,8 +125,9 @@ public class LoginAddresses {
         return maxPeople;
     }
 
-    /** A person as the change of his login address needs him. {@code email} is the stored text, null without an address. Masked, never logged in clear. */
-    public record Facts(UUID memberId, UUID personId, String name, MobileNumber mobile, String email, Set<Role> roles, MemberStatus status, long version) {
+    /** A person as the change of his login address needs him. {@code email} is the stored text, null without an address, {@code emailConfirmed} whether he
+     * confirmed it. Masked, never logged in clear. */
+    public record Facts(UUID memberId, UUID personId, String name, MobileNumber mobile, String email, boolean emailConfirmed, Set<Role> roles, MemberStatus status, long version) {
 
         public boolean committee() {
             return hasCommitteeRole(roles);
@@ -152,7 +153,7 @@ public class LoginAddresses {
 
     private static Facts toFacts(Member m) {
         Person p = m.getPerson();
-        return new Facts(m.getId(), p.getId(), p.getName(), p.getMobile(), p.getEmail(), Set.copyOf(m.getRoles()), m.getStatus(), m.getVersion());
+        return new Facts(m.getId(), p.getId(), p.getName(), p.getMobile(), p.getEmail(), p.getEmailConfirmedAt() != null, Set.copyOf(m.getRoles()), m.getStatus(), m.getVersion());
     }
 
     /**

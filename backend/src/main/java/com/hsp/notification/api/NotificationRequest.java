@@ -27,6 +27,7 @@ public final class NotificationRequest {
     private final Priority priority;
     private final UUID requestedBy;
     private final EmailAddress toAddress;
+    private final boolean unnamed;
 
     private NotificationRequest(Builder b) {
         this.type = b.type;
@@ -39,6 +40,7 @@ public final class NotificationRequest {
         this.priority = b.priority;
         this.requestedBy = b.requestedBy;
         this.toAddress = b.toAddress;
+        this.unnamed = b.unnamed;
     }
 
     public static Builder of(String type) {
@@ -94,6 +96,11 @@ public final class NotificationRequest {
         return toAddress;
     }
 
+    /** B-097: the texts name no person, because the address was never confirmed ({@code MailNaming}). Only for a type that is sent at once. */
+    public boolean unnamed() {
+        return unnamed;
+    }
+
     @Override
     public String toString() {
         return "NotificationRequest[" + type + " " + key + "]";
@@ -110,6 +117,7 @@ public final class NotificationRequest {
         private Priority priority;
         private UUID requestedBy;
         private EmailAddress toAddress;
+        private boolean unnamed;
 
         private Builder(String type) {
             this.type = Objects.requireNonNull(type, "type");
@@ -161,6 +169,12 @@ public final class NotificationRequest {
         /** Only for {@code requestNow} and a type built with {@link NotificationTypeDefinition.Builder#addressFromRequest()}, which needs it. */
         public Builder toAddress(EmailAddress value) {
             this.toAddress = value;
+            return this;
+        }
+
+        /** The variant of the texts that names no person; put no name into the Values then. Only for {@code requestNow}, like {@link #toAddress}. */
+        public Builder unnamed() {
+            this.unnamed = true;
             return this;
         }
 

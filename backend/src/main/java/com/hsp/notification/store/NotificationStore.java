@@ -308,14 +308,42 @@ public class NotificationStore {
 
     // ---- Deliveries (design 5.4)
 
+    /** A message to a former mailbox ({@code held_mail}, B-091, B-112): the address it goes to, and when it was asked for. */
+    public record HeldMail(String toAddress, Instant since) {
+
+        /** Never the address (AC-18.3). */
+        @Override
+        public String toString() {
+            return "HeldMail[since " + since + "]";
+        }
+    }
+
     /**
-     * A claimed Delivery with what the sender needs (no address, no token), and its Notification's Category, flat and audience relations
+     * What the earlier tries of a Delivery that reached its Channel came to (B-114).
+     *
+     * @param sends how many there were. A try that ended before the Channel was asked is not one of them
+     * @param reason why the last one of them did not send it; null without one
+     */
+    public record Earlier(int sends, DeliveryReason reason) {
+        static final Earlier NONE = new Earlier(0, null);
+    }
+
+    /**
+     * A claimed Delivery with what the sender needs (no token, and no address except that of a {@link HeldMail}), and its Notification's Category, flat and audience relations
      * (SEC-7: a Delivery of a relation-bound Category with a flat goes out only while its person still holds such a link to the flat), and
      * its Source (both null without one) and the key of its request for {@code SourceChecks}.
      */
     public record ClaimedDelivery(UUID id, UUID attemptId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel,
             Priority priority, String type, String title, String body, int attemptCount, String category, UUID flatId, String audienceRelations,
-            String sourceKind, UUID sourceId, String requestKey) {
+            String sourceKind, UUID sourceId, String requestKey, HeldMail held, Earlier earlier) {
+
+        /** Not held, and the first try. */
+        public ClaimedDelivery(UUID id, UUID attemptId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel, Priority priority,
+                String type, String title, String body, int attemptCount, String category, UUID flatId, String audienceRelations, String sourceKind,
+                UUID sourceId, String requestKey) {
+            this(id, attemptId, notificationId, inboxItemId, memberId, channel, priority, type, title, body, attemptCount, category, flatId,
+                    audienceRelations, sourceKind, sourceId, requestKey, null, Earlier.NONE);
+        }
 
         /** Without the key of its request. */
         public ClaimedDelivery(UUID id, UUID attemptId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel, Priority priority,
@@ -358,6 +386,7 @@ public class NotificationStore {
                        updated_at = :now, updated_by = :actor, version = version + 1
                  where delivery_id in (:ids) and result is null and deleted_at is null
                 """).param("ids", ids).param("now", Timestamp.from(now)).param("actor", actor).update();
+        jdbc.sql("delete from held_mail where delivery_id in (:ids)").param("ids", ids).update();
         return jdbc.sql("""
                 update delivery set status = 'FAILED', reason = 'INTERRUPTED', next_attempt_at = null, claimed_until = null,
                        finished_at = :now, updated_at = :now, updated_by = :actor, version = version + 1
@@ -382,13 +411,33 @@ public class NotificationStore {
 
     /** The same claim for given Deliveries of one Notification (dispatcher, test message); ones held by a worker are skipped. */
     public List<ClaimedDelivery> claimDeliveriesOf(UUID notificationId, Instant now, Instant leaseUntil, String actor) {
+        return claimOf(notificationId, false, now, leaseUntil, actor);
+    }
+
+    /** As {@link #claimDeliveriesOf}, but only what is due: one that another server put back to wait keeps waiting. */
+    public List<ClaimedDelivery> claimDueDeliveriesOf(UUID notificationId, Instant now, Instant leaseUntil, String actor) {
+        return claimOf(notificationId, true, now, leaseUntil, actor);
+    }
+
+    private List<ClaimedDelivery> claimOf(UUID notificationId, boolean dueOnly, Instant now, Instant leaseUntil, String actor) {
         List<UUID> ids = jdbc.sql("""
                 select id from delivery
                  where notification_id = :notification and status in ('QUEUED', 'HELD') and claimed_until is null and deleted_at is null
+                   and (not :dueOnly or next_attempt_at <= :now)
                  order by id
                  for update skip locked
-                """).param("notification", notificationId).query(UUID.class).list();
+                """).param("notification", notificationId).param("dueOnly", dueOnly).param("now", Timestamp.from(now)).query(UUID.class).list();
         return claim(ids, now, leaseUntil, actor);
+    }
+
+    private static final String INSERT_ATTEMPT = """
+            insert into delivery_attempt (id, society_id, created_at, created_by, updated_at, updated_by, version, delivery_id, started_at)
+            values (:id, :society, :now, :actor, :now, :actor, 0, :delivery, :now)
+            """;
+
+    private static MapSqlParameterSource attempt(UUID id, UUID society, UUID delivery, Instant now, String actor) {
+        return new MapSqlParameterSource().addValue("id", id).addValue("society", society).addValue("delivery", delivery)
+                .addValue("now", Timestamp.from(now)).addValue("actor", actor);
     }
 
     private List<ClaimedDelivery> claim(List<UUID> ids, Instant now, Instant leaseUntil, String actor) {
@@ -407,20 +456,21 @@ public class NotificationStore {
         for (UUID id : ids) {
             UUID attempt = UUID.randomUUID();
             attemptOf.put(id, attempt);
-            attempts.add(new MapSqlParameterSource().addValue("id", attempt).addValue("society", society).addValue("delivery", id)
-                    .addValue("now", Timestamp.from(now)).addValue("actor", actor));
+            attempts.add(attempt(attempt, society, id, now, actor));
         }
-        named.batchUpdate("""
-                insert into delivery_attempt (id, society_id, created_at, created_by, updated_at, updated_by, version, delivery_id, started_at)
-                values (:id, :society, :now, :actor, :now, :actor, 0, :delivery, :now)
-                """, attempts.toArray(SqlParameterSource[]::new));
+        named.batchUpdate(INSERT_ATTEMPT, attempts.toArray(SqlParameterSource[]::new));
         return jdbc.sql("""
                 select d.id, d.notification_id, i.id as inbox_item_id, d.recipient_member_id, d.channel, d.priority, n.type, d.title, d.body,
-                       d.attempt_count, n.category, n.flat_id, n.audience_relations, n.source_kind, n.source_id, r.request_key
+                       d.attempt_count, n.category, n.flat_id, n.audience_relations, n.source_kind, n.source_id, r.request_key,
+                       h.to_address, h.created_at as held_since,
+                       (select count(*) from delivery_attempt a where a.delivery_id = d.id and a.result = 'TEMPORARY_FAILURE') as sends,
+                       (select a.reason from delivery_attempt a where a.delivery_id = d.id and a.result = 'TEMPORARY_FAILURE'
+                         order by a.started_at desc limit 1) as last_reason
                   from delivery d
                   join notification n on n.id = d.notification_id
                   join notification_request r on r.id = n.request_id
                   left join inbox_item i on i.notification_id = d.notification_id
+                  left join held_mail h on h.delivery_id = d.id
                  where d.id in (:ids)
                  order by d.next_attempt_at, d.id
                 """).param("ids", ids).query((rs, n) -> new ClaimedDelivery(rs.getObject("id", UUID.class),
@@ -429,7 +479,47 @@ public class NotificationStore {
                 Channel.valueOf(rs.getString("channel")), Priority.valueOf(rs.getString("priority")), rs.getString("type"),
                 rs.getString("title"), rs.getString("body"), rs.getInt("attempt_count"), rs.getString("category"),
                 rs.getObject("flat_id", UUID.class), rs.getString("audience_relations"), rs.getString("source_kind"),
-                rs.getObject("source_id", UUID.class), rs.getString("request_key"))).list();
+                rs.getObject("source_id", UUID.class), rs.getString("request_key"),
+                rs.getString("to_address") == null ? null : new HeldMail(rs.getString("to_address"), rs.getTimestamp("held_since").toInstant()),
+                new Earlier(rs.getInt("sends"), rs.getString("last_reason") == null ? null : DeliveryReason.valueOf(rs.getString("last_reason"))))).list();
+    }
+
+    // ---- messages to a former mailbox (B-091, B-112, V38)
+
+    /**
+     * B-112: keeps the address for the waiting Deliveries of one Notification, in the transaction that stored them, so that a server that stops loses
+     * nothing. {@link #forgetHeldMail} removes it with the result. Returns how many wait; a Delivery that is over already gets no address.
+     *
+     * <p>B-113: with {@code sendAfter} later than {@code now} the place of the message is one of a later day. The Delivery waits for it, and the log says so with
+     * an attempt "not sent" that does not count as a try.
+     */
+    public int keepAddress(UUID notificationId, String toAddress, Instant sendAfter, Instant now, String actor) {
+        List<UUID> ids = jdbc.sql("select id from delivery where notification_id = :notification and status = 'QUEUED' and deleted_at is null")
+                .param("notification", notificationId).query(UUID.class).list();
+        UUID society = com.hsp.common.tenancy.SocietyContext.require();
+        for (UUID id : ids) {
+            jdbc.sql("insert into held_mail (id, society_id, delivery_id, to_address, send_after, created_at) values (:id, :society, :delivery, :to, :after, :now)")
+                    .param("id", UUID.randomUUID()).param("society", society).param("delivery", id).param("to", toAddress)
+                    .param("after", Timestamp.from(sendAfter)).param("now", Timestamp.from(now)).update();
+            if (sendAfter.isAfter(now)) {
+                jdbc.sql("update delivery set next_attempt_at = :after, updated_at = :now, updated_by = :actor, version = version + 1 where id = :id")
+                        .param("id", id).param("after", Timestamp.from(sendAfter)).param("now", Timestamp.from(now)).param("actor", actor).update();
+                UUID attempt = UUID.randomUUID();
+                named.update(INSERT_ATTEMPT, attempt(attempt, society, id, now, actor));
+                finishAttempt(attempt, "NOT_SENT", DeliveryReason.HELD_FOR_NEXT_DAY, now, actor);
+            }
+        }
+        return ids.size();
+    }
+
+    /** The Delivery is over: its address is forgotten, in the transaction that records the result. */
+    public void forgetHeldMail(UUID deliveryId) {
+        jdbc.sql("delete from held_mail where delivery_id = :id").param("id", deliveryId).update();
+    }
+
+    /** Messages of all societies that could not go out for 3 days: Skipped, and the address is gone. Only caller: {@code NotificationCleanupJob}. */
+    public int purgeHeldMail() {
+        return jdbc.sql("select hsp_rls.purge_held_mail()").query(Integer.class).single();
     }
 
     /** How a claimed Delivery ends this round. {@code retryAt} only for {@code QUEUED} (temporary failure with tries left). */
@@ -457,13 +547,17 @@ public class NotificationStore {
         if (changed == 0) {
             return false;
         }
+        finishAttempt(attemptId, attemptResult, reason, now, actor);
+        return true;
+    }
+
+    private void finishAttempt(UUID attemptId, String result, DeliveryReason reason, Instant now, String actor) {
         jdbc.sql("""
                 update delivery_attempt set result = :result, reason = :reason, finished_at = :now,
                        updated_at = :now, updated_by = :actor, version = version + 1
                  where id = :id and result is null
-                """).param("id", attemptId).param("result", attemptResult).param("reason", reason == null ? null : reason.name())
+                """).param("id", attemptId).param("result", result).param("reason", reason == null ? null : reason.name())
                 .param("now", Timestamp.from(now)).param("actor", actor).update();
-        return true;
     }
 
     /**

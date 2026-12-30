@@ -46,11 +46,23 @@ export async function saveMyNotificationSettings(
   return need(data);
 }
 
-/** N10: sends a test message to the logged-in person; the answer says per Channel "Sent" or "Not sent" with the reason. */
+/**
+ * N10: sends a test message to the logged-in person. The answer comes before the message is sent (B-046): a Channel without a result yet
+ * is SENDING. Errors: RATE_LIMITED, NOTIFICATIONS_BUSY.
+ */
 export async function sendTestNotification(client: HspClient): Promise<TestNotificationResult> {
   const { data } = await client.POST('/api/v1/me/test-notification');
   return need(data);
 }
+
+/** What became of my test message, per Channel "Sent" or "Not sent" with the reason; the server knows it for one hour. */
+export async function getTestNotification(client: HspClient, id: string): Promise<TestNotificationResult> {
+  const { data } = await client.GET('/api/v1/me/test-notification/{id}', { params: { path: { id } } });
+  return need(data);
+}
+
+export const isTestSending = (result: TestNotificationResult | undefined): boolean =>
+  result?.results.some((r) => r.status === 'SENDING') ?? false;
 
 export interface NotificationLogFilters {
   page?: number;

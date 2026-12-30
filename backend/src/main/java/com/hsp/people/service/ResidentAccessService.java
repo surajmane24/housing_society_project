@@ -101,10 +101,17 @@ public class ResidentAccessService {
             throw new IllegalArgumentException("Not a resident role: " + residentRole);
         }
         if (!neutral) {
-            limit.take(caller); // F-025 AC-12.7; a resident has his own limit (com.hsp.flat, FamilyAddLimit)
+            limit.takeOnFlat(caller); // F-025 AC-12.7, B-116: every number that is looked at counts, whatever becomes of the request; a resident has his own limit (com.hsp.flat, FamilyAddLimit)
         }
-        commands.refuseNumberInUse(mobile, null, neutral);
-        addresses.check(email, null, Set.of(residentRole), emailField);
+        try {
+            commands.refuseNumberInUse(mobile, null, neutral);
+            addresses.check(email, null, Set.of(residentRole), emailField);
+        } catch (HspException e) {
+            if (!neutral) {
+                limit.refusedOnFlat(caller, PeopleAdminLimit.Kind.INVITE, e);
+            }
+            throw e;
+        }
         Instant now = clock.instant();
         Person person = persons.save(new Person(name.strip(), mobile, email));
         Member member = new Member(person, EnumSet.of(residentRole), null, MemberStatus.INVITED, caller.personId(), now, now.plus(inviteTtl));
@@ -283,7 +290,7 @@ public class ResidentAccessService {
     @Transactional(readOnly = true)
     public com.hsp.common.paging.PageResponse<UnlinkedResident> unlinkedResidents(com.hsp.common.paging.PageQuery page) {
         var pageable = page.toPageable(Map.of("name", "person.name"), org.springframework.data.domain.Sort.by("person.name"), "id");
-        var found = members.search("", 2, 0, clock.instant(), "", "", "", "", "", pageable);
+        var found = members.search("", 2, 0, clock.instant(), "", "", EmailAddress.SQL_FORMAT, "", "", "", pageable);
         return com.hsp.common.paging.PageResponse.of(found, ResidentAccessService::unlinked);
     }
 

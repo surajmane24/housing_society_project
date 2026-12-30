@@ -1,5 +1,7 @@
 package com.hsp.report.controller;
 
+import com.hsp.common.limit.LimitedRequest;
+import com.hsp.common.limit.RequestLimit;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.report.dto.DashboardCollections;
 import com.hsp.report.dto.DashboardComplaints;
@@ -26,18 +28,21 @@ public class DashboardController {
 
     @GetMapping("/collections")
     @PreAuthorize("hasAuthority('DUES_VIEW')")
+    @RequestLimit(LimitedRequest.READS)
     public DashboardCollections collections(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
         return service.collections(CurrentUser.require(), month);
     }
 
     @GetMapping("/income-expenses")
     @PreAuthorize("hasAuthority('EXPENSES_VIEW')")
+    @RequestLimit(LimitedRequest.READS)
     public DashboardIncomeExpenses incomeExpenses(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
         return service.incomeExpenses(CurrentUser.require(), month);
     }
 
     @GetMapping("/complaints")
     @PreAuthorize("hasAuthority('COMPLAINTS_MANAGE')")
+    @RequestLimit(LimitedRequest.READS)
     public DashboardComplaints complaints(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
         return service.complaints(month);
     }

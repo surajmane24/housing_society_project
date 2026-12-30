@@ -14,6 +14,7 @@ import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -67,7 +68,7 @@ class OneTimeTimingIT extends AbstractIntegrationTest {
         assertThat(issueMs).as("issue within 60 s (AC-2.8)").isLessThan(60_000);
     }
 
-    /** AC-7.7: the requests cost at most 20 % of the issue (the hook timed again alone on the same bills) and every Inbox item exists within 1 minute. */
+    /** AC-7.7: the requests cost at most 20 % of the issue (the hook timed again alone on the same bills, the middle of three) and every Inbox item exists within 1 minute. */
     @Test
     void issueWithNotifications() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
@@ -83,19 +84,24 @@ class OneTimeTimingIT extends AbstractIntegrationTest {
         String mine = "select count(*) from notification_request where society_id = ? and type = 'CHARGE_ISSUED'";
         assertThat(jdbc.queryForObject(mine, Integer.class, society)).isEqualTo(2000);
 
-        jdbc.update("delete from notification_request where society_id = ? and type = 'CHARGE_ISSUED'", society);
-        long t1 = System.nanoTime();
-        SocietyContext.runAs(society, () -> tx.execute(s -> {
-            hooks.chargeIssued(UUID.fromString(charge), "Lift repair contribution", due);
-            return null;
-        }));
-        long hookMs = (System.nanoTime() - t1) / 1_000_000;
-        assertThat(jdbc.queryForObject(mine, Integer.class, society)).isEqualTo(2000);
+        // three times, and the middle one counts: one pause of the machine is as long as the whole hook (0.25 s) and says nothing about it
+        List<Long> hookTimes = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            jdbc.update("delete from notification_request where society_id = ? and type = 'CHARGE_ISSUED'", society);
+            long t1 = System.nanoTime();
+            SocietyContext.runAs(society, () -> tx.execute(s -> {
+                hooks.chargeIssued(UUID.fromString(charge), "Lift repair contribution", due);
+                return null;
+            }));
+            hookTimes.add((System.nanoTime() - t1) / 1_000_000);
+            assertThat(jdbc.queryForObject(mine, Integer.class, society)).isEqualTo(2000);
+        }
+        long hookMs = hookTimes.stream().sorted().toList().get(1);
 
         long t2 = System.nanoTime();
         nts.expandOnly(society);
         long inboxMs = (System.nanoTime() - t2) / 1_000_000;
-        String line = String.format("OneTimeTimingIT: 2000 flats, issue %d ms (hook %d ms = %.1f %% of the rest), inbox %d ms for 2400 items", issueMs, hookMs, 100.0 * hookMs / Math.max(1, issueMs - hookMs), inboxMs);
+        String line = String.format("OneTimeTimingIT: 2000 flats, issue %d ms (hook %s, middle %d ms = %.1f %% of the rest), inbox %d ms for 2400 items", issueMs, hookTimes, hookMs, 100.0 * hookMs / Math.max(1, issueMs - hookMs), inboxMs);
         log.info(line);
         System.out.println(line);
         assertThat(jdbc.queryForObject("select count(*) from inbox_item where society_id = ? and type = 'CHARGE_ISSUED'", Integer.class, society)).isEqualTo(2400);

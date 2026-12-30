@@ -84,3 +84,62 @@ Design: `docs/features/F-025-login-codes-by-email/02-design.md` (D-1, D-4, D-6, 
 | A second, independent mail sender in `auth` | Two copies of composing, error mapping, limits and Templates |
 | Store the old address in the Delivery | A full address in a table that F-010 keeps free of addresses (AC-8.7, AC-18.3) |
 | One counter with reserved parts | A reservation is a second counter in disguise; three rows are simpler to read and to test |
+
+## Amended 2026-12-28 (Phase 1 fix round, architect): mail classes, held mail, bounded dispatcher, Template variants
+Design: `docs/phases/P1-core/02-design.md` (A-6, A-8, A-10, A-12, A-14). Defaults applied, not approved: D-7, D-10, D-27, D-29.
+1. **Two more mail classes.** `CHANGED`: the message to the old mailbox about a changed login address, 40 a day, taken out of the account mails (now 160). `OPERATOR`: warnings to the operator, 20 a day, sent outside the Notification service. A class never uses a place of another. `ACCOUNT` and `CHANGED` now have a share for each society, with the formula of the other classes.
+2. **Held mail.** When `CHANGED` has no place, the message is not skipped: the Delivery waits with the reason `HELD_FOR_NEXT_DAY`, and the old address is kept in `held_mail` until the send, at most 3 days. This is the one case in which an address from a request is stored.
+3. **A place inside the request.** The code of an address change takes its mail place in the request, all or none, so the person is told at once when none is left.
+4. **The dispatcher is bounded:** 4 threads and 200 waiting sends for each server. A full queue refuses the action with 503 before anything is stored. Login codes keep their own queues (amendment of 2026-12-27).
+5. **Template variants.** A Template may have variants: `<key>.one` is used when the type names a count (`pluralBy`) and the count is 1; `<key>.unnamed` when the request says that the mail must not name the person (an address that is not confirmed). Without the variant the base text is used. The catalogue refuses an `unnamed` text that uses `{name}`.
+
+**As built (developer, 2026-12-28, V38), for the review at gate G-2:**
+- `HELD_FOR_NEXT_DAY` stands on the attempt and the Delivery waits; the attempts of a held message are not used up. While the message waits, its address is in `held_mail` only.
+- **Never lost:** the message is held in the transaction that gives its Delivery back. **Never sent twice:** the worker takes a held Delivery with the lease of every other one, and deletes the row together with the result; a send whose result is not known (the server stopped during it) ends as `INTERRUPTED`, as for every e-mail, and is not repeated.
+- The unnamed texts are in a bundle of their own, `notifications-p1`, with the English ones, because `notifications-f025` waits for an approval of its own. While one text of a mail is a draft the whole mail is English. A request that names nobody is only possible for types that are expanded at once.
+- The start check refuses a type that may go to an unconfirmed address and whose text for it uses `{name}`, in every language.
+
+## Ratified and amended 2026-12-28 (architect, before gate G-2 of the P1 fix round)
+Design: `docs/phases/P1-core/02-design.md` sections 14.3 and 14.5. Default applied and **not approved**: D-40 (it changes D-27).
+
+**Ratified as built (the note "As built" above):** `HELD_FOR_NEXT_DAY` stands on the attempt and the Delivery stays Queued; `notifications-p1` is a bundle of its own with its English texts, and a mail with one draft text is English as a whole; the server definition passes `HSP_NOTIFICATION_UNAPPROVED_BUNDLES` on, and without the variable both bundles count as unapproved. **Rule:** a text that can go out as a mail and is a draft stands in an unapproved bundle in all three languages; a key stands in one bundle only.
+
+**6. Store first: the message to a former mailbox does not depend on the memory of a server (B-112; changes point 2; built 2026-12-28, task T-6.7).** The address of a message of the class `CHANGED` is written to `held_mail` in the transaction of the change, for every such message, and deleted in the transaction that records the result of the send. The worker sends it with its lease, the way it sends a held message; the dispatcher makes no try from memory for this class. The 3 days stay the longest time, and `held_mail` stays the one place where an address from a request is stored. Before this rule a server that stopped between the change and the first try lost the message (Low: nobody outside can choose the moment, but every new version stops the server).
+
+| Alternative | Why not |
+|---|---|
+| Accept it and name it | D-7 promises the former mailbox "always", and it is the one message a person gets when somebody else changed his login address |
+| The server waits at a stop until the dispatcher has sent everything | Helps for an ordinary stop only, not when the process ends at once |
+| Store the address of every mail with an address from a request | The codes of a change need no such care: a lost code is asked for again. Only this message cannot be asked for |
+
+**As built (developer, 2026-12-28, B-112), for the review at gate G-2:** after the commit a thread of the dispatcher asks the worker for this one Delivery (`DeliveryWorker.sendIfDue`, the way of the test message), so nobody waits for the next round and nothing is in memory only. The tries are those of every e-mail of the worker: 4, after 1, 5 and 30 minutes; before it were 3 within 25 seconds. Each try takes a place of the day. A worker that is stopping and cannot start a send any more gives the Delivery back to the queue (for every Channel).
+
+**What stays:** a send whose result is not known ends as `INTERRUPTED` and is not repeated, as for every e-mail. At that one point "never twice" comes before "never lost".
+
+## Amended 2026-12-28 (architect, after gate G-2 of the P1 fix round): the place of a message, its tries, the stop
+Design: `docs/phases/P1-core/02-design.md` section 15. Gate G-2 passed; its findings SEC-G2-1 (Medium), BUG-4 and BUG-5 (Minor) are repaired before the gate closes (backlog B-113 to B-115). Defaults applied and **not approved**: D-41 (it changes D-7 and D-27), D-42, D-43. Not built yet when this note was written; **built 2026-12-29** (T-6.8 to T-6.10, `docs/phases/P1-core/03-dev-notes.md`, "Repairs after gate G-2").
+
+**7. The place of a message to a former mailbox is taken with the change (B-113; changes points 2 and 3).** Before: the place was taken at the send, and a message without one waited for the next day, 3 days at most. A message that waited had no right before a newer one, so it could end without a mail. Now: the transaction that changes a login address takes the place, on the earliest of today and the next two days (India) that has one for the installation and for the share of the society; the Delivery waits for 00:05 of that day. With no place on the three days the change is refused and nothing is changed, the way point 3 refuses the code of a change. The sender takes no place for this class. The operator's command takes no place and is never refused for one: it is the way back for a person whose address was changed against his will. The 40 a day, the share of at least 5 and the 3 days stay.
+
+| Alternative | Why not |
+|---|---|
+| The oldest waiting message first | A newer change no longer passes an older message, but changes made before it still fill the line, and a message at its end waits longer than 3 days |
+| A limit on how often the address of one person can be changed | The next person has a limit of his own |
+| The first message of a person is not counted | Every person has a first one, so the day has no limit any more; these mails go to an address that somebody typed |
+| A few places kept for messages that wait | They fill up the same way, a day later |
+| A place of today only, and no waiting at all | Simpler still, but a society with more changes on one day than its share would be refused although the next day is free |
+
+**What stays possible (Low, accepted):** a Society Admin can use up the places of his own society, and then its people cannot change their login address until the next day. Every such change is recorded, counts in his actions and tells a former mailbox; the operator's way stays open; another society is not touched.
+
+**8. A place belongs to a message, not to a try; a message to a former mailbox is tried for 3 days (B-114).** For every e-mail of the worker the place is taken at the first try; a later try of the same Delivery takes none. The application still cannot lower a counter. A Delivery with a stored address is tried at once, after 1, 5 and 30 minutes and after 2, 6, 12, 24 and 24 hours, 9 tries at most (`ck_delivery_attempts` allows 10), and never after the change is 3 days old; then it is Failed with the reason of the last try. So the two ends of before (3 days without a place, about 36 minutes without a mail server) are one. Every other e-mail keeps its 4 tries. The note "Each try takes a place of the day" of the amendment above is replaced by this point.
+
+**9. An ordinary stop is ordered (B-115).** After the web server has ended its requests and before any bean is destroyed: no new message is taken; a claimed message whose call has not started goes back to the queue; a running call is waited for, 15 seconds in all (`hsp.notification.stop-wait`), and its result is recorded; what runs longer is ended and stays `INTERRUPTED`. The worker, its pool and the dispatcher share this one stop. Rule for later code: a thread that sends for others joins it.
+
+**What stays, unchanged:** a send whose result is not known ends as `INTERRUPTED` and is not repeated. "Never twice" comes before "never lost". After points 7 to 9 that is the case only when the process is ended at once, when the mail server gives no answer within the 15 seconds of a stop, or when the database cannot be reached for the result.
+
+## Amended 2026-12-30 (P1 fix round, batch 8, B-044, developer): stored push tokens
+Design: `docs/phases/P1-core/02-design.md` 5.7, A-13; default D-13, not approved.
+- The token of a phone is stored encrypted (AES-256-GCM, `DataCipher`); the key is in the environment of the application only, its number stands beside each value (V40). It is found by its keyed hash, as before.
+- The application encrypts the rows from before V40 itself, at its start and once an hour. The migration has no key.
+- A token that cannot be read is never deleted: the push is skipped with `NOT_SET_UP`, the log names the number of the key. A wrong key under the number of stored tokens refuses the start.
+- The change of the key: README, "The data key", and the command `rekey-data`.

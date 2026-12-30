@@ -32,7 +32,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
  * F-025, written by the tester: what happens exactly at a limit, one step before it and one after it, at midnight in India, and to a change of an address
- * while something else about the person changes. {@code knownGap_} records an open defect of {@code 04-test-report.md}; turn it round when it is repaired.
+ * while something else about the person changes. A method {@code knownGap_...} records an open defect; there is none now.
  */
 class LoginEmailTesterIT extends AccountTestBase {
 
@@ -165,7 +165,7 @@ class LoginEmailTesterIT extends AccountTestBase {
 
     // ---- a change of the own address and something else at the same time
 
-    /** AC-8.2, 8.7: 15 minutes for the code and 15 for the proof. The proof ends also when the code of the new mailbox is still young. */
+    /** AC-8.2, 8.7 (as changed by B-092): 15 minutes for the code, 15 for naming the new address, and 15 for its code, also when the proof ends before it. */
     @Test
     void theFifteenMinutesOfEachStep() throws Exception {
         LoggedIn me = person(Role.OWNER);
@@ -180,9 +180,10 @@ class LoginEmailTesterIT extends AccountTestBase {
         enter(me, address).andExpect(status().isOk());
         String second = codeTo(address, NEW);
         clock.advance(Duration.ofSeconds(31));
-        refused(finish(me, address, second), 409, "EMAIL_CHANGE_NOT_PROVED");
-        state(me).andExpect(jsonPath("$.step").value("NONE"));
+        refused(enter(me, fresh("other")), 409, "EMAIL_CHANGE_NOT_PROVED"); // the proof ended: no other address with it
         assertThat(storedAddress(me)).isEqualTo(addressOf(me));
+        finish(me, address, second).andExpect(status().isOk()); // the mail says fifteen minutes, and one half has gone
+        assertThat(storedAddress(me)).isEqualTo(address);
     }
 
     /** AC-11.3, 8.10: the person becomes Treasurer while he changes to the mailbox he shares with his wife. The rule of his roles at the end counts. */
@@ -261,6 +262,8 @@ class LoginEmailTesterIT extends AccountTestBase {
         MobileNumber two = TestLogin.randomMobile();
         login.member(one.society(), two, "Second Person", Set.of(Role.OWNER), MemberStatus.ACTIVE);
         owner.update("update person set email = ? where mobile = ?", addressOf(one).toUpperCase(java.util.Locale.ROOT), two.e164());
+        // both confirmed it, so the mails name them; for an address nobody confirmed see UnnamedMailIT (B-097)
+        owner.update("update person set email_confirmed_at = now() where mobile in (?, ?)", one.person().getMobile().e164(), two.e164());
         auth.requestCode(one.person().getMobile(), TestLogin.randomAddress());
         String oneCode = loginCodes.lastCodeTo(addressOf(one)).orElseThrow();
         auth.requestCode(two, TestLogin.randomAddress());
@@ -277,11 +280,11 @@ class LoginEmailTesterIT extends AccountTestBase {
     // ---- the only Society Admin
 
     /**
-     * BUG-1 (Minor, AC-12.3): a device keeps ONE mark. When a second person logs in on the same browser, the mark of the first one is replaced, and he
-     * has no reserve there any more, although he logged in on it within the 90 days. When it is repaired: the last request is a 202.
+     * BUG-1 (B-090, AC-12.3, AC-B090.1): two people log in on one browser, one after the other. When strangers used up the codes of both numbers, the
+     * browser still gets the reserve for each of them. Turned round in the Phase 1 fix round (it recorded that the first person got a 429).
      */
     @Test
-    void knownGap_bug1_onASharedBrowserOnlyTheLastPersonKeepsTheReserve() throws Exception {
+    void bug1_onASharedBrowserEveryPersonKeepsTheReserve() throws Exception {
         LoggedIn admin = person(Role.SOCIETY_ADMIN);
         LoggedIn resident = login.active(admin.society(), Set.of(Role.OWNER));
         String cookie = null;
@@ -299,7 +302,7 @@ class LoginEmailTesterIT extends AccountTestBase {
             }
         }
         assertThat(ask(resident.person().getMobile(), TestLogin.randomAddress(), Device.web(cookie))).as("the last person").isEqualTo(202);
-        assertThat(ask(admin.person().getMobile(), TestLogin.randomAddress(), Device.web(cookie))).as("the one before him").isEqualTo(429);
+        assertThat(ask(admin.person().getMobile(), TestLogin.randomAddress(), Device.web(cookie))).as("the one before him").isEqualTo(202);
     }
 
     /** E-10, AC-10.2: when strangers used up the codes of the only Society Admin, his open session still does everything, an address change included. */

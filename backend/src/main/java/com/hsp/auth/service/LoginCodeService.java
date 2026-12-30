@@ -42,7 +42,7 @@ public class LoginCodeService {
 
     /** What a check of a code gave. */
     public sealed interface LoginOutcome {
-        /** {@code deviceMark}: what this device has to keep ({@link KnownDevices}); null when the access ended at the same moment. */
+        /** {@code deviceMark}: the text this device has to keep ({@link KnownDevices}); null when the access ended at the same moment. */
         record Success(SessionService.IssuedSession session, String deviceMark) implements LoginOutcome {}
 
         record Incorrect(int triesLeft) implements LoginOutcome {}
@@ -65,10 +65,11 @@ public class LoginCodeService {
     private final LoginCodeDispatcher dispatcher;
     private final WrongCodeWatch watch;
     private final KnownDevices devices;
+    private final OperatorPasses passes;
 
     public LoginCodeService(LoginCodeStore store, AccessDirectory directory, SessionService sessions, AdvisoryLock locks,
             AuditLog audit, HmacHasher hasher, HspAuthProperties props, Clock clock, TransactionTemplate tx,
-            LoginCodeDispatcher dispatcher, WrongCodeWatch watch, KnownDevices devices) {
+            LoginCodeDispatcher dispatcher, WrongCodeWatch watch, KnownDevices devices, OperatorPasses passes) {
         this.store = store;
         this.directory = directory;
         this.sessions = sessions;
@@ -81,16 +82,17 @@ public class LoginCodeService {
         this.dispatcher = dispatcher;
         this.watch = watch;
         this.devices = devices;
+        this.passes = passes;
     }
 
     /**
      * Asks for a code. 429 when a limit of BR-6 is hit; nothing is stored then.
      *
-     * @param deviceMark the mark of the device, or null; it is only asked for when the limits of the number are used up (AC-12.3)
+     * @param deviceMark the marks of the device as one text, or null; they only matter when the limits of the number are used up (AC-12.3)
      */
     public OtpResponse requestCode(MobileNumber mobile, String remoteAddress, String deviceMark) {
         String mobileHash = hasher.mobileHash(mobile);
-        String addressHash = hasher.hash("address:" + HmacHasher.addressKey(remoteAddress));
+        String addressHash = hasher.networkHash(remoteAddress);
         Pending pending = tx.execute(status -> {
             // Always this order: first the number, then the address (two requests cannot wait for each other)
             locks.lock(LoginGuard.lockKey(mobileHash));
@@ -101,14 +103,18 @@ public class LoginCodeService {
             if (wrongCodeWait > 0) {
                 throw new HspException(ErrorCode.TOO_MANY_WRONG_CODES, "Wrong-code limit reached").with("retryAfterSeconds", wrongCodeWait);
             }
-            Turn turn = turn(mobileHash, addressHash, devices.isKnown(deviceMark, mobileHash, now), now);
+            // Known: by a mark of the device, or because the operator opened the number for this address. Both look-ups always run (AC-B089.6)
+            boolean knownDevice = devices.isKnown(deviceMark, mobileHash, now);
+            boolean opened = passes.isOpen(mobileHash, addressHash, now);
+            boolean known = knownDevice || opened;
+            Turn turn = turn(mobileHash, addressHash, known, now);
             if (turn.seconds() > 0) {
                 throw new HspException(ErrorCode.RATE_LIMITED, "Limit reached").with("retryAfterSeconds", turn.seconds());
             }
             String code = String.format("%06d", RANDOM.nextInt(1_000_000));
             UUID id = UUID.randomUUID();
             store.insert(id, mobileHash, addressHash, codeHash(id, code), now, now.plus(props.codeTtl()), turn.reserve());
-            return new Pending(id, mobile, code);
+            return new Pending(id, mobile, code, known);
         });
         if (pending == null) {
             throw new IllegalStateException("The transaction template returned nothing");
@@ -126,11 +132,11 @@ public class LoginCodeService {
      * with it proves the mailbox, so the address is confirmed (AC-5.2). The lock of the number comes first, as in a request and in a change of the
      * address (design 7.3), so no session can slip through between "address changed" and "sessions ended".
      *
-     * @param deviceMark the mark the device has already, or null. It proves nothing here; a known one is kept instead of making another
+     * @param deviceMark the marks the device has already, as one text, or null. They prove nothing here; a known one is kept instead of making another
      */
     public LoginOutcome login(UUID codeRequestId, MobileNumber mobile, String code, ClientType client, String remoteAddress, String deviceMark) {
         String mobileHash = hasher.mobileHash(mobile);
-        String addressHash = hasher.hash("address:" + HmacHasher.addressKey(remoteAddress));
+        String addressHash = hasher.networkHash(remoteAddress);
         LoginOutcome outcome = tx.execute(status -> {
             locks.lock(LoginGuard.lockKey(mobileHash));
             Instant now = clock.instant();
@@ -164,6 +170,7 @@ public class LoginCodeService {
             }
             Access access = person.get().access();
             SessionService.IssuedSession session = sessions.create(access, client);
+            passes.end(mobileHash);
             boolean stillActive = directory.recordLogin(access.memberId());
             audit.record(AuditAction.LOGIN, access.societyId(), new AuditLog.Target("member", access.memberId()),
                     Map.of("client", client.name()), access.personId().toString());
@@ -190,26 +197,31 @@ public class LoginCodeService {
         return waitHourAndDay(day, props.wrongCodesPerAddressHour(), props.wrongCodesPerAddressDay(), now);
     }
 
-    /** Whether the number may have a code now: seconds to wait, 0 = yes; {@code reserve}: yes, but only out of the reserve of a known device. */
+    /** Whether the number may have a code now: seconds to wait, 0 = yes; {@code reserve}: yes, but only out of the reserve of the known requests. */
     private record Turn(long seconds, boolean reserve) {}
 
     /**
      * The limits of BR-6 and F-025 AC-12.1 to 12.3. The pause between two codes and the limit of the network address always hold. When the codes of
-     * the number are used up, all of them or those of this network address, a known device may use the reserve of the number.
+     * the number are used up, all of them or those of this network address, a known request may use the reserve of the number:
+     * three in 24 hours, over the devices and the passes of the operator together (B-089).
+     *
+     * <p>B-111 (ADR-006, point 6): what a request that is not known is answered depends only on rows that every number can have. Only a registered number
+     * can have a code from the reserve, so such a code does not count for the pause of a request that is not known. A known request waits after every code.
      */
-    private Turn turn(String mobileHash, String addressHash, boolean knownDevice, Instant now) {
+    private Turn turn(String mobileHash, String addressHash, boolean known, Instant now) {
         Instant dayAgo = now.minus(Duration.ofHours(24));
         List<Asked> asked = store.askedSinceForMobile(mobileHash, dayAgo);
         List<Instant> general = asked.stream().filter(a -> !a.reserve()).map(Asked::at).toList();
         List<Instant> reserve = asked.stream().filter(Asked::reserve).map(Asked::at).toList();
         List<Instant> here = store.createdSinceForMobileAndAddress(mobileHash, addressHash, dayAgo);
 
-        long pause = asked.isEmpty() ? 0 : seconds(Duration.between(now, asked.getLast().at().plus(props.resendAfter())));
+        List<Instant> before = known ? asked.stream().map(Asked::at).toList() : general;
+        long pause = before.isEmpty() ? 0 : seconds(Duration.between(now, before.getLast().plus(props.resendAfter())));
         List<Instant> address = store.createdSinceForAddress(addressHash, now.minus(Duration.ofMinutes(60)));
         long always = Math.max(pause, waitFor(address, props.codesPerAddressHour(), Duration.ofMinutes(60), now));
         long number = Math.max(waitHourAndDay(general, props.codesPerNumberHour(), props.codesPerNumberDay(), now),
                 waitHourAndDay(here, props.codesPerNumberAddressHour(), props.codesPerNumberAddressDay(), now));
-        if (number == 0 || !knownDevice) {
+        if (number == 0 || !known) {
             return new Turn(Math.max(always, number), false);
         }
         long untilReserve = waitFor(reserve, props.deviceReservePerDay(), Duration.ofHours(24), now);

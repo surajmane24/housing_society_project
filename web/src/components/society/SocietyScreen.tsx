@@ -10,6 +10,7 @@ import {
   useSociety,
   type SocietyProfile,
   type SocietyProfileInput,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import { formatDate } from '@hsp/shared/format';
@@ -75,7 +76,7 @@ export function SocietyScreen() {
   const canSeeTax = Boolean(me && hasPermission(me.permissions, 'SOCIETY_VIEW_TAX'));
 
   if (society.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
-  if (!society.data) return <FormAlert>{t('society.loadFailed')}</FormAlert>;
+  if (!society.data) return <FormAlert>{describeFailedRead(society.error, t, t('society.loadFailed'))}</FormAlert>;
   const profile = society.data;
   const stateName = INDIAN_STATES.find((s) => s.code === profile.stateCode)?.name;
   const given = (v?: string) => v || t('structure.notGiven');

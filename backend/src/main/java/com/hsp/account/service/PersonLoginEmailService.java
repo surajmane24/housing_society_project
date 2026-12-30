@@ -60,6 +60,11 @@ public class PersonLoginEmailService {
             });
         } catch (HspException e) {
             changes.recordRefusal(e, id, Path.ADMIN);
+            if (AddressChanges.noPlace(e)) {
+                adminLimit.refusedAsAnAction(caller, PeopleAdminLimit.Kind.ADDRESS, e);
+            } else {
+                adminLimit.refused(caller, PeopleAdminLimit.Kind.ADDRESS, e);
+            }
             throw e;
         }
     }

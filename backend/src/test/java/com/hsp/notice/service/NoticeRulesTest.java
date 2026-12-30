@@ -45,10 +45,6 @@ class NoticeRulesTest {
         return of("cases");
     }
 
-    static Stream<Arguments> reasons() {
-        return of("reasons");
-    }
-
     static Stream<Arguments> searches() {
         return of("searches");
     }
@@ -76,12 +72,6 @@ class NoticeRulesTest {
     }
 
     @ParameterizedTest(name = "{3}")
-    @MethodSource("reasons")
-    void theReasonAnswersAsTheApps(String list, String value, String key, String note) {
-        same(NoticeRules::requireReason, "reason", value, key, note);
-    }
-
-    @ParameterizedTest(name = "{3}")
     @MethodSource("searches")
     void theSearchAnswersAsTheApps(String list, String value, String key, String note) {
         same(NoticeRules::requireSearch, "q", value, key, note);
@@ -99,7 +89,6 @@ class NoticeRulesTest {
     void cleaningChangesNothingElse() {
         assertThat(NoticeRules.clean("\u00a0 <b>Lift</b>  =1+1\u3000", "NEWS", "\r\n **bold**\r\n\rnext\u00a0line  \n", TODAY))
                 .isEqualTo(new NoticeContent("<b>Lift</b>  =1+1", NoticeCategory.NEWS, false, "**bold**\n\nnext\u00a0line", TODAY));
-        assertThat(NoticeRules.requireReason("\u2003Wrong date\u00a0")).isEqualTo("Wrong date");
         assertThat(NoticeRules.requireSearch("\u00a0100% \u3000")).isEqualTo("100%");
         assertThat(NoticeRules.requireSearch(null)).isNull();
         assertThat(NoticeRules.requireSearch("\u00a0")).isNull();

@@ -16,6 +16,7 @@ import {
   type DuesFilters,
   type OpeningBalancesInput,
 } from '../dues';
+import { retryWhenRefusedForAMoment } from '../retry';
 import { useAfterMoneyChange } from './payments';
 
 export const duesKey = ['dues'] as const;
@@ -89,7 +90,7 @@ export const useBulkReminderPreview = (client: HspClient, filters: ReminderFilte
     queryKey: [...reminderKey, 'bulk', filters],
     queryFn: () => previewBulkReminders(client, filters),
     enabled,
-    retry: false,
+    retry: retryWhenRefusedForAMoment,
   });
 
 /** After a reminder: the previews and the flat accounts ("Last reminder") change. */

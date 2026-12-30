@@ -51,6 +51,20 @@ beforeEach(() => {
 afterEach(() => alertSpy.mockRestore());
 
 describe('person on the phone (S-7)', () => {
+  it('B-089 (AC-B089.7): a Society Admin finds these actions and none that frees a number', async () => {
+    const s = setup({ ...admin, permissions: [...ALL, 'PEOPLE_LOGIN_EMAIL'] }, person());
+    await renderApp(<PersonScreen id={ID} />, { fetch: s.fetch });
+    await screen.findByTestId('person-deactivate');
+    const actions = screen.getAllByRole('button').map((b) => b.props.testID);
+    expect(actions).toEqual([
+      'person-edit',
+      'person-change-mobile',
+      'person-change-email',
+      'person-deactivate',
+      'person-back',
+    ]);
+  });
+
   it('a viewer without the number right sees it masked and no buttons', async () => {
     const s = setup(viewer, person({ mobile: undefined }));
     await renderApp(<PersonScreen id={ID} />, { fetch: s.fetch });

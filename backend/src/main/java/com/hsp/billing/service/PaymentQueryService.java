@@ -22,6 +22,7 @@ import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.HspException;
 import com.hsp.common.error.NotFoundException;
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.flat.service.FlatBillingFacts;
@@ -45,8 +46,6 @@ import org.springframework.transaction.annotation.Transactional;
 /** The committee's reads of payments (F-005 US-3, US-6): the preview, the list with totals, the details. */
 @Service
 public class PaymentQueryService {
-
-    static final Map<String, String> SORT_PATHS = Map.of("receiptNumber", "receiptNumber", "receivedOn", "receivedOn", "amount", "amount", "flatLabel", "flatLabel");
 
     private final PaymentRepository payments;
     private final FlatDueRepository dues;
@@ -106,7 +105,7 @@ public class PaymentQueryService {
 
     /** The order of the list, also of its file. */
     static Pageable pageable(PageQuery page) {
-        return page.toPageable(SORT_PATHS, Sort.by(Sort.Order.desc("receiptNumber")), "id");
+        return page.toPageableByPaths(FlatLabelOrder.STORED_PATHS, Sort.by(Sort.Order.desc("receiptNumber")), "id");
     }
 
     /** The summary above the list, and the figure "Received" of the dashboard and the reports (F-012 BR-3): the only sum of payments. A reversed payment is never in it. */

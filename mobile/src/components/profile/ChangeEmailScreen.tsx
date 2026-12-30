@@ -1,4 +1,4 @@
-import { describeError, fieldErrorTexts, useLoginEmailChange, useMe } from '@hsp/shared/api';
+import { describeError, fieldErrorTexts, useLoginEmailChange, useMe, describeFailedRead } from '@hsp/shared/api';
 import { formatCountdown } from '@hsp/shared/auth';
 import { emailCodeSchema, newEmailSchema } from '@hsp/shared/validation';
 import { useRouter } from 'expo-router';
@@ -49,7 +49,7 @@ export function ChangeEmailScreen() {
         {title}
         {flow.loadError ? (
           <>
-            <FormAlert>{t('changeEmail.loadFailed')}</FormAlert>
+            <FormAlert>{describeFailedRead(flow.loadError, t, t('changeEmail.loadFailed'))}</FormAlert>
             <Button testID="change-email-retry" variant="outline" label={t('common.tryAgain')} onPress={flow.reload} />
           </>
         ) : (

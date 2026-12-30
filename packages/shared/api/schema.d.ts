@@ -1576,6 +1576,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/test-notification/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["result"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/my-bills": {
         parameters: {
             query?: never;
@@ -2537,6 +2553,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wings": {
         parameters: {
             query?: never;
@@ -2626,6 +2658,12 @@ export interface components {
             description?: string;
             /** Format: date */
             dueDate?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            earlierDuesAmount?: string;
             /** Format: uuid */
             flatId?: string;
             flatLabel?: string;
@@ -3228,7 +3266,7 @@ export interface components {
         ComplaintRemovalForm: {
             reason?: string;
             /** @enum {string} */
-            target: "TITLE" | "DESCRIPTION" | "ENTRY_TEXT" | "RATING_TEXT" | "PHOTO";
+            target: "TITLE" | "DESCRIPTION" | "PLACE" | "ENTRY_TEXT" | "RATING_TEXT" | "PHOTO";
             /** Format: uuid */
             targetId?: string;
         };
@@ -3966,6 +4004,8 @@ export interface components {
             photos: components["schemas"]["ResidentPhoto"][];
             place?: string;
             /** Format: date-time */
+            placeRemovedAt?: string;
+            /** Format: date-time */
             raisedAt: string;
             raiser: components["schemas"]["HandlerRaiser"];
             raiserActions?: components["schemas"]["ResidentActions"];
@@ -4009,7 +4049,7 @@ export interface components {
             /** Format: int32 */
             removedCount?: number;
             /** @enum {string} */
-            removedKind?: "TITLE" | "DESCRIPTION" | "COMMENT" | "NOTE" | "RESOLUTION_NOTE" | "REASON" | "RATING_TEXT" | "PHOTO";
+            removedKind?: "TITLE" | "DESCRIPTION" | "PLACE" | "COMMENT" | "NOTE" | "RESOLUTION_NOTE" | "REASON" | "RATING_TEXT" | "PHOTO";
             /** Format: int32 */
             round: number;
             /** Format: date-time */
@@ -4316,6 +4356,8 @@ export interface components {
             code: string;
             /** Format: uuid */
             codeRequestId: string;
+            /** @description MOBILE only: the deviceMark this phone has, sent back as it is, so that the phone stays known for the other people who logged in on it. Ignored on WEB, which has a cookie. An unknown, damaged or longer one is ignored, never refused. */
+            deviceMark?: string;
             mobile: string;
         };
         MeDto: {
@@ -4772,14 +4814,14 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             result?: string | null;
         };
         NotificationLogDelivery: {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "QUEUED" | "HELD" | "SENT" | "FAILED" | "SKIPPED";
         };
@@ -4790,7 +4832,7 @@ export interface components {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "QUEUED" | "HELD" | "SENT" | "FAILED" | "SKIPPED";
             title?: string | null;
@@ -4951,6 +4993,8 @@ export interface components {
              */
             outstanding?: string;
             overdue?: boolean;
+            /** @enum {string} */
+            paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
             title?: string;
         };
         OpeningBalanceInput: {
@@ -5008,7 +5052,7 @@ export interface components {
             setupVersion?: number;
         };
         OtpRequest: {
-            /** @description Phone only: the deviceMark of the last login on this phone. The web app has it in a cookie that scripts cannot read. An unknown one is ignored. */
+            /** @description Phone only: the deviceMark of the last login on this phone, sent back as it is. The web app has it in a cookie that scripts cannot read. An unknown, damaged or longer one is ignored, never refused. */
             deviceMark?: string;
             mobile: string;
         };
@@ -5598,6 +5642,8 @@ export interface components {
             photos: components["schemas"]["ResidentPhoto"][];
             place?: string;
             /** Format: date-time */
+            placeRemovedAt?: string;
+            /** Format: date-time */
             raisedAt: string;
             rating?: components["schemas"]["ResidentRating"];
             /** Format: int32 */
@@ -5674,6 +5720,10 @@ export interface components {
         SendReminderRequest: {
             /** Format: uuid */
             requestKey: string;
+        };
+        ServerStatus: {
+            /** @enum {string} */
+            status: "UP";
         };
         SkippedFlat: {
             /** Format: uuid */
@@ -5811,16 +5861,18 @@ export interface components {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
-            status: "SENT" | "NOT_SENT";
+            status: "SENDING" | "SENT" | "NOT_SENT";
         };
         TestNotificationResult: {
+            /** Format: uuid */
+            id: string;
             results: components["schemas"]["TestChannelResult"][];
         };
         TokenResponse: {
             accessToken: string;
-            /** @description After a login on MOBILE: keep it in the secure store and send it with every code request */
+            /** @description After a login on MOBILE: an opaque text. Keep it as it is in the secure store and send it with every code request and every login */
             deviceMark?: string;
             /** Format: int64 */
             expiresInSeconds: number;
@@ -8800,6 +8852,28 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestNotificationResult"];
+                };
+            };
+        };
+    };
+    result: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
             /** @description OK */
             200: {
                 headers: {
@@ -10619,6 +10693,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SocietyProfile"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServerStatus"];
                 };
             };
         };

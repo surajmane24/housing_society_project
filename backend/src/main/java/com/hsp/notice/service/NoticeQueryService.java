@@ -41,19 +41,19 @@ public class NoticeQueryService {
     private final NoticeReaders readers;
     private final NoticeReadService reads;
     private final NotificationReadState inbox;
-    private final NoticeCommandService commands;
+    private final NoticePublishLimits limits;
     private final NoticeFiles files;
     private final NoticeViews views;
     private final Clock clock;
 
-    NoticeQueryService(NoticeRepository notices, NoticeVisibility visibility, NoticeReaders readers, NoticeReadService reads, NotificationReadState inbox, NoticeCommandService commands,
+    NoticeQueryService(NoticeRepository notices, NoticeVisibility visibility, NoticeReaders readers, NoticeReadService reads, NotificationReadState inbox, NoticePublishLimits limits,
             NoticeFiles files, NoticeViews views, Clock clock) {
         this.notices = notices;
         this.visibility = visibility;
         this.readers = readers;
         this.reads = reads;
         this.inbox = inbox;
-        this.commands = commands;
+        this.limits = limits;
         this.files = files;
         this.views = views;
         this.clock = clock;
@@ -92,7 +92,7 @@ public class NoticeQueryService {
     /** AC-4.1, 4.6: the numbers of the two confirmations before publishing. */
     public NoticeAudience audience(CurrentUser caller) {
         long recipients = readers.all().stream().filter(r -> !r.memberId().equals(caller.memberId())).count();
-        var room = commands.urgentRoom();
+        var room = limits.room(true, clock.instant().truncatedTo(ChronoUnit.MICROS));
         return new NoticeAudience((int) recipients, room.left(), room.nextAt());
     }
 
