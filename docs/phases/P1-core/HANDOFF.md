@@ -1891,3 +1891,66 @@ Plan check: Phase 1 fix round in plan ✅, batch 10 Built ✅, branch ✅, step 
 > 9. Write "Batch 11" in `docs/phases/P1-core/03-dev-notes.md` with every criterion marked done, not done or partly, with its test, the list of the lists that sort by flat label, and every older test with a changed expectation (also renamed ones and those of web, phone and shared); add new reusable pieces to `docs/FEATURE_REGISTRY.md`; set batch 11 to "Built" in `fix-round-plan.md` (section 2 step 8 and the table of section 3) and a line in the status log of `docs/PROJECT_PLAN.md`; append your note to `HANDOFF.md`; push; wait for CI and write down the time of each job (limit 13 minutes). Next is the **tester** for the **final run** (step 9, sections 7 and 7a of the plan), then the security tester. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for the tester.
 >
 > Report back: each task with its commit, the criteria met and not met, the lists that sort by flat label, the older tests with a changed expectation, the CI run with the time of each job, open questions, and the block.
+
+---
+## 2026-12-30 06:20 — developer → tester, final run
+**Feature:** Phase 1 phase-end fix round, step 8, batch 11  **Stage result:** DONE
+**Plan status set to:** batch 11 "Built", all batches built; next step 9
+**Branch:** `phase/P1-phase-end-fix-round`  **Last commit of the code:** `f6bd31da`; the commit with this note changes documents only  **Pushed:** yes
+
+### What I did
+- B-043 (with V42), B-022, B-087, B-104, the pictures of B-024 and the test of B-007 O-4: 16 of 16 criteria met (`03-dev-notes.md`, "Batch 11", section 5). One migration, V42.
+- 128 pictures in Hindi and Marathi, each looked at; what is wrong in them is listed (section 8).
+- CI 52647358100 green in all ten jobs; times, and why a job was slower in batch 10, in section 10.
+
+### Self-verification
+- Input items covered: 6 of 6. **B-024 stays open** (nobody has read the texts for the product owner). DC-1 to DC-17 open, not run.
+- Older tests with a changed expectation: two (section 6). Nothing removed, skipped or loosened.
+
+### Instructions for the tester
+1. Read: `fix-round-plan.md` sections 7 and 7a, then `03-dev-notes.md` "Batch 7, run 7a" to "Batch 11", then `04-test-report.md`.
+2. Do: the final run, as in the prompt below.
+3. Reuse: `tools/load-test`, `infra/server/smoke.sh`, `web/README.md` for a stack of your own, `pnpm --filter @hsp/web e2e:pictures`.
+4. Watch out for: V42 writes five tables anew, so the time of the update with much data is new and was never measured; "System status" behind the proxy was asked by `smoke.sh` only, not in a browser; B-065 changed the memory, so the figure of the load test may move.
+
+### What I am least sure about
+- How long V42 takes on a large society, and how much disk it needs meanwhile.
+- The words in Hindi and Marathi; several things have more than one name (section 8).
+
+### Open questions / blockers
+- None blocks the final run. For the Manager: B-123 to B-127 and the new **B-128 to B-132** need a place.
+- Product owner, at the end of the round: D-1 to D-53, none approved; who reads the pictures of B-024.
+
+Plan check: Phase 1 fix round in plan ✅, batch 11 Built ✅, branch ✅, step 9 → next: tester (final run).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | Phase 1 phase-end fix round, **step 9: final run**, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-53, none approved; name a reader for the Hindi and Marathi pictures (B-024) |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for the **Phase 1 phase-end fix round, step 9: the final run** (`docs/phases/P1-core/`).
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (step 9, sections 3, 7, 7a and 8) → `docs/phases/P1-core/01-requirements.md` → `docs/phases/P1-core/02-design.md` (sections 4, 9 "Final run", 13 and 16) → `docs/phases/P1-core/03-dev-notes.md` ("Batch 7, run 7a" to "Batch 11") → `docs/phases/P1-core/04-test-report.md` (your parts for the two gates) → the newest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), step 8 says "Batch 11: Built", the newest CI run is green in all ten jobs. If not, stop and report BLOCKED.
+> 4. Your task: test the whole round on the last commit and write the part "Final run" into `docs/phases/P1-core/04-test-report.md`:
+>    - **a. All tests:** the full backend suite, the tests of shared, web and phone, lint, type check, format. CI on the last commit counts as the full run; compare the counts and the list of test classes with the source: none twice, none missing. Write down the time of each job (limit 13 minutes).
+>    - **b. Browser tests twice** on a new database of your own, with the application as `hsp_app`.
+>    - **c. The update from V33 with much data** through the migration step, as an owner without superuser rights, up to V42. Write down the time of V42 by itself and the disk it needs; afterwards the lists sort in natural order and every other column is as before.
+>    - **d. The criteria of batches 7 to 11,** each with your own evidence or with a developer's test that you have read: B-107, B-119, B-120, B-121, B-065, B-084, B-069 (7), B-082, B-083, B-085, B-044, B-102, B-106, B-122 (8), B-067, B-074 to B-077, B-072, B-105, B-118 (9), B-048, B-049, B-050, B-052, B-055, B-057, B-059, B-060 (10), B-043, B-022, B-087, B-104, B-007 O-4 and the pictures of B-024 (11). B-048 and B-052 with an Owner with and without a date and a Tenant.
+>    - **e. Screens:** the web screens of Phase 1 at 1280 and 390 px in English, Hindi and Marathi. The findings of `03-dev-notes.md`, "Batch 11", section 8, are known (B-129 to B-131); judge how grave they are.
+>    - **f. Section 7a of the plan, your points:** 5 (Chrome behind the proxy: login, dues, a file up and down, an export, "System status" says "Connected"), 6 (AC-B004.9 measured again, and the load test, because B-065 changed the memory), 8 (normal use never meets the bound of B-120). Look also whether 2 and 3 still hold after batch 7. Points 4 and 7 are the security tester's.
+>    - **g. The inbox time** of `NotificationTimingTesterIT` (B-047).
+>    - **h. B-065 against the real scan service.**
+> 5. Rules that are easy to miss: no test is removed, skipped, loosened or repeated until it passes; if one fails, find the cause. Test only; do not repair product code. Only Critical and Major defects block (ADR-008). A point that cannot be run is "not run" and goes back to the Manager; never report it as passed. B-024 stays open until the product owner or a reader he names has read the pictures.
+> 6. Defaults (D-1 to D-53) are "Default applied, product owner to review". Do not present any default as approved. Hindi and Marathi texts are drafts (D-14). Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks DC-1 to DC-17, IPv6, two servers behind one proxy.
+> 7. The repository is public: a weakness stands in files, tests and commit messages by its **effect only**; no way and no figure of a measurement of an attack. No personal data, no secret, also in no picture. Invented data in every test.
+> 8. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, the data of his database, his `.env`); use a copy, containers and ports of your own, and stop only what you started. The started server definition needs about 2.5 GB of free memory, the load test about 4 GB; nothing heavy next to them. At most two backend test parts at a time, only with 3 GB free, and the scan service never next to a test part. If the memory is not there, say so and mark the point "not run". Node 24 for commits. Stage files by name, no `git add -A`.
+> 9. Set step 9 in `fix-round-plan.md` (your half), add a line to the status log of `docs/PROJECT_PLAN.md`, append your note to `HANDOFF.md`, commit (`P1: test — final run`), push, and wait for CI. Next is the **security-tester** for his final run (section 7 point 2, and 7a points 4 and 7), or the **developer** if a Critical or Major defect is open. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
+>
+> Report back: the verdict, each criterion passed, partly passed, failed or not run, the defects with their severity, the counts of the tests, the time of V42 and of the CI jobs, the load test against its limits, what was not run and why, and the block.

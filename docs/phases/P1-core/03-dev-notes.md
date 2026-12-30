@@ -1583,3 +1583,131 @@ No test was removed without its cases standing somewhere else, none was switched
 No job is above the limit of 13:00. Parts 1 and 4 took longer than in the run before, although this batch adds only 10 and 6 short tests to them; part 4 was at 11:12 in batch 9 too, so the computer of CI makes the difference. **`backend-integration-2` and `-3` have the most room.**
 
 **Self-check list:** 1 viewers: section 4, every reader on the API and the PDF. 2 traps of the design (13.7 rows 2, 14, 16, 18): sections 2, 6 and 8; no text of this batch goes out as a mail. 3 deviations: section 8, none gives a person more to see. 4 inputs: reasons and titles with every kind of space, invisible signs, control characters, Hindi, Marathi and emoji; amounts with commas, `1e2`. 5 screens: not by eye, section 9. 6 nothing weakened: section 7. 7 format, lint and CI green.
+
+# Batch 11 (B-043, B-022, B-087, B-024 part, B-007 point O-4, B-104)
+**Date:** 2026-12-30 · **Round:** step 8, batch 11, the last one · **Design:** `02-design.md` 4 (V42), 5.8, 6, 13.2, 13.7 rows 4, 13, 20 and 24, D-34 · **Commits:** `66cf626c` and `5960939f` (B-043), `bc01f3fa` (B-022), `7b654cbe` (B-087), `52a4ae38` (B-024), `a7ad8639` (B-007), `f6bd31da` (B-104), and the last one with these notes. **One migration: V42.**
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.**
+
+## 1. Task checklist
+- [x] T-11.1 (B-043) · [x] T-11.2 (B-022) · [x] T-11.3 (B-087)
+- [x] T-11.4 (B-024, the pictures; **the item stays open**, nobody has read the texts) · [x] T-11.5 (B-007, O-4 only; DC-1 to DC-17 open, not run) · [x] T-11.6 (B-104)
+
+## 2. How it works now
+- **Natural order (B-043).** `hsp_natural_key` makes small letters and fills every run of digits up to 30 digits. The key stands beside the label in a stored generated column (`wing.code_sort`, `flat.number_sort`, `bill`, `payment` and `bill_run_skip.flat_label_sort`), so no code fills it. `FlatLabelOrder` is the same rule in Java for lists that are not sorted by the database; `NaturalOrderIT` compares the two.
+- **Two labels with the same key** (`A-7` and `A-007`): a second fixed order decides, so no row is lost or doubled between two pages.
+- **What V42 does to a big society's tables:** each of the five `ALTER TABLE` writes its table anew, once, and nobody can read or write that table meanwhile. The time grows with the number of bills and payments, and the disk needs room for a second copy of the table while its step runs. The migration step runs while the server is stopped (ADR-019), so nobody waits for a lock; the stop is longer. **How long on a big society was not measured**; the final run updates a large database.
+- **Rights:** the owner of the tables without superuser rights runs V42. The application role may use the function and the new columns; row level security is unchanged (`RlsInventoryIT`, `PlatformTablesRlsIT`).
+- **"Status" of a due:** "Unpaid", "Partly paid" or "Overdue"; "-" for a row without a state. The API gives `paymentStatus` in an open due (new, nothing taken away).
+- **Flat import (B-022):** errors and warnings stand in the order of the file. A refused file leaves no name on the screen.
+- **Zero byte and long year (B-087):** refused once for every address in `QueryValueGuard`, as 400 with the field: a zero byte in any value, and a day or month whose year has not one to four digits. `QueryValueWalkIT` takes the addresses and their parameters from the running application, so a new search or date field is covered by itself. No other search or year field in an address was left with the fault; dates in a JSON body go another way (section 9).
+- **Payment and status words** break only between words, never inside one (`DataTable`, `wrap: 'words'`).
+- **System status (B-104, default D-34, product owner to review):** `GET /api/v1/status`, with a login, answers `{"status":"UP"}` and `Cache-Control: no-store`. Web and phone ask it. `/actuator` stays closed at the proxy.
+- **The one more renewal on the phone after a 429 (B-007, O-4):** the code was right already; now a test proves it. With the old behaviour put back for a try, two of its three tests failed.
+
+## 3. Every list that sorts by flat label
+| List | Sorted by | Pages |
+|---|---|---|
+| Flats, and every flat picker that uses this list | Database | Yes |
+| Flats export | Database | No |
+| Bills (sort "flat", and third key of the usual order) | Database | Yes |
+| Payments, and their export | Database | Yes / no |
+| Dues list | `FlatLabelOrder`, the whole list before it is cut into pages | Yes |
+| Dues export, flats of a reminder | `FlatLabelOrder` | No |
+| Preview of the monthly bills and of a one-time charge; the new bills get their numbers in this order | `FlatLabelOrder` | No |
+| Skipped flats of a bill run | Database | No |
+| Flats of a charge head, opening balances | `FlatLabelOrder` | No |
+| My bills (choice of the flat), my dues, my payments | `FlatLabelOrder` | No |
+| Flats of a person (people, a person), flats of the person who raised a complaint | `FlatLabelOrder` | No |
+
+**Not by flat label, unchanged:** the wings (by their code as text), the late-fee rows of a bill (by bill number), my flats (no order of its own).
+
+## 4. Files
+- **Backend, new:** `V42__natural_label_order.sql`, `common/paging/FlatLabelOrder`, `common/web/QueryValueGuard`, `common/web/StatusController`
+- **Backend, changed:** the entities `Wing`, `Flat`, `Bill`, `Payment`, `BillRunSkip`; the billing services of the lists in section 3; `FlatImportValidator`, `FlatQueryService`, `FlatResidenceLookup`, `HandlerComplaintViews`; `it-part-1.txt`
+- **Shared, web, phone:** `useHealth`, the contract; `DataTable`, `OpenDuesList`, `billPaymentColumns`, `ImportFlatsScreen`; `DuesListScreen` (phone)
+- **Tests, new:** `NaturalOrderIT`, `PaymentSearchIT`, `QueryValueWalkIT`, `StatusIT`, `renewalAfter429.test.ts`
+- **Tool, new:** `web/e2e/language.pictures.ts` with `pnpm --filter @hsp/web e2e:pictures`; `infra/server/smoke.sh` asks the new address with and without a login
+- Registry updated: yes
+
+## 5. Criteria: 16 of 16 met; AC-B024.2 keeps its item open
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B043.1 | ✅ | `NaturalOrderIT.theListsOfTheCommittee`, `theSkippedFlatsOfARun`, `theListsOfAPerson`, `oneRuleInTheDatabaseAndInJava`; labels stored before V42: `MigrationStepIT.labelsFromBeforeV42GetTheirOrder` (30 digits, zeros in front, no digit, capitals, Hindi letters, the longest label; every other column as before) |
+| AC-B043.2 | ✅ | `NaturalOrderIT.theListsOfTheCommittee` across pages, with two labels of the same key |
+| AC-B043.3 | ✅ | `DuesListIT`, `FlatAccountScreen.test.tsx`; `payments.spec.ts` at 390 px in three languages. On the phone a due has no cell "Status" |
+| AC-B022.1 | ✅ | `FlatImportIT.theMessagesStandInTheOrderOfTheFile` |
+| AC-B022.2 | ✅ | `ImportFlatsScreen.test.tsx`, `import-tester.spec.ts` |
+| AC-B087.1 | ✅ | `DuesAndReminder.test.tsx`, three languages |
+| AC-B087.2 | ✅ | `payments.spec.ts`, `DataTable.test.tsx`; with the old breaking put back for a try the browser check failed |
+| AC-B087.3 | ✅ | `PaymentSearchIT`, `QueryValueWalkIT` |
+| AC-B024.1 | ✅ | `docs/phases/P1-core/pictures/<hi or mr>/<1280 or 390>/`: 32 screens, 128 pictures, 9.2 MB |
+| AC-B024.2 | ✅ invented data; **item open** | Every picture was looked at; the files hold no data beside the picture. **Nobody has read the texts for the product owner.** The phone app waits for the device checks |
+| AC-B007.1 | ✅ | `renewalAfter429.test.ts` |
+| AC-B007.2 | ✅ | DC-1 to DC-17 stay open and not run |
+| AC-B104.1 | ✅ | `smoke.sh` behind the proxy (the address); `auth.spec.ts` in the browser without the proxy (the page says "Connected"). **The page in a browser behind the proxy is point 5 of the final run** |
+| AC-B104.2 | ✅ | `StatusIT`: every role, no login, a wrong, an expired and an ended one, and the database down |
+| AC-B104.3 | ✅ | `smoke.sh`: still 404 |
+| AC-B104.4 | ✅ | `StarterStatus.test.tsx` on web and phone |
+
+## 6. Older tests with a changed expectation
+| Test | Change | Rule |
+|---|---|---|
+| `HealthAndFlywayIT` | V42 is in the list of the versions | AC-B043.1 |
+| `useHealth.test.tsx` | Expects the new address too | AC-B104.1 |
+
+**Only more checks, nothing changed:** `DuesListIT`, `FlatImportIT`, `MigrationStepIT`, `import-tester.spec.ts`, `payments.spec.ts`, `FlatAccountScreen.test.tsx`, `ImportFlatsScreen.test.tsx`, `DataTable.test.tsx`, `StarterStatus.test.tsx` (web, phone), `DuesAndReminder.test.tsx`, `smoke.sh`. None was removed, renamed, skipped or loosened.
+
+## 7. Deviations from the design, and what it did not say
+1. **New bills get their numbers in natural order.** The run used the order of the labels before too; so the bills of the next month are numbered A-2 before A-10. Bills that exist keep their number.
+2. **`paymentStatus` in an open due** is a new field of the API; the cell needs it.
+3. **The guard refuses a zero byte and a long year on every address,** not only in the payments: one correction at the shared place.
+4. **`com.hsp.setup` runs in part 2 of the CI tests,** no longer in part 1 (section 10).
+5. **`/actuator/health` stays in the contract;** no screen asks it any more.
+
+## 8. What the pictures show
+**Repaired, because it belongs to this batch:** the word in the cell "Status" of a due was cut in two at 390 px.
+
+**Complete and readable in both languages and at both widths:** the row "Earlier dues of the flat", the errors of the expense form (vendor, amount without commas), the text of a limit with its waiting time, the card for recording a payment, the change of the address. No raw key and no English sentence was found, except what is listed here.
+
+**Listed, not repaired:**
+| # | What | Where |
+|---|---|---|
+| 1 | "Unpaid" and "Outstanding" are the same word in Hindi and in Marathi, so a bill says it twice in one line | A bill |
+| 2 | Months, dates and AM/PM stay English ("December 2026", "30-Dec-2026"); `sq.ft` too | Everywhere |
+| 3 | At 390 px a column is hidden or an amount runs out of the card; one must scroll sideways. "Status" is hidden, "Still to pay" is cut, "Outstanding" is hidden | My dues, account of a flat, bills, my bills |
+| 4 | One thing has several names. Hindi: four wordings for "overdue", "तिथि" and "तारीख", "फ़्लैट" and "फ्लैट", "ईमेल" and "ई-मेल". Marathi: three for "overdue", for "payment" and for "category", two for "optional" | Several |
+| 5 | A plural for one entry ("1 प्रविष्टियाँ") | Lists, Hindi |
+| 6 | At 1280 px a date breaks after its hyphen, and the name of the society takes three lines in the header; at 390 px the menu takes three to four lines | Bills lists, header |
+| 7 | A **list** that is refused by a limit says only that it could not be loaded, without the waiting time; forms and parts of a page do say it | List screens |
+| 8 | "Choose Files" and "dd-mm-yyyy" come from the browser in its own language | Import, date fields |
+
+## 9. Known limitations and open points
+- **When the database is down, the check of the login fails first, and every address answers "not logged in" instead of a server error.** Effect: "System status" says "Not reachable", which is right; the answer tells nothing. Found with `StatusIT`; it was so before this batch. Not repaired, proposed as B-128.
+- **The end of a rental agreement** has no latest day, so a year of many digits may end in the general "conflict" answer. Read in the code, not tried; it is no field of the shared code of B-087.
+- Items 1 to 7 of section 8 are proposed as B-129 to B-131; the words need the reader of B-024.
+- The pictures show the web only. The Hindi and Marathi texts are drafts (D-14).
+
+## 10. Results
+- **Local** (own copy): the test classes of this batch and the seven that follow a migration; the guard rules; all tests of shared (1,312), web (748) and phone (486), lint, type check, format; in the browser on a stack of its own `payments`, `auth` and `import-tester`. **Not a full run of the backend here**; that is CI.
+- Red on the way, each repaired by its cause: three times a mistake in the new test itself (a column that does not exist, two names for one number in a file, the expected answer when the database is down: section 9).
+- **CI, the full run: 52647358100** (`f6bd31da`, all product code of this batch), green in all ten jobs. 1,929 unit tests; 516 + 710 + 426 + 908 = 2,560 integration tests, none failed, 2 skipped as before; shared 1,312, web 748, phone 486; browser 54 + 42 + 40 = 136. The last commit has documents only.
+
+| Job | Batch 10, last run (52634684959) | Batch 11 (52647358100) |
+|---|---|---|
+| `backend` | 3:17 | 3:39 |
+| `backend-integration-1` | 11:23 | 7:15 |
+| `backend-integration-2` | 5:14 | 6:13 |
+| `backend-integration-3` | 7:36 | 6:03 |
+| `backend-integration-4` | 6:46 | 11:49 |
+| `frontend` | 4:58 | 4:22 |
+| `e2e-1` | 7:10 | 6:51 |
+| `e2e-2` | 7:24 | 6:19 |
+| `e2e-3` | 7:12 | 6:16 |
+| `server` | 4:04 | 3:24 |
+
+No job is above the limit of 13:00. `backend-integration-4` has the same 138 classes and one test more; it swings between 6:46 and 11:49. Its slow runs have nearly every class slower, and `OperatorWarningsIT` alone takes about two minutes more in them (162 and 169 seconds against 38). **It is the job nearest to the limit on a slow computer**; that class does the same work in both (as many lines in the log, spread evenly over its tests), so no single wait was found; why it slows down more than the others is open.
+
+**Why `backend-integration-1` was slower in batch 10.** The same 95 classes took 433 seconds of tests in the last run of batch 9 (52620127998), 596 in 52632286280 and 613 in 52634684959. The three new classes of batch 10 add about 4 seconds. The split and the number of application starts (12) were the same; nearly every class was slower by about a quarter, and in the first of the two slow runs `DuesTimingIT` alone waited about a minute more. **So it was a slower computer of CI, no new test and no other split.** Because the update test of V42 would have added to part 1, `com.hsp.setup` moved to part 2, which had room. Nothing was dropped or shortened.
+
+**Self-check list:** 1 viewers: the lists show each person the same rows as before, in another order (`NaturalOrderIT.theListsOfAPerson`, the older tests of each list unchanged); the status address: every role. 2 traps (13.7 rows 4, 13, 20, 24): sections 2, 5 and 6. 3 deviations: section 7, none gives a person more to see. 4 inputs: zero byte, long year, odd labels. 5 screens: by eye at 390 and 1280 px in Hindi and Marathi (section 8); English by the browser tests. 6 nothing weakened: section 6. 7 clean push: format, lint and CI green.
