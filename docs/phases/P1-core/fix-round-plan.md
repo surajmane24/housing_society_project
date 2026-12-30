@@ -254,7 +254,7 @@ Security at the final run: B-048 and B-052 with an owner with and without a date
 7. **B-100** may be done with the change of the same code when it costs nothing; otherwise Phase 2.
 
 ## 5. Defaults applied (D-1 to D-53)
-**APPROVED by the product owner on 2026-12-30, all 53 (D-1 to D-53), in writing: "I accept all".** This line is the state. "None is approved" and "product owner to review" in the table below, and at these 53 in older documents, were true when they were written. The approval does not cover the defaults of the features (section 8.3), and D-14 approves the way (drafts, mails in English), not the Hindi and Marathi texts.
+**APPROVED by the product owner on 2026-12-30, all 53 (D-1 to D-53), in writing: "I accept all".** This line is the state. "None is approved" and "product owner to review" in the table below, and at these 53 in older documents, were true when they were written. The defaults of the features have their own approval (section 8.3). D-14 approves the way (drafts, mails in English), not the Hindi and Marathi texts.
 
 | # | Item | Default |
 |---|---|---|
@@ -344,7 +344,7 @@ They need about 2.5 GB of free memory for the definition and nothing heavy next 
 All items of section 3; the final run of section 7. State 2026-12-28: batches 1 to 4 closed at gate G-1 (10 items); 40 items, gate G-2 and the final run pending. After the reports of gate G-2: five more items (B-113 to B-117), repaired before the gate closes. **State 2026-12-29: gate G-2 closed, batches 1 to 6 closed (26 items), 36 items and the final run open.** **State 2026-12-30: signed off, 60 items closed, B-007 and B-024 open.**
 
 ### 8.3 Left after the round: only the product owner can do these. Not run, not passed
-State 2026-12-30, after his first answers. The check of every phase-end condition: `06-manager-review.md`, part "Sign-off of Phase 1".
+State 2026-12-31, after his answers. The check of every phase-end condition: `06-manager-review.md`, part "Sign-off of Phase 1".
 
 | What | Needed before |
 |---|---|
@@ -354,10 +354,10 @@ State 2026-12-30, after his first answers. The check of every phase-end conditio
 | An e-mail address for every Society Admin | First real society |
 | Phone checks: F-001 AC-7.3 and 7.5, DC-1 to DC-5 and DC-7 to DC-17, iPhone check (DC-6 is with F-026); DC-10 also needs a Firebase project and an Apple membership | First mobile release |
 | README setup on a clean Windows computer in under 30 minutes (B-036). **Not run, not passed** | **Moved by the product owner on 2026-12-30:** after Phase 1, after the features that are still pending, to be named by him |
-| Required CI jobs (B-088), ten names since batch 7: `backend`, `backend-integration-1`, `-2`, `-3`, `-4`, `frontend`, `e2e-1`, `e2e-2`, `e2e-3`, `server`. **Not answered, not set** (read from GitHub 2026-12-30) | Phase 1 sign-off: set, or refused by him |
+| Required CI jobs (B-088), ten names since batch 7: `backend`, `backend-integration-1`, `-2`, `-3`, `-4`, `frontend`, `e2e-1`, `e2e-2`, `e2e-3`, `server`. **Not answered, not set** (read from GitHub 2026-12-30 and 2026-12-31): **the only blocker of the sign-off that is left** | Phase 1 sign-off: set, or refused by him |
 | Public or private repository | **Answered 2026-12-30: public for now,** because GitHub restricts CI on private repositories. Proposal: look at it again before the first real society |
 | Reading and approval of the Hindi and Marathi texts (F-025 Q19, B-024) | First real society |
-| Review of the defaults of F-006 (Q1 to Q13), F-007 (Q1 to Q19), F-008 (Q1 to Q25), F-009 (Q1 to Q32), F-012 (Q1 to Q23), F-025 (Q1 to Q17, Q19, N-1 to N-17). **Not answered.** One page for it: [`defaults-to-review.md`](defaults-to-review.md). Section 5 (D-1 to D-53) is approved since 2026-12-30 | Phase 1 sign-off |
+| Review of the defaults of F-006 (Q1 to Q13), F-007 (Q1 to Q19), F-008 (Q1 to Q25), F-009 (Q1 to Q32), F-012 (Q1 to Q23), F-025 (Q1 to Q17, Q19, N-1 to N-17). **APPROVED by the product owner on 2026-12-31, all 147:** [`defaults-to-review.md`](defaults-to-review.md). Not covered: the legal meaning of "defaulter" (B-141). Section 5 (D-1 to D-53) is approved since 2026-12-30 | Phase 1 sign-off |
 | F-012.1 (bank statement upload): planned or not | **Answered 2026-12-30: planned, the next feature** (`PROJECT_PLAN.md` section 3, Phase 2) |
 | Limit of the late fee, asked from the auditor of the society (F-005 Q9) | Late fee switched on |
 

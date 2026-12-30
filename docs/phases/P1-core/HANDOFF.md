@@ -2360,3 +2360,39 @@ Plan check: F-012.1 in plan ✅, deps ✅, branch ✅, no scope added without yo
 
 **Copy-paste prompt (with your answers):**
 > Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, `docs/phases/P1-core/06-manager-review.md` (part "Sign-off of Phase 1") and the newest note in `docs/phases/P1-core/HANDOFF.md`. My answers: B-088: …; feature defaults: …; may the design of F-012.1 begin before the sign-off: …. Record them, check B-088 on GitHub, sign off Phase 1 if nothing blocks any more, wait for all ten CI jobs and open the pull request to `housing_society_1`. After my merge the next feature is F-012.1.
+
+---
+## 2026-12-31 — manager → product owner (sign-off of Phase 1, second check)
+**Feature:** Phase 1, sign-off  **Stage result:** NOT SIGNED OFF YET, one blocker left (B-088)
+**Plan status set to:** Phase 1 not signed off; F-012.1 "Requirements done", design running
+**Branch:** `phase/P1-sign-off`. No pull request until Phase 1 is signed off
+
+### What I did
+- Recorded your approval of all 147 feature defaults ("yes, accept all 147 feature defaults as they are") in `defaults-to-review.md`, the review, the round plan and the plan.
+- Kept apart what it does not cover: the legal meaning of "defaulter" (new B-141, before the first real society), the Hindi and Marathi texts (B-024), F-012.1 Q1 to Q13.
+- Recorded the approach of F-012.1 ("yes, go with one general reader"): `.xlsx` and `.csv`, layout remembered for each bank account, no code for a single bank, no PDF or `.xls` in the first version. Its design runs on its own branch before the sign-off, at your request; I did not touch that branch.
+- Read the rule of `housing_society_1` on GitHub again: a pull request is required, no CI job is. I changed no setting.
+
+### Open, waiting on the product owner
+1. **The only blocker: B-088.** On GitHub: Settings → Rules → Rulesets → "protected" → "Require status checks to pass" → add `backend`, `backend-integration-1`, `backend-integration-2`, `backend-integration-3`, `backend-integration-4`, `frontend`, `e2e-1`, `e2e-2`, `e2e-3`, `server` → save. Or say that you do not want it.
+2. For F-012.1, before the matching is built: two real statements made anonymous, or as many as you can get. Never a real one in the repository.
+3. Before the first real society: B-141, the reader for B-024, the mail provider (Q18).
+
+### For whoever merges this branch and F-012.1
+Both change `PROJECT_PLAN.md`. The version of `phase/P1-sign-off` counts, except for the stage of F-012.1.
+
+Plan check: Phase 1 sign-off in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner**, then `manager` |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ❌ No: waiting on B-088, set or refused |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | Point 1 above |
+| **Waiting on you** | B-088 |
+
+**Copy-paste prompt (when B-088 is set or refused):**
+> Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, `docs/phases/P1-core/06-manager-review.md` (part "Sign-off of Phase 1") and the newest note in `docs/phases/P1-core/HANDOFF.md`. My answer to B-088: set / I do not want it. Look at the rule on GitHub, record it, sign off Phase 1 if nothing else blocks, wait for all ten CI jobs and open the pull request to `housing_society_1`.

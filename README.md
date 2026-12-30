@@ -328,6 +328,7 @@ The start-up check looks at settings only. **A server that starts is not a permi
 - B-091 and B-097 (the former mailbox is always told; a mail to an address nobody confirmed names nobody): built and checked in the Phase 1 fix round; the figures are approved by the product owner (2026-12-30)
 - B-089, B-090 and B-095 (nobody can be kept out of his account by requests of somebody else): built and checked in the Phase 1 fix round; how the operator frees a number is approved by the product owner (2026-12-30)
 - B-065 (virus check of uploaded PDFs): built and checked in the Phase 1 fix round; its figures are approved by the product owner (2026-12-30)
+- B-141: the legal meaning of the word "defaulter" (the "defaulters list" of the reports) is checked by somebody who knows the law: **not done**
 - B-125 (a warning when the virus signatures are old) and B-124 (two texts that still say that PDFs are not checked): **not built yet**
 
 Before a second society uses the same server: B-137 (several callers together): **not built yet**.

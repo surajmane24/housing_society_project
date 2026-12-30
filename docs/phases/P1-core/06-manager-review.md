@@ -281,28 +281,32 @@ Before 2026-12-30: none was approved. Look first at D-46, D-41, D-6, D-4, D-24 a
 See the end of the note "manager → product owner (B-139 closed, pull request)" in `HANDOFF.md`.
 
 ---
-# Part "Sign-off of Phase 1": first check
-**Date:** 2026-12-30 · **Mode:** phase sign-off (ADR-008) · **State:** `f392bfe4` on `housing_society_1` · **Branch:** `phase/P1-sign-off`
+# Part "Sign-off of Phase 1"
+**Date:** 2026-12-30, second check 2026-12-31 · **Mode:** phase sign-off (ADR-008) · **State:** `f392bfe4` on `housing_society_1` · **Branch:** `phase/P1-sign-off`
 
-## Verdict: NOT SIGNED OFF YET. Two answers of the product owner are missing
-Nothing technical blocks: no Critical or High finding and no Critical or Major defect is open, and all nine features are Done and merged. The plan asks for four things of the product owner before this sign-off. Two are settled, two are not:
+## Verdict: NOT SIGNED OFF YET. One thing is left: B-088
+Nothing technical blocks: no Critical or High finding and no Critical or Major defect is open, and all nine features are Done and merged. The plan asks for four things of the product owner before this sign-off. Three are settled, one is not (state 2026-12-31):
 | # | Condition of the plan | State | Who can remove it |
 |---|---|---|---|
-| 1 | B-088: the ten CI jobs are required for a merge, or he refuses it | **OPEN, blocks.** Read from GitHub on 2026-12-30: the rule of `housing_society_1` asks for a pull request and forbids deleting and force-pushing; it names no job | Only the product owner, in the settings of the repository, or by saying no |
-| 2 | Review of the 147 feature defaults (F-006, F-007, F-008, F-009, F-012, F-025) | **OPEN, blocks.** One page: [`defaults-to-review.md`](defaults-to-review.md) | Only the product owner, with one sentence |
+| 1 | B-088: the ten CI jobs are required for a merge, or he refuses it | **OPEN, the only blocker left.** Read from GitHub on 2026-12-30 and again on 2026-12-31, unchanged since 2026-12-10: the rule of `housing_society_1` asks for a pull request and forbids deleting and force-pushing; it names no job | Only the product owner, in the settings of the repository, or by saying no |
+| 2 | Review of the 147 feature defaults (F-006, F-007, F-008, F-009, F-012, F-025) | **Approved by him on 2026-12-31,** all 147: [`defaults-to-review.md`](defaults-to-review.md) | |
 | 3 | B-036: timed setup on a clean Windows computer | **Moved by him on 2026-12-30.** Not run, not passed, blocks no longer | |
 | 4 | Public or private repository | **Answered 2026-12-30:** public for now | |
 
-When both answers are there, the Manager records them on this branch, signs off and opens the pull request.
+When B-088 is set or refused, the Manager looks at GitHub again, signs off on this branch and opens the pull request.
 
-## 1. Answers of the product owner, 2026-12-30
+## 1. Answers of the product owner, 2026-12-30 and 2026-12-31
+As the coordinating session passed them on.
+
 | Question | Answer | Effect |
 |---|---|---|
-| Defaults D-1 to D-53 | "I accept all" | Approved, all 53. **The question named only these; no feature default is approved by it** |
+| Defaults D-1 to D-53 | "I accept all" | Approved, all 53. **The question named only these** |
 | B-036 | "this we will do after the phase 1 and there are some 2-3 feature are pendding after doing that" | Moved: after Phase 1, after the features that are still pending, to be named by him |
 | Public or private | He keeps it public for now, because GitHub restricts CI on private repositories | Decided. The rules for public texts stay: no personal data, no secrets, weaknesses by their effect only. **Proposal:** look at it again before the first real society |
 | F-012.1 (bank statement upload) | "yes for now will focus on the F-012.1" | Planned, the next feature; row in `PROJECT_PLAN.md`, Phase 2 |
-| B-088, feature defaults, the reader for B-024 | none yet | Open |
+| The 147 feature defaults (2026-12-31) | "yes, accept all 147 feature defaults as they are" | Approved, all 147. Not covered: the legal meaning of "defaulter" (F-012 Q4), which nobody has checked (new **B-141**, before the first real society); the Hindi and Marathi texts themselves (B-024); F-012.1 Q1 to Q13 |
+| Approach of F-012.1 (2026-12-31) | "yes, go with one general reader" | One reader for `.xlsx` and `.csv`; the layout is remembered for each bank account; no code for a single bank. PDF and `.xls` are not in the first version. **The design runs on its own branch before the sign-off of Phase 1, at his request** |
+| B-088, the reader for B-024 | none yet | Open |
 
 ## 2. Every phase-end check of Phase 1 (`PROJECT_PLAN.md` section 3)
 States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read documents, code and GitHub; I started no test and no server for this check.
@@ -323,8 +327,8 @@ States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read 
 | 13 | F-025: merged; B-010, B-017, B-045 and the limit part of B-014; B-089 to B-099 done | **Met** | #29; batches 1, 4, 5 and 6 |
 | 14 | B-004 with B-015, B-028, B-030, B-046, B-093 | **Met** in tests; on a real server **not run** | Batches 2 to 4, job `server`; row 18 |
 | 15 | B-013 (one switched-off test), with B-006 | **Moved to Phase 2, first batch,** by the product owner: D-12, approved 2026-12-30 | `PeopleTesterIT`, the only switched-off test |
-| 16 | Defaults of the features reviewed | **Open, blocks** | `defaults-to-review.md` |
-| 17 | B-088 set or refused | **Open, blocks** | Settings read on 2026-12-30 |
+| 16 | Defaults of the features reviewed | **Met** 2026-12-31 | `defaults-to-review.md`: all 147 approved. The law behind "defaulter" is not checked (B-141, before the first real society) |
+| 17 | B-088 set or refused | **Open, blocks** | Settings read on 2026-12-30 and 2026-12-31: no job is required |
 | 18 | Mail provider (Q18), OC-1 to OC-8, a login from a real mailbox, a warning in a real mailbox (B-073), a real server with domain and certificate | **Not run** | The plan needs them before a server or the first real society, not for this sign-off |
 | 19 | Phone checks: F-001 AC-7.3 and 7.5, DC-1 to DC-5, DC-7 to DC-17, iPhone (B-007, B-041); DC-6 went to F-026 | **Not run** | The plan runs them after the web app is complete, before any mobile release (F-003 Q18, M2) |
 | 20 | Timed setup, AC-1.6 = AC-8.9 (B-036) | **Moved** by the product owner 2026-12-30. Not run, not passed | Section 1 |
@@ -335,13 +339,13 @@ States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read 
 - **Open Medium items** B-125, B-136 and B-137 do not block (ADR-008); each has a place.
 - **F-012.1** (bank statement upload) does not block this sign-off: it is the first feature of Phase 2.
 
-**I propose to move neither of the two open conditions.** Both cost the product owner little: B-088 is one setting, and the defaults are one sentence after reading one page. If he does not want required jobs now, "no" is an answer the plan allows. My advice is to set it, because the repository stays public and GitHub enforces the rule there. The defaults could be moved to "before the first real society" by him, because no real society exists; the price is rework in more finished features. That is his decision.
+**I do not waive B-088.** The plan gives it to the product owner: he sets the ten required jobs, or he says no; both end the matter. My advice is to set them, because the repository stays public and a red pull request can be merged today.
 
 ## 4. CI of the merge commit
 Run 52787048789 on `housing_society_1` (`f392bfe4`): **green in all ten jobs** (looked up on GitHub, 2026-12-30).
 
 ## 5. First batch of Phase 2
-F-012.1 first (decided by the product owner); the rest is a proposal. Nothing is started: `PROJECT_PLAN.md` section 3, Phase 2.
+F-012.1 first (decided by the product owner); the rest is a proposal. Of F-012.1 only the design has begun: `PROJECT_PLAN.md` section 3, Phase 2.
 
 ## ▶ START NEXT AGENT
-See the end of the note "manager → product owner (sign-off of Phase 1, first check)" in `HANDOFF.md`.
+See the end of the newest note in `HANDOFF.md`.
