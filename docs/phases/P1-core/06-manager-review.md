@@ -282,9 +282,35 @@ See the end of the note "manager → product owner (B-139 closed, pull request)"
 
 ---
 # Part "Sign-off of Phase 1"
-**Date:** 2026-12-30, second check 2026-12-31, third check 2027-01-01 · **Mode:** phase sign-off (ADR-008) · **State:** `f392bfe4` on `housing_society_1` · **Branch:** `phase/P1-sign-off`
+**Date:** 2026-12-30, second check 2026-12-31, third and fourth check 2027-01-01 · **Mode:** phase sign-off (ADR-008) · **State:** `f392bfe4` on `housing_society_1`, plus the raised packages of `7875f8aa`, checked at `340d177a` · **Branch:** `phase/P1-sign-off`
 
-## Verdict (third check, 2027-01-01): NOT SIGNED OFF. One new blocker: B-142
+## Verdict (fourth check, 2027-01-01): PHASE 1 SIGNED OFF
+The one blocker of the third check, B-142, is gone. Every condition for the sign-off is met, and Phase 1 is closed.
+
+| Condition (ADR-008, `PROJECT_PLAN.md` section 3) | State | Evidence |
+|---|---|---|
+| All features of the phase Done and merged | Met | Section 2, row 1 |
+| No open Critical or High finding | **Met** | B-142, below. The copy of `ws` in Next.js is published as High; the security tester rates it Low here, because production neither loads nor reaches it (B-144). I follow that |
+| No open Critical or Major defect | Met | Backlog; B-143 and B-146 are Minor and concern tests |
+| Conditions of the product owner: B-088, the 147 defaults, B-036, public or private | Met, B-036 moved by him | Section 1 |
+| All ten CI jobs green | **Met** | Run 53038812145 on `340d177a`: ten of ten, looked up on GitHub |
+
+**B-142, checked and closed:**
+- The change is three lines of `pnpm.overrides` in `package.json` and the lock file. No exception, no lower level of the audit, no product code.
+- I ran `pnpm audit --audit-level moderate` myself: no known weakness.
+- `glob` 15 is a new major version for test tools of the phone app: unit tests, lint, type check, web build and phone export are green (`03-dev-notes.md`, step 10b). I did not repeat these; CI ran the tests again.
+- Security tester: PASS WITH RISKS, two Low points (`05-security-report.md`, "Re-check of B-142"). What was not checked is in section 4 of that part.
+- The red run 53033359528 on `c8a6f136`: one job, `backend-integration-2`, in the step of the audit, with exactly these 4 High, 1 Moderate and 1 Low. The other nine jobs were green.
+
+**New numbers:** B-144 (SEC-B142-1, Low, Phase 2, first batch), B-145 (SEC-B142-2, Low, before other people can reach a server), B-146 (the slow first phone test, Minor).
+
+**Can a test hold up a merge now? Yes, two can.** B-143 was red once in CI. B-146 was never red in the 11 CI runs I looked at, but CI always starts without stored results, and the whole file took 9 to 16 s there, with a limit of 15 s for each test. Both become the first developer task of F-012.1, before T-0. They do not block this sign-off: the product is not at fault. If one is red on this pull request, the repair comes here first.
+
+**Signed off does not mean checked everywhere.** Not run and not passed: the load test of 120 minutes for the present code and the repeated load checks of security (B-136); a real server, domain, certificate and mailbox; the phone checks (B-007); the timed setup (B-036). Open: the Hindi and Marathi texts (B-024) and the legal meaning of "defaulter" (B-141). Nobody else may reach a server, and no real society may start, before the points of `PROJECT_PLAN.md` section 3 are done.
+
+**Next:** the pull request is opened when the ten jobs are green on the commit of this review; the product owner merges it; then the developer starts F-012.1.
+
+### State of the third check, 2027-01-01 (kept as it was): NOT SIGNED OFF, one new blocker: B-142
 **All four conditions of the product owner are met.** B-088 is set and closed. What stops the sign-off is new and is not his:
 
 **B-142: four High advisories in one package (`ws`), published on 2026-12-31 between 00:19 and 00:23 UTC,** after the last green run of this branch (52832726440, 2026-12-30). ADR-008 says that an open High finding blocks, and nobody has assessed or repaired this one yet.
@@ -346,7 +372,7 @@ States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read 
 | 15 | B-013 (one switched-off test), with B-006 | **Moved to Phase 2, first batch,** by the product owner: D-12, approved 2026-12-30 | `PeopleTesterIT`, the only switched-off test |
 | 16 | Defaults of the features reviewed | **Met** 2026-12-31 | `defaults-to-review.md`: all 147 approved. The law behind "defaulter" is not checked (B-141, before the first real society) |
 | 17 | B-088 set or refused | **Met** 2027-01-01 | The rule read on GitHub: ten required jobs |
-| 17a | No open Critical or High finding (ADR-008) | **Open, blocks** since 2026-12-31 | B-142: audit of the packages, see the verdict |
+| 17a | No open Critical or High finding (ADR-008) | **Met** 2027-01-01 (was open since 2026-12-31) | B-142 closed, see the verdict |
 | 18 | Mail provider (Q18), OC-1 to OC-8, a login from a real mailbox, a warning in a real mailbox (B-073), a real server with domain and certificate | **Not run** | The plan needs them before a server or the first real society, not for this sign-off |
 | 19 | Phone checks: F-001 AC-7.3 and 7.5, DC-1 to DC-5, DC-7 to DC-17, iPhone (B-007, B-041); DC-6 went to F-026 | **Not run** | The plan runs them after the web app is complete, before any mobile release (F-003 Q18, M2) |
 | 20 | Timed setup, AC-1.6 = AC-8.9 (B-036) | **Moved** by the product owner 2026-12-30. Not run, not passed | Section 1 |
@@ -359,13 +385,13 @@ States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read 
 
 **B-088 is done** (2027-01-01). A red pull request can no longer be merged.
 
-**Seen on the way, does not block: B-143.** `ClamAvScannerIT` was red once on 2026-12-31 (run 52877016334, an update of `mapstruct`): the virus check gave no answer directly after its start. The other run of the same commit (52877010354) passed that step. The cause is not proven. It matters more now, because the job is required.
+**Seen on the way, does not block: B-143.** `ClamAvScannerIT` was red once on 2026-12-31 (run 52877016334, an update of `mapstruct`): the virus check gave no answer directly after its start. The other run of the same commit (52877010354) passed that step. The cause is not proven. It matters more now, because the job is required: first developer task of F-012.1, with B-146.
 
 ## 4. CI of the merge commit
 Run 52787048789 on `housing_society_1` (`f392bfe4`): **green in all ten jobs** (looked up on GitHub, 2026-12-30).
 
 ## 5. First batch of Phase 2
-F-012.1 first (decided by the product owner); the rest is a proposal. The design of F-012.1 is done and approved; the developer waits for the sign-off of Phase 1: `PROJECT_PLAN.md` section 3, Phase 2.
+F-012.1 first (decided by the product owner); the rest is a proposal. The design of F-012.1 is done and approved; the developer starts after the merge of this sign-off: `PROJECT_PLAN.md` section 3, Phase 2.
 
 ## ▶ START NEXT AGENT
 See the end of the newest note in `HANDOFF.md`.
