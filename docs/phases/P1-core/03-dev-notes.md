@@ -1742,3 +1742,41 @@ Right already, the time is taken before the beginning: `NumberSeriesIT`, `Export
 **Results.** Local, own copy: the class 7 of 7; all unit tests once, 1,929, none failed, none skipped (a few of them start a throwaway database of their own). **Not run here:** integration and browser tests; the full run is CI on the commit of this note.
 
 **Self-check list:** 1, 4 and 5 (viewers, inputs, screens): nothing of the product changed. 2 and 3: the task of the review, no deviation. 6 nothing weakened: both limits are higher and count from the true beginning. 7 clean push: the format hook and CI.
+
+# Step 10b: B-142, new advisories in `ws` and `glob`
+**Date:** 2027-01-01 · **Task:** note of the Manager of 2027-01-01, instructions 1 to 3 · **Changed:** three lines of `pnpm.overrides` in `package.json`, and `pnpm-lock.yaml`. No product code, no test, no setting.
+
+| Package | Before | After | Fixes | Used by |
+|---|---|---|---|---|
+| `ws`, line 7 | 7.5.15 | 7.5.16 | 2 High | `react-native`, `react-devtools-core`, `@react-native/dev-middleware`, `metro` (tools of the phone app) |
+| `ws`, line 8 | 8.23.2 | 8.23.4 | 2 High | `@expo/cli`, `@expo/ws-tunnel` (tools of the phone app); `jsdom` 26 and 27 (tests) |
+| `glob` | 14.0.9 | 15.0.20 | 1 Moderate (from 15.0.5), 1 Low (from 15.0.14) | `jest-config`, `jest-runtime`, `@jest/reporters`, `test-exclude` 6 and 7 (tests of the phone app) |
+
+- [x] Each `ws` line has its own override; no user of it moved to another major version.
+- [x] The difference of the lock file, read in full: only these packages and what `glob` needs (`path-scurry` 3.0.3 to 4.1.8; `minipass` is gone, nobody else used it). The overrides also show in the `ws` peer range of `@expo/ws-tunnel`.
+- [x] **`glob` 15 with its users.** It wants Node 20 or from 22 on; we use 24. The three Jest packages call `glob.sync`, `test-exclude` 7 calls `glob` and `glob.sync`; all are there. Seven calls with the options of these users, on our own folders, give the same files with 14.0.9 and 15.0.20.
+- **`test-exclude` 6 cannot be loaded, before and after.** It wants `glob` to be a function, which 14.0.9 was not either (tried with both). Only `babel-jest` 29 of the React Native preset leads to it, and `jest-expo` uses `babel-jest` 30 instead. Not caused by this change, no effect today.
+
+**Does it reach the user?**
+- Phone: no. In the source maps of the exported Android and iOS bundles there is no file of `ws`, `glob`, `path-scurry` or `react-devtools-core`.
+- Web: not these packages; no file list of the built server names them, and no built file has WebSocket code.
+- **For the security tester:** Next.js 16.5.1 carries a copy of `ws` of its own (`next/dist/compiled/ws`, no version given). It is in the file lists of the built server. The audit does not see it and an override does not change it. The production server loads it only when Node has no `WebSocket`; Node 24 has one, and our code opens none. `next dev` does use it, on a developer's computer. Whether this copy has the two weaknesses was not checked.
+
+**Results** (own copy, one after the other)
+| Check | Result |
+|---|---|
+| install with the frozen lock file | green |
+| `pnpm audit --audit-level moderate` | green, "No known vulnerabilities found", no exception |
+| unit tests | shared 1,312, web 748: green. Phone: **first run 485 of 486**, see below; second run 486 of 486 |
+| lint, type check, format | green |
+| web build, phone export (Android and iOS) | green |
+
+**The red phone test, cause found, not repaired:** `navigation.test.tsx`, "without a stored token only the login screen can be opened", went over its 15 s. It is the first test that opens the whole app, so on a new copy, where Jest has nothing stored yet, the app is compiled inside its time. Tried with this file alone:
+| Packages | Nothing stored | Stored |
+|---|---|---|
+| old (`glob` 14.0.9, `ws` 7.5.15) | **red**, same test, same reason | 18 of 18 |
+| new | **red**, same test, same reason | 18 of 18 |
+
+So it comes from an empty store on this computer, not from the packages. It can hit anybody after a fresh clone (B-036). Proposed to the Manager, no number given: compile the app before the time of the first test begins, not a longer limit.
+
+**Not run:** backend and browser tests (nothing of them changed; CI runs them), the app on a phone, `expo start` and `next dev`.

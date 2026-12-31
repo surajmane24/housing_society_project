@@ -2436,3 +2436,42 @@ Plan check: Phase 1 sign-off in plan ✅, branch ✅, no scope added ✅, no sta
 
 **Copy-paste prompt:**
 > Use the **developer** agent for **B-142**, branch `phase/P1-sign-off`. Read `CLAUDE.md` and the newest note in `docs/phases/P1-core/HANDOFF.md`, and do its instructions 1 to 3: raise `ws` and `glob` through `pnpm.overrides`, audit green without an exception, unit tests of mobile, web and shared green, one commit, push. Add a short dated part to `03-dev-notes.md`. Change nothing else.
+
+---
+## 2027-01-01 — developer → security-tester (B-142)
+**Feature:** Phase 1, sign-off  **Stage result:** B-142 repaired, waits for the re-check
+**Plan status set to:** not changed; the Manager closes B-142
+**Branch:** `phase/P1-sign-off`. No pull request until Phase 1 is signed off
+
+### What I did
+- `pnpm.overrides`: `ws` 7.5.15 to 7.5.16, `ws` 8.23.2 to 8.23.4, `glob` 14.0.9 to 15.0.20. The audit is green without an exception; the Low one is gone too.
+- Checked that the users of `glob` 15 work with it, and that neither the web nor the phone app contains these packages.
+- Details and all results: `03-dev-notes.md`, step 10b.
+
+### Instructions for the security tester (short re-check)
+1. `pnpm audit --audit-level moderate` on this branch; read the difference of `pnpm-lock.yaml`.
+2. Confirm that `ws` is not in the phone bundles or the built web.
+3. Judge the copy of `ws` inside Next.js 16.5.1, which the audit does not see (step 10b, "Does it reach the user?"). My reading: not loaded in production with Node 24.
+
+### For the Manager
+- The CI run of this commit was not awaited; all ten jobs must be green before the sign-off.
+- One phone test is red on the first run of a fresh copy on a slow computer, with the old packages too (step 10b). Not repaired, because it is not part of B-142; needs a number.
+
+### Not run
+Backend and browser tests here (CI runs them), the app on a phone, `expo start`, `next dev`.
+
+Plan check: B-142 in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (short re-check of B-142), then `manager` (sign-off of Phase 1) |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ✅ Yes |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | This note; `03-dev-notes.md`, step 10b |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for a **short re-check of B-142**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, the newest note in `docs/phases/P1-core/HANDOFF.md` and step 10b of `docs/phases/P1-core/03-dev-notes.md`. Confirm that no High is left in the audit, that the web and the phone app do not contain `ws`, and judge the copy of `ws` inside Next.js. Then the **manager** signs off Phase 1 when all ten CI jobs are green.
