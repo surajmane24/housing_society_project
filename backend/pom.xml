@@ -23,7 +23,7 @@
     <springdoc.version>3.2.1</springdoc.version>
     <poi.version>6.0.1</poi.version>
     <pdfbox.version>3.0.8</pdfbox.version>
-    <awssdk.version>2.61.6</awssdk.version>
+    <awssdk.version>2.61.7</awssdk.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.16</jacoco.version>
     <!-- B-086: CI keeps the Maven cache by the hash of this file; after a change here it starts from the last cache, not from an empty one -->
