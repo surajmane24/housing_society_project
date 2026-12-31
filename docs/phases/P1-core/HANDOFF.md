@@ -2515,3 +2515,41 @@ Plan check: B-142 in plan ✅, branch ✅, no scope added ✅, no stack or contr
 
 **Copy-paste prompt:**
 > Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, the newest note in `docs/phases/P1-core/HANDOFF.md`, the part "Re-check of B-142" in `05-security-report.md` and step 10b of `03-dev-notes.md`. Check that all ten CI jobs are green on the newest commit, close B-142, give numbers to SEC-B142-1, SEC-B142-2 and the slow first phone test, then decide on the sign-off and, if it is given, open the pull request to `housing_society_1`.
+
+---
+## 2027-01-01 — manager → developer of F-012.1 (sign-off of Phase 1, fourth check)
+**Feature:** Phase 1, sign-off  **Stage result:** PHASE 1 SIGNED OFF
+**Plan status set to:** Phase 1 closed; B-142 closed; F-012.1 "Design done", released for building after the merge
+**Branch:** `phase/P1-sign-off`. Pull request to `housing_society_1` when the ten CI jobs are green on this commit; the product owner merges it
+
+### What I did
+- Checked B-142: ran the audit again (clean), read the change, the security re-check and CI 53038812145 (ten of ten green). Closed.
+- New numbers: B-144 and B-145 (the two Low points of security), B-146 (the slow first phone test). B-143 moved forward.
+- Changed documents only. Ran no unit, integration or browser test myself.
+
+### Instructions for the developer (F-012.1)
+1. Start only when the pull request of `phase/P1-sign-off` is merged. Then merge `origin/housing_society_1` into `feature/F-012.1-bank-statement-payments`. Without it the audit is red there (B-142).
+2. In a conflict in `PROJECT_PLAN.md` the version of `housing_society_1` counts; keep only what the branch has in addition.
+3. **First task, own commits, tests only:** B-143 (wait until the virus check really answers, not only for the open port) and B-146 (compile the phone app before the time of the first test begins; no longer limit). Both jobs are required, so either can stop a merge. No check is made weaker.
+4. Then T-0 (B-129, B-131, the screens of B-133; confirmed, with the two conditions of design 11.4), then T-1 to T-18 in the order of design section 10. T-19 waits for the two real statements.
+5. The product owner approved the design with four choices (row F-012.1 of the plan). The other answers to Q1 to Q20 are defaults.
+6. The expected results of the test set are written and committed before the matcher. Never a real statement in the repository.
+
+### Not run, not to be read as passed
+The load test of 120 minutes for the present code and the repeated load checks of security (B-136), a real server, domain, certificate and mailbox, the phone checks (B-007), the timed setup (B-036, moved by the product owner). Open: the reading of the Hindi and Marathi texts (B-024) and the legal meaning of "defaulter" (B-141), both before the first real society.
+
+Plan check: Phase 1 sign-off in plan ✅, F-012.1 in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge the pull request), then `developer` (F-012.1) |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` |
+| **Ready to start?** | ❌ Not yet: the developer waits for your merge of `phase/P1-sign-off` |
+| **Command** | After the merge: `/next-step F-012.1` |
+| **Read first** | This note; `02-design.md` of F-012.1 |
+| **Waiting on you** | The merge. For T-19: two real bank statements made anonymous, never in the repository |
+
+**Copy-paste prompt (after the merge):**
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching** (`docs/features/F-012.1-bank-statement-payments/`), branch `feature/F-012.1-bank-statement-payments`. Phase 1 is signed off and merged; the Manager has released the feature. First `git fetch origin` and merge `origin/housing_society_1`. Read `CLAUDE.md`, the row F-012.1, B-143 and B-146 in `docs/PROJECT_PLAN.md`, the newest note in `docs/phases/P1-core/HANDOFF.md`, then `01-requirements.md` with section 13, `02-design.md`, `samples/README.md`, `docs/decisions/ADR-020-bank-statements.md` and the newest note in the `HANDOFF.md` of the feature. Order: B-143 and B-146 (tests only), T-0, then T-1 to T-18, one commit for each task, pushed. T-19 waits for two anonymous statements. Finish with `03-dev-notes.md`, `plan-check` and `handoff`.
