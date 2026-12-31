@@ -2475,3 +2475,43 @@ Plan check: B-142 in plan ✅, branch ✅, no scope added ✅, no stack or contr
 
 **Copy-paste prompt:**
 > Use the **security-tester** agent for a **short re-check of B-142**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, the newest note in `docs/phases/P1-core/HANDOFF.md` and step 10b of `docs/phases/P1-core/03-dev-notes.md`. Confirm that no High is left in the audit, that the web and the phone app do not contain `ws`, and judge the copy of `ws` inside Next.js. Then the **manager** signs off Phase 1 when all ten CI jobs are green.
+
+---
+## 2027-01-01 — security-tester → manager (B-142)
+**Feature:** Phase 1, sign-off  **Stage result:** DONE, PASS WITH RISKS
+**Plan status set to:** not changed; the Manager closes B-142
+**Branch:** `phase/P1-sign-off`, tested at `7875f8aa`. No pull request until Phase 1 is signed off
+
+### What I did
+- Audit repeated: no advisory left at any level, no exception. The installed versions are the repaired ones and match the npm registry.
+- Neither the phone bundles nor the built web contain the packages `ws` or `glob`.
+- Judged the copy of `ws` in Next.js: version 8.2.3, weak, but never loaded by the production server and no connection to it possible (tried with both ways to start). Only `next dev` uses it. No newer Next.js repairs it yet.
+- Details: `05-security-report.md`, part "Re-check of B-142".
+
+### Self-verification
+Three of three questions answered with own evidence. Not checked: section 4 of that part.
+
+### Instructions for the manager
+1. For security, B-142 can be closed; no Critical or High is open that can be reached.
+2. Give numbers and a phase to the two new Low points: SEC-B142-1 (`next dev` listens to the whole network) and SEC-B142-2 (unanswered requests for a WebSocket stay open; fits B-120).
+3. The slow first phone test of step 10b still needs a number.
+4. All ten CI jobs must be green on the newest commit before the sign-off. I did not wait for them.
+
+### Open questions / blockers
+None from security.
+
+Plan check: B-142 in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (sign-off of Phase 1) |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ✅ Yes for the review. The sign-off itself needs ten green CI jobs on the newest commit |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | This note; `05-security-report.md`, part "Re-check of B-142" |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, the newest note in `docs/phases/P1-core/HANDOFF.md`, the part "Re-check of B-142" in `05-security-report.md` and step 10b of `03-dev-notes.md`. Check that all ten CI jobs are green on the newest commit, close B-142, give numbers to SEC-B142-1, SEC-B142-2 and the slow first phone test, then decide on the sign-off and, if it is given, open the pull request to `housing_society_1`.
