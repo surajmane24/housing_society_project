@@ -2396,3 +2396,43 @@ Plan check: Phase 1 sign-off in plan ✅, branch ✅, no scope added ✅, no sta
 
 **Copy-paste prompt (when B-088 is set or refused):**
 > Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, `docs/phases/P1-core/06-manager-review.md` (part "Sign-off of Phase 1") and the newest note in `docs/phases/P1-core/HANDOFF.md`. My answer to B-088: set / I do not want it. Look at the rule on GitHub, record it, sign off Phase 1 if nothing else blocks, wait for all ten CI jobs and open the pull request to `housing_society_1`.
+
+---
+## 2027-01-01 — manager → developer (sign-off of Phase 1, third check)
+**Feature:** Phase 1, sign-off  **Stage result:** NOT SIGNED OFF, one new blocker (B-142)
+**Plan status set to:** Phase 1 not signed off; B-088 closed; F-012.1 "Design done"
+**Branch:** `phase/P1-sign-off`. No pull request until Phase 1 is signed off
+
+### What I did
+- Read the rule of `housing_society_1` on GitHub: all ten jobs are required. B-088 is closed, and with it every condition of the product owner is met.
+- Recorded his approval of the design of F-012.1 with the four choices shown to him. Q1 to Q20 were not asked one by one.
+- Ran the audit of the packages, because the runs of the update robot of 2026-12-31 are red: 4 High in `ws`, 1 Moderate and 1 Low in `glob`. New B-142. New B-143 for one red run of `ClamAvScannerIT`.
+- Ran no test and no server. Changed no code and no setting.
+
+### Instructions for the developer (B-142)
+1. In `package.json`, `pnpm.overrides`: `ws` 7 to at least 7.5.16, `ws` 8 to at least 8.23.4, `glob` to at least 15.0.14 (replaces the line for `glob@<14.0.6`). `pnpm install`, commit the lock file with it.
+2. `glob` 15 is a new major version for the test tools of the phone app: run the unit tests of mobile, web and shared, and the lint, type check and web build. If a tool does not work with it, stop and report; do not switch the audit off, lower its level or add an exception.
+3. `pnpm audit --audit-level moderate` must be green. Nothing else in this commit; the open pull requests of the update robot are not part of it.
+4. Then the security tester: is any High left, and does the finished phone app or the web contain `ws`? Then the Manager signs off.
+
+### Not run, not to be read as passed
+The load test of 120 minutes for the present code and the repeated load checks of security (B-136), a real server, domain, certificate and mailbox, the phone checks (B-007), the timed setup (B-036), the reading of the Hindi and Marathi texts (B-024). Not checked by anybody: the legal meaning of "defaulter" (B-141, before the first real society).
+
+### For whoever merges this branch and F-012.1
+Both change `PROJECT_PLAN.md`. The version of `phase/P1-sign-off` counts, except for the stage of F-012.1 when it has moved on.
+
+Plan check: Phase 1 sign-off in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (B-142), then `security-tester`, then `manager` |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ✅ Yes |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | This note; B-142 in `docs/PROJECT_PLAN.md` |
+| **Waiting on you** | Nothing for the sign-off. For F-012.1, before the matching is proven: two real bank statements made anonymous, never in the repository |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **B-142**, branch `phase/P1-sign-off`. Read `CLAUDE.md` and the newest note in `docs/phases/P1-core/HANDOFF.md`, and do its instructions 1 to 3: raise `ws` and `glob` through `pnpm.overrides`, audit green without an exception, unit tests of mobile, web and shared green, one commit, push. Add a short dated part to `03-dev-notes.md`. Change nothing else.

@@ -282,20 +282,35 @@ See the end of the note "manager → product owner (B-139 closed, pull request)"
 
 ---
 # Part "Sign-off of Phase 1"
-**Date:** 2026-12-30, second check 2026-12-31 · **Mode:** phase sign-off (ADR-008) · **State:** `f392bfe4` on `housing_society_1` · **Branch:** `phase/P1-sign-off`
+**Date:** 2026-12-30, second check 2026-12-31, third check 2027-01-01 · **Mode:** phase sign-off (ADR-008) · **State:** `f392bfe4` on `housing_society_1` · **Branch:** `phase/P1-sign-off`
 
-## Verdict: NOT SIGNED OFF YET. One thing is left: B-088
-Nothing technical blocks: no Critical or High finding and no Critical or Major defect is open, and all nine features are Done and merged. The plan asks for four things of the product owner before this sign-off. Three are settled, one is not (state 2026-12-31):
+## Verdict (third check, 2027-01-01): NOT SIGNED OFF. One new blocker: B-142
+**All four conditions of the product owner are met.** B-088 is set and closed. What stops the sign-off is new and is not his:
+
+**B-142: four High advisories in one package (`ws`), published on 2026-12-31 between 00:19 and 00:23 UTC,** after the last green run of this branch (52832726440, 2026-12-30). ADR-008 says that an open High finding blocks, and nobody has assessed or repaired this one yet.
+
+| What I looked at, 2027-01-01 | Result |
+|---|---|
+| `pnpm audit --audit-level moderate` on this branch (packages are the same as on `housing_society_1`) | **Red:** 4 High (`ws` 7.5.15 and 8.23.2, two advisories each), 1 Moderate and 1 Low (`glob` 14.0.9) |
+| Where the packages are used | `ws`: the tools of the phone app (Expo, Metro, React Native) and, in web and shared, the test tool jsdom only. The audit of the production packages lists no path from web. `glob`: tools of the phone app. I read the list of paths; I did not check the finished phone app |
+| Fixed versions | `ws` 7.5.16 and 8.23.4, `glob` 15.0.14; all three are published |
+| CI | The audit is a step of `backend-integration-2`, which is a required job since today. All eight runs of the update robot of 2026-12-31 are red in this job, seven of them in the audit (in the four whose output I read, with the Moderate one only). **The next run of this branch is expected to be red, so its pull request could not be merged** |
+
+The real danger is probably small, because no server of HSP uses these packages. That is my reading and not an assessment: the security tester makes it. I do not wave a High through on a guess, and the repair is small. The earlier ones (`plist`, `parse5`, `node-forge`, `minimatch`) were repaired at once in the same way.
+
+**To sign off:** the developer raises the versions, all ten CI jobs are green, the security tester confirms that no High is open, then the Manager signs off. No question to the product owner is open for it.
+
+### State of the second check, 2026-12-31 (kept as it was, only row 1 is updated)
+Nothing technical blocks: no Critical or High finding and no Critical or Major defect is open, and all nine features are Done and merged. The plan asks for four things of the product owner before this sign-off. On 2026-12-31 three were settled and one was not:
 | # | Condition of the plan | State | Who can remove it |
 |---|---|---|---|
-| 1 | B-088: the ten CI jobs are required for a merge, or he refuses it | **OPEN, the only blocker left.** Read from GitHub on 2026-12-30 and again on 2026-12-31, unchanged since 2026-12-10: the rule of `housing_society_1` asks for a pull request and forbids deleting and force-pushing; it names no job | Only the product owner, in the settings of the repository, or by saying no |
+| 1 | B-088: the ten CI jobs are required for a merge, or he refuses it | **Met 2027-01-01.** Set by the product owner. I read the rule of `housing_society_1` on GitHub myself: all ten names are required, next to the pull request and the ban on deleting and force-pushing | |
 | 2 | Review of the 147 feature defaults (F-006, F-007, F-008, F-009, F-012, F-025) | **Approved by him on 2026-12-31,** all 147: [`defaults-to-review.md`](defaults-to-review.md) | |
 | 3 | B-036: timed setup on a clean Windows computer | **Moved by him on 2026-12-30.** Not run, not passed, blocks no longer | |
 | 4 | Public or private repository | **Answered 2026-12-30:** public for now | |
 
-When B-088 is set or refused, the Manager looks at GitHub again, signs off on this branch and opens the pull request.
 
-## 1. Answers of the product owner, 2026-12-30 and 2026-12-31
+## 1. Answers of the product owner, 2026-12-30 to 2027-01-01
 As the coordinating session passed them on.
 
 | Question | Answer | Effect |
@@ -306,7 +321,9 @@ As the coordinating session passed them on.
 | F-012.1 (bank statement upload) | "yes for now will focus on the F-012.1" | Planned, the next feature; row in `PROJECT_PLAN.md`, Phase 2 |
 | The 147 feature defaults (2026-12-31) | "yes, accept all 147 feature defaults as they are" | Approved, all 147. Not covered: the legal meaning of "defaulter" (F-012 Q4), which nobody has checked (new **B-141**, before the first real society); the Hindi and Marathi texts themselves (B-024); F-012.1 Q1 to Q13 |
 | Approach of F-012.1 (2026-12-31) | "yes, go with one general reader" | One reader for `.xlsx` and `.csv`; the layout is remembered for each bank account; no code for a single bank. PDF and `.xls` are not in the first version. **The design runs on its own branch before the sign-off of Phase 1, at his request** |
-| B-088, the reader for B-024 | none yet | Open |
+| B-088 (2027-01-01) | Done: he set the ten required jobs | Closed |
+| Design of F-012.1 (2027-01-01) | Approved, with four choices that were shown to him: a remembered UPI ID is a sure sign and a remembered name only a hint; "received from" is the main owner of the flat; the amount alone is a hint only when at most 3 flats owe it; every recorded payment sends the usual message | Building starts after this sign-off. **He was not asked about Q1 to Q20 one by one**; apart from these four choices they stay defaults |
+| The reader for B-024 | none yet | Open |
 
 ## 2. Every phase-end check of Phase 1 (`PROJECT_PLAN.md` section 3)
 States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read documents, code and GitHub; I started no test and no server for this check.
@@ -328,7 +345,8 @@ States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read 
 | 14 | B-004 with B-015, B-028, B-030, B-046, B-093 | **Met** in tests; on a real server **not run** | Batches 2 to 4, job `server`; row 18 |
 | 15 | B-013 (one switched-off test), with B-006 | **Moved to Phase 2, first batch,** by the product owner: D-12, approved 2026-12-30 | `PeopleTesterIT`, the only switched-off test |
 | 16 | Defaults of the features reviewed | **Met** 2026-12-31 | `defaults-to-review.md`: all 147 approved. The law behind "defaulter" is not checked (B-141, before the first real society) |
-| 17 | B-088 set or refused | **Open, blocks** | Settings read on 2026-12-30 and 2026-12-31: no job is required |
+| 17 | B-088 set or refused | **Met** 2027-01-01 | The rule read on GitHub: ten required jobs |
+| 17a | No open Critical or High finding (ADR-008) | **Open, blocks** since 2026-12-31 | B-142: audit of the packages, see the verdict |
 | 18 | Mail provider (Q18), OC-1 to OC-8, a login from a real mailbox, a warning in a real mailbox (B-073), a real server with domain and certificate | **Not run** | The plan needs them before a server or the first real society, not for this sign-off |
 | 19 | Phone checks: F-001 AC-7.3 and 7.5, DC-1 to DC-5, DC-7 to DC-17, iPhone (B-007, B-041); DC-6 went to F-026 | **Not run** | The plan runs them after the web app is complete, before any mobile release (F-003 Q18, M2) |
 | 20 | Timed setup, AC-1.6 = AC-8.9 (B-036) | **Moved** by the product owner 2026-12-30. Not run, not passed | Section 1 |
@@ -339,13 +357,15 @@ States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read 
 - **Open Medium items** B-125, B-136 and B-137 do not block (ADR-008); each has a place.
 - **F-012.1** (bank statement upload) does not block this sign-off: it is the first feature of Phase 2.
 
-**I do not waive B-088.** The plan gives it to the product owner: he sets the ten required jobs, or he says no; both end the matter. My advice is to set them, because the repository stays public and a red pull request can be merged today.
+**B-088 is done** (2027-01-01). A red pull request can no longer be merged.
+
+**Seen on the way, does not block: B-143.** `ClamAvScannerIT` was red once on 2026-12-31 (run 52877016334, an update of `mapstruct`): the virus check gave no answer directly after its start. The other run of the same commit (52877010354) passed that step. The cause is not proven. It matters more now, because the job is required.
 
 ## 4. CI of the merge commit
 Run 52787048789 on `housing_society_1` (`f392bfe4`): **green in all ten jobs** (looked up on GitHub, 2026-12-30).
 
 ## 5. First batch of Phase 2
-F-012.1 first (decided by the product owner); the rest is a proposal. Of F-012.1 only the design has begun: `PROJECT_PLAN.md` section 3, Phase 2.
+F-012.1 first (decided by the product owner); the rest is a proposal. The design of F-012.1 is done and approved; the developer waits for the sign-off of Phase 1: `PROJECT_PLAN.md` section 3, Phase 2.
 
 ## ▶ START NEXT AGENT
 See the end of the newest note in `HANDOFF.md`.
