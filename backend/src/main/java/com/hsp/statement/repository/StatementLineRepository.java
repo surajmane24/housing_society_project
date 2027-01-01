@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -48,14 +49,32 @@ public interface StatementLineRepository extends HspRepository<StatementLine, UU
     /** A line of a bank account with its reference, the typed one first. */
     record WithReference(UUID id, UUID statementId, LocalDate date, int rowNumber, String reference, LineState state) {}
 
-    /** At most {@link com.hsp.common.entity.ValuesPerCall#MOST} references. */
-    @Query("select new com.hsp.statement.repository.StatementLineRepository$WithReference(l.id, l.statementId, l.txnDate, l.rowNo, coalesce(l.referenceTyped, l.reference), l.state) from StatementLine l"
-            + " where l.bankAccountId = :account and (l.referenceTyped in :references or (l.referenceTyped is null and l.reference in :references))")
-    List<WithReference> findWithReference(UUID account, Collection<String> references);
+    /**
+     * At most {@link com.hsp.common.entity.ValuesPerCall#MOST} references. Two questions, one for each index: with both in one "or" the database compares every line of the account with
+     * every reference (T-18).
+     */
+    default List<WithReference> findWithReference(UUID account, Collection<String> references) {
+        return Stream.concat(findWithTypedReference(account, references).stream(), findWithReadReference(account, references).stream()).toList();
+    }
 
-    @Query("select l from StatementLine l where l.bankAccountId = :account and l.state in :states"
-            + " and (l.referenceTyped in :references or (l.referenceTyped is null and l.reference in :references))")
-    List<StatementLine> findOpenWithReference(UUID account, Collection<String> references, Collection<LineState> states);
+    @Query("select new com.hsp.statement.repository.StatementLineRepository$WithReference(l.id, l.statementId, l.txnDate, l.rowNo, l.referenceTyped, l.state) from StatementLine l"
+            + " where l.bankAccountId = :account and l.referenceTyped in :references")
+    List<WithReference> findWithTypedReference(UUID account, Collection<String> references);
+
+    @Query("select new com.hsp.statement.repository.StatementLineRepository$WithReference(l.id, l.statementId, l.txnDate, l.rowNo, l.reference, l.state) from StatementLine l"
+            + " where l.bankAccountId = :account and l.referenceTyped is null and l.reference in :references")
+    List<WithReference> findWithReadReference(UUID account, Collection<String> references);
+
+    /** The same as {@link #findWithReference}, the lines themselves, only in these states. */
+    default List<StatementLine> findOpenWithReference(UUID account, Collection<String> references, Collection<LineState> states) {
+        return Stream.concat(findOpenWithTypedReference(account, references, states).stream(), findOpenWithReadReference(account, references, states).stream()).toList();
+    }
+
+    @Query("select l from StatementLine l where l.bankAccountId = :account and l.state in :states and l.referenceTyped in :references")
+    List<StatementLine> findOpenWithTypedReference(UUID account, Collection<String> references, Collection<LineState> states);
+
+    @Query("select l from StatementLine l where l.bankAccountId = :account and l.state in :states and l.referenceTyped is null and l.reference in :references")
+    List<StatementLine> findOpenWithReadReference(UUID account, Collection<String> references, Collection<LineState> states);
 
     /** The row, held to the end of the transaction. Under the billing lock (design 5.5). */
     @Transactional

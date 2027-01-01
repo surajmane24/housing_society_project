@@ -4,6 +4,7 @@ import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
 import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
+import com.hsp.common.entity.ValuesPerCall;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.common.error.NotFoundException;
@@ -220,7 +221,7 @@ public class ResidentAccessService {
         return losing;
     }
 
-    /** Name, numbers and status of people for the flat screens, in one query. A person of another society is simply absent. */
+    /** Name, numbers and status of people for the flat screens, in one query for each 1,000 of them. A person of another society is simply absent. */
     @Transactional(readOnly = true)
     public Map<UUID, MemberSummary> summaries(Collection<UUID> memberIds, boolean mayViewMobile) {
         Map<UUID, MemberSummary> out = new LinkedHashMap<>();
@@ -228,10 +229,13 @@ public class ResidentAccessService {
             return out;
         }
         Instant now = clock.instant();
-        for (Member m : members.findAllById(new HashSet<>(memberIds))) {
-            MobileNumber mobile = m.getPerson().getMobile();
-            out.put(m.getId(), new MemberSummary(m.getId(), m.getPerson().getName(), mobile.masked(), mayViewMobile ? mobile.e164() : null,
-                    PeopleMapper.status(m, now)));
+        List<UUID> ids = List.copyOf(new HashSet<>(memberIds));
+        for (int from = 0; from < ids.size(); from += ValuesPerCall.MOST) {
+            for (Member m : members.findWithPersonByIdIn(ids.subList(from, Math.min(ids.size(), from + ValuesPerCall.MOST)))) {
+                MobileNumber mobile = m.getPerson().getMobile();
+                out.put(m.getId(), new MemberSummary(m.getId(), m.getPerson().getName(), mobile.masked(), mayViewMobile ? mobile.e164() : null,
+                        PeopleMapper.status(m, now)));
+            }
         }
         return out;
     }

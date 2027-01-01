@@ -580,6 +580,9 @@
 | `useRecording`, `RecordPanel` | The screen side of a job in steps: confirm, start with one key, go on step by step, stop at a refusal and wait for a person | `web/src/components/statements/RecordPanel.tsx` | F-012.1 T-16 |
 | `useAfterMoneyChange` | Now also reads the bank statements again, because a reversed payment opens its line | `packages/shared/api/hooks/payments.ts` | F-012.1 T-16 |
 | `effectCountsOthers` | Says when the "effect" of a line counts earlier lines of the same statement | `web/src/components/statements/lineParts.ts` | F-012.1 T-16 |
+| `statement-world.ts`, `changeWorkbook` | Browser tests: a society with flats, dues and a bank account for a statement, with its clean-up; an `.xlsx` with other dates or texts made from the sample | `web/e2e/statement-world.ts`, `web/e2e/xlsx.ts` | F-012.1 T-17 |
+| `StatementSpeedIT` | The largest statement (5,000 lines, 2,000 flats) with the time limits of AC-12.5. `HSP_TEST_FIGURES=1` prints the measured times; do not commit them | `backend/src/test/java/com/hsp/statement` | F-012.1 T-18 |
+| `ResidentAccessService.summaries` | Takes any number of people now, one query for each 1,000 (`ValuesPerCall.MOST`) | `com.hsp.people.service` | F-003, changed in F-012.1 T-18 |
 
 ### Front-end, changed in T-0 of F-012.1
 

@@ -23,7 +23,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.regex.Matcher;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -244,8 +243,8 @@ public final class LineMatcher {
 
     /** A flat with a sure sign first (Y-4), then most signs, then by label. When too many flats owe the amount for it to be a sign, it still puts those that do before the others (D-9). */
     private static List<Suggestion> best(Map<UUID, Set<Sign>> signs, MatchLine line, MatchFacts facts) {
-        List<FlatFacts> same = facts.owing(line.amount());
-        Set<UUID> owing = same.size() <= MOST_WITH_SAME_DUES ? Set.of() : same.stream().map(FlatFacts::id).collect(Collectors.toSet());
+        Set<UUID> same = facts.owingIds(line.amount());
+        Set<UUID> owing = same.size() <= MOST_WITH_SAME_DUES ? Set.of() : same;
         return signs.keySet().stream().sorted(Comparator.comparing((UUID f) -> signs.get(f).stream().noneMatch(Sign::isSure)).thenComparingInt(f -> -signs.get(f).size()).thenComparing(f -> !owing.contains(f)).thenComparing(facts.byLabel()))
                 .limit(MOST_SUGGESTIONS).map(f -> new Suggestion(f, List.copyOf(signs.get(f)))).toList();
     }

@@ -136,6 +136,25 @@ Two of the Excel files of the dues list at once, and two of the PDFs with Latin 
 - **Log line:** `Export DUES PDF: 2000 rows, 508 ms, 183908 bytes`. Who made it and with which filters stands in the audit log (`EXPORT`),
   without a name, an amount or the search text.
 
+### Bank statements (F-012.1, ADR-020)
+
+Who may record payments uploads the statement of the society's bank account (`.xlsx` or `.csv`), HSP finds the flat of each line with money in, and a person records the payments.
+Nothing is recorded by itself, and money out is not kept.
+
+- **Sizes:** a file has at most 5 MB (`HSP_STATEMENT_MAX_BYTES`), 5,000 rows and 40 columns. The other settings, `hsp.statements.*`, stand with their reasons in
+  `application.yml`. How often a person may send a file, match and record: [Limits for heavy requests](#limits-for-heavy-requests-b-004). The proxy of `infra/server` lets them through.
+- **Memory:** one file is read at a time on each server (`hsp.statements.reads-at-a-time`); the next person waits 10 seconds and is then asked to try again (429). The largest allowed
+  file fits into the heap of 512 MB that a server needs anyway. Measure again before you raise one of these sizes or read more files at the same moment.
+- **What is kept:** never the file. Of each line with money in: date, amount, reference, bank text, payer and UPI ID. These belong to people who are often no users of HSP, so they are in no log,
+  no audit row and no message, and only who may record payments sees them.
+- **How long:** the job `StatementCleanupJob` (04:15 India time) deletes bank text, payer and UPI ID 12 months after the upload, or when the statement is deleted; date, amount, reference and
+  receipt stay. A remembered payer is forgotten when he was not used for 24 months or his flat was deleted. **At least one server must run its jobs.** Deleted texts must also leave the backups.
+- **The key:** HSP recognises a line and a payer by a keyed hash, made with `HSP_AUTH_HASH_KEY`. When that key is changed, lines of an overlapping period are added a second time and remembered
+  payers are no longer found. Money that is recorded stays protected by its reference: such a line is "Already recorded" or "Check". Change the key only when you must, and tell the treasurer.
+- **Another reference column:** the same happens for the rows of an overlapping period when the treasurer chooses another column for the reference. "0 lines were already known" for a period
+  that was uploaded before is the sign; stop there and choose the former column.
+- **A recording that stopped** (page closed, server restarted) has recorded every line completely or not at all. Open the statement and press "Record" again: nothing is recorded twice.
+
 ### Complaints (F-009)
 
 - **Who sees a complaint:** the person who raised it, while he has a current link to the flat (for a common area: to any flat), and the

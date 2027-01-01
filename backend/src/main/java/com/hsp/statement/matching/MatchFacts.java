@@ -61,6 +61,9 @@ public final class MatchFacts {
     private final FlatWords numbers;
     private final FlatWords names;
     private final Map<BigDecimal, List<FlatFacts>> dues;
+    private final Map<BigDecimal, Set<UUID>> owingIds;
+    /** The place of each flat in the order of the labels. */
+    private final Map<UUID, Integer> places;
     private final Map<String, UUID> liveBills;
     private final Map<String, List<KnownPayment>> byReference;
     private final Map<String, List<KnownPayment>> byCheque;
@@ -96,6 +99,11 @@ public final class MatchFacts {
                 dues.computeIfAbsent(f.dues().stripTrailingZeros(), k -> new ArrayList<>()).add(f);
             }
         }
+        // worked out once: a line with the amount that every flat owes would do it again for 2,000 flats (T-18)
+        this.owingIds = new HashMap<>();
+        dues.forEach((amount, owing) -> owingIds.put(amount, owing.stream().map(FlatFacts::id).collect(Collectors.toUnmodifiableSet())));
+        this.places = new HashMap<>();
+        flats.stream().sorted(Comparator.comparing(FlatFacts::label, FlatLabelOrder.NATURAL)).forEach(f -> places.put(f.id(), places.size()));
         byReference = byReference(payments);
         byCheque = byCheque(payments);
         byFlat = byFlat(payments);
@@ -113,6 +121,8 @@ public final class MatchFacts {
         this.numbers = society.numbers;
         this.names = society.names;
         this.dues = society.dues;
+        this.owingIds = society.owingIds;
+        this.places = society.places;
         this.liveBills = society.liveBills;
         this.upiIds = society.upiIds;
         this.payerNames = society.payerNames;
@@ -181,6 +191,10 @@ public final class MatchFacts {
         return dues.getOrDefault(amount.stripTrailingZeros(), List.of());
     }
 
+    Set<UUID> owingIds(BigDecimal amount) {
+        return owingIds.getOrDefault(amount.stripTrailingZeros(), Set.of());
+    }
+
     UUID flatOfLiveBill(String number) {
         return liveBills.get(number);
     }
@@ -211,6 +225,6 @@ public final class MatchFacts {
 
     /** {@code A-2} before {@code A-10}. */
     Comparator<UUID> byLabel() {
-        return Comparator.comparing(id -> flats.get(id).label(), FlatLabelOrder.NATURAL);
+        return Comparator.comparing(places::get);
     }
 }
