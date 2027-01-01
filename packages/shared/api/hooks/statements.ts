@@ -13,7 +13,9 @@ import {
   deleteStatement,
   forgetLineFlats,
   getPaymentOrigin,
+  getRecordRun,
   getRecordSummary,
+  getStatement,
   listBankAccounts,
   listRememberedPayers,
   listStatementLines,
@@ -30,6 +32,7 @@ import {
   type BankAccountInput,
   type PayerFilters,
   type RecordRunInput,
+  type RecordSummary,
   type SetAsideInput,
   type StatementFile,
   type StatementFilters,
@@ -87,6 +90,9 @@ export const useStatements = (client: HspClient, filters: StatementFilters) =>
     queryFn: () => listStatements(client, filters),
     placeholderData: keepPreviousData,
   });
+/** One statement with its numbers as they are now. */
+export const useStatement = (client: HspClient, id: string, enabled = true) =>
+  useQuery({ queryKey: [...listKey, 'one', id], queryFn: () => getStatement(client, id), enabled });
 export const useDeleteStatement = (client: HspClient) =>
   useStatementChange((v: { id: string; version: number }) => deleteStatement(client, v.id, v.version), [statementsKey]);
 /** The lines that nobody has dealt with yet, for the menu (AC-10.4). */
@@ -142,9 +148,10 @@ export type LineAction =
   | { kind: 'forget-flats'; version: number }
   | { kind: 'set-aside'; input: SetAsideInput }
   | { kind: 'bring-back'; version: number };
-export const useLineAction = (client: HspClient) =>
-  useStatementChange(
-    ({ id, action }: { id: string; action: LineAction }) => {
+export function useLineAction(client: HspClient) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: LineAction }) => {
       switch (action.kind) {
         case 'change':
           return changeStatementLine(client, id, action.input);
@@ -158,8 +165,15 @@ export const useLineAction = (client: HspClient) =>
           return bringLineBack(client, id, action.version);
       }
     },
-    [listKey, linesKey, openLinesKey],
-  );
+    // also after a refusal: what the screen shows may be older than what somebody else did
+    onSettled: () => {
+      for (const queryKey of [listKey, linesKey, openLinesKey]) void queryClient.invalidateQueries({ queryKey });
+    },
+  });
+}
+/** After these refusals the line on the screen is old: the person looks at it again before he decides. */
+export const isLineChanged = (error: unknown) =>
+  error instanceof ApiError && ['CONCURRENT_MODIFICATION', 'LINE_NOT_OPEN'].includes(error.code);
 
 export const useRecordSummary = (client: HspClient) =>
   useMutation({ mutationFn: (id: string) => getRecordSummary(client, id) });
@@ -170,15 +184,16 @@ export const useStartRecordRun = (client: HspClient) =>
 /** One step of a run. The screen asks for the next one; after the last one, or when the run stopped, it calls `useAfterRecordRun`. */
 export const useNextRecordStep = (client: HspClient) =>
   useMutation({ mutationFn: (runId: string) => nextRecordStep(client, runId) });
-/** Payments, accounts, bills and everything of the statements are read again, the number in the menu too. */
-export function useAfterRecordRun() {
-  const afterMoney = useAfterMoneyChange();
-  const queryClient = useQueryClient();
-  return () => {
-    afterMoney();
-    void queryClient.invalidateQueries({ queryKey: statementsKey });
-  };
+/** The run as its lines are now, without another step (E23). */
+export const useRecordRunNow = (client: HspClient) =>
+  useMutation({ mutationFn: (runId: string) => getRecordRun(client, runId) });
+/** The new figures in a refusal of the start, when the ready lines are not those of the confirmation any more; null for any other error. */
+export function changedSummary(error: unknown): RecordSummary | null {
+  const summary = error instanceof ApiError && error.code === 'STATEMENT_SELECTION_CHANGED' && error.details.summary;
+  return summary && typeof summary === 'object' ? (summary as RecordSummary) : null;
 }
+/** Payments, accounts, bills and everything of the statements are read again, the number in the menu too. */
+export const useAfterRecordRun = useAfterMoneyChange;
 
 /** Where a payment came from; null for a payment that was typed by hand. */
 export const usePaymentOrigin = (client: HspClient, paymentId: string, enabled: boolean) =>

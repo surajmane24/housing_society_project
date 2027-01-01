@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { router } from '@/test/navigation';
 import { fakeServer, json, problem, renderApp } from '@/test/renderApp';
 import { account, HOSTILE, MAIN, preview, SECOND, statement, treasurer } from './statementTestData';
 import { UploadStatementScreen } from './UploadStatementScreen';
@@ -64,7 +65,7 @@ describe('upload of a statement (S-64, US-2 to US-4)', () => {
     expect(s.count(PREVIEW)).toBe(1); // nothing was changed, so the file is not read again
     expect(s.count(SAVE)).toBe(0);
     await userEvent.click(await go());
-    expect(await screen.findByText('The statement is saved.')).toBeInTheDocument();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`/bank-statements/${statement(1).id}`));
     expect(s.count(SAVE)).toBe(1);
   });
 

@@ -1099,7 +1099,8 @@
       "wing": "Wing",
       "chosen": "{{count}} chosen",
       "done": "Done",
-      "choose": "Choose {{label}}"
+      "choose": "Choose {{label}}",
+      "pickerTitleOne": "Choose a flat"
     },
     "runs": {
       "title": "Bill runs",
@@ -2720,8 +2721,6 @@
       "continue": "Continue",
       "continueHint": "HSP keeps the lines with money in and looks for the flat of each. No payment is recorded yet.",
       "saving": "The lines are being saved. Please do not close this page.",
-      "done": "The statement is saved.",
-      "toList": "Go to the bank statements",
       "fixColumns": "The lines are shown when the columns are complete.",
       "row": "Row {{row}}"
     },
@@ -2792,7 +2791,8 @@
       "AMOUNT": "Amount equals the dues",
       "REMEMBERED_NAME": "Name of a remembered payer",
       "REMEMBERED_SEVERAL": "Remembered payer of more than one flat",
-      "REMEMBERED_OLD": "Remembered payer, but the owner or tenant has changed since"
+      "REMEMBERED_OLD": "Remembered payer, but the owner or tenant has changed since",
+      "BILL_NUMBERS": "Bill numbers in the bank text"
     },
     "effect": {
       "SETTLES": "settles all dues",
@@ -2832,19 +2832,40 @@
     "origin": "From bank statement {{account}}, line of {{date}}",
     "record": {
       "button": "Record",
-      "confirm": "Record {{payments}} payments of {{total}} for {{flats}} flats? The residents get a message for each payment.",
+      "confirm": "Record {{count}} payments of {{total}} for {{flats}}? The residents get a message for each payment.",
       "progress": "{{done}} of {{all}} recorded",
-      "result": "{{recorded}} payments recorded, {{failed}} lines not recorded",
-      "busy": "Billing is busy, try again"
+      "ready": "{{count}} payments are ready, together {{total}}, for {{flats}}.",
+      "ready_one": "{{count}} payment is ready: {{total}}.",
+      "flats": "{{count}} flats",
+      "flats_one": "{{count}} flat",
+      "none": "No line is ready to be recorded.",
+      "needReference": "{{count}} lines still need a reference.",
+      "needReference_one": "{{count}} line still needs a reference.",
+      "title": "Record the payments?",
+      "confirm_one": "Record {{count}} payment of {{total}} for {{flats}}? The residents get a message for each payment.",
+      "confirmButton": "Record payments",
+      "recorded": "{{count}} payments recorded, together {{total}}.",
+      "recorded_one": "{{count}} payment recorded: {{total}}."
     },
     "run": {
       "continue": "Continue",
       "stopped": {
         "BILLING_BUSY": "Billing is busy, so the recording stopped. Nothing is lost. Press \"Continue\" to go on.",
-        "LINE_FAULT": "Stopped at a line that could not be recorded. The other lines are untouched. Press \"Continue\" to go on."
+        "LINE_FAULT": "Stopped at a line that could not be recorded. The other lines are untouched. Press \"Continue\" to go on.",
+        "FAULT": "The recording stopped because of a fault of the server. What is recorded is counted here. Press \"Continue\" to go on.",
+        "BROKEN": "What is recorded stays recorded, and nothing is recorded twice. Press \"Continue\" to go on."
       },
       "changedLines": "{{count}} lines were changed during the run and were not recorded. Look at them and record again.",
-      "otherLines": "{{count}} lines were recorded or taken over by somebody else."
+      "otherLines": "{{count}} lines were recorded or taken over by somebody else.",
+      "title": "Recording",
+      "stoppedTitle": "The recording stopped",
+      "finishedTitle": "The recording is finished",
+      "keepOpen": "Please keep this page open until it is finished.",
+      "failedLines": "{{count}} lines could not be recorded. They are still open, and the reason stands on each of them.",
+      "failedLines_one": "{{count}} line could not be recorded. It is still open, and the reason stands on it.",
+      "changedLines_one": "{{count}} line was changed during the run and was not recorded. Look at it and record again.",
+      "otherLines_one": "{{count}} line was recorded or taken over by somebody else.",
+      "reasonCount": "{{reason}} ({{count}})"
     },
     "failure": {
       "FLAT_GONE": "The flat was deleted. Choose another flat.",
@@ -2858,6 +2879,70 @@
       "PAYMENT_RULE": "The payment was refused by a rule for payments.",
       "RECEIPT_NUMBER_LIMIT": "There is no receipt number left for this year.",
       "SERVER_FAULT": "HSP could not record this line. Nothing was recorded for it. Try again; if it fails again, record the payment by hand."
+    },
+    "screen": {
+      "loadFailed": "The statement could not be loaded.",
+      "linesFailed": "The lines could not be loaded.",
+      "checking": "HSP is checking the lines against the latest data…",
+      "notChecked": "The lines could not be checked against the latest data. You see them as they were last time.",
+      "noNewLine": "This file has no new line: no money came in, or HSP knew every line already.",
+      "tabs": "Lines by state",
+      "emptyTab": "No line here.",
+      "noneFound": "No line found.",
+      "searchPlaceholder": "Payer, bank text, reference or flat",
+      "lines": "Lines",
+      "tickHint": "Ticked lines are recorded. Take the tick away to leave a line for later."
+    },
+    "line": {
+      "tick": "Record the line of {{date}}, {{amount}}",
+      "name": "line of {{date}}, {{amount}}",
+      "moved": "The line of {{date}}, {{amount}} is now under \"{{tab}}\".",
+      "saved": "The line of {{date}}, {{amount}} is saved.",
+      "choose": "Choose flat",
+      "chooseOther": "Choose another flat",
+      "take": "Choose {{flat}}",
+      "split": "Divide",
+      "forget": "Take the choice back",
+      "setAside": "Set aside",
+      "bringBack": "Bring back",
+      "typeReference": "Type reference",
+      "changeReference": "Change reference",
+      "typeName": "Type name",
+      "changeName": "Change name",
+      "recordCheque": "Record cheque",
+      "openAmount": "Still open: {{amount}}",
+      "duesNow": "Dues now {{amount}}",
+      "othersCounted": "Earlier lines of this statement for the flat are counted in.",
+      "receipt": "Receipt {{receipt}}",
+      "reversed": "Reversed",
+      "otherStatement": "Open the other statement",
+      "cheque": "HSP does not record a cheque from the statement. Choose the flat, then use the payment form.",
+      "chequeForm": "HSP does not record a cheque from the statement. Use the payment form; what the statement says is filled in.",
+      "cash": "Cash that was paid in at the bank. HSP does not record it from the statement. Set the line aside when it is recorded already.",
+      "setAsideBy": "{{name}}, {{at}}"
+    },
+    "dialog": {
+      "flatTitle": "Which flat is this payment for?",
+      "flatConfirm": "Use this flat",
+      "splitTitle": "Divide this line",
+      "splitText": "Choose 2 to 10 flats and give each its amount. Together the amounts must be exactly {{amount}}. Each part becomes its own payment.",
+      "splitConfirm": "Divide the line",
+      "amountFor": "Amount for {{flat}}",
+      "rest": "Still to place: {{amount}}",
+      "tooMuch": "Too much by {{amount}}",
+      "tooFewFlats": "Choose at least 2 flats.",
+      "tooManyFlats": "At most 10 flats for one line.",
+      "referenceTitle": "Reference of this payment",
+      "referenceText": "Type the UPI or bank transaction number that the payer or the bank gives for it.",
+      "referenceRead": "Leave it empty to use the one of the statement: {{reference}}",
+      "nameText": "This name is printed on the receipt. Leave it empty for the main owner of the flat.",
+      "nameTextSplit": "Leave it empty, and each receipt carries the main owner of its own flat.",
+      "takeBankName": "Take the name in the bank text: {{name}}",
+      "asideTitle": "Set this line aside?",
+      "asideText": "It leaves the open lines, and no payment is recorded for it. You can bring it back.",
+      "reason": "Reason",
+      "chooseReason": "Choose a reason",
+      "note": "What is it? (5 to 200 characters)"
     }
   }
 }

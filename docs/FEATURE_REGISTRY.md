@@ -569,6 +569,18 @@
 | `StepsCard` | One numbered step of a screen that goes on in steps. Taken out of the import of flats | `web/src/components/form/StepsCard.tsx` | F-012.1 T-15 |
 | `SampleLines`, `ReadFigures`, `ColumnsEditor`, `HeadingRowChooser` | The parts of the upload screen S-64 | `web/src/components/statements` | F-012.1 T-15 |
 
+### F-012.1, part 2b (T-16)
+
+| Component | What it is for | Where | Since |
+|---|---|---|---|
+| `CountTabs` | The parts of one list with the number of entries in each ("Matched 71", "Check 14"); plain buttons, one is pressed | `web/src/components/list/CountTabs.tsx` | F-012.1 T-16 |
+| `FormDialog` | A small form in a dialog that the screen opens itself: stays open after a refusal, keeps what was typed, gives the focus back. For a dialog without fields keep `ConfirmDialog` | `web/src/components/form/FormDialog.tsx` | F-012.1 T-16 |
+| `FlatPicker` with `single` | One flat instead of several, in the same list | `web/src/components/form/FlatPicker.tsx` | F-012.1 T-16 |
+| `linkFilters.recordPayment`, `RecordPaymentScreen filled` | The payment form filled from a link (amount, day, mode, cheque number). Never a name or a bank text in an address | `packages/shared/list`, `web/src/components/payments` | F-012.1 T-16 |
+| `useRecording`, `RecordPanel` | The screen side of a job in steps: confirm, start with one key, go on step by step, stop at a refusal and wait for a person | `web/src/components/statements/RecordPanel.tsx` | F-012.1 T-16 |
+| `useAfterMoneyChange` | Now also reads the bank statements again, because a reversed payment opens its line | `packages/shared/api/hooks/payments.ts` | F-012.1 T-16 |
+| `effectCountsOthers` | Says when the "effect" of a line counts earlier lines of the same statement | `web/src/components/statements/lineParts.ts` | F-012.1 T-16 |
+
 ### Front-end, changed in T-0 of F-012.1
 
 | Component | What is new |

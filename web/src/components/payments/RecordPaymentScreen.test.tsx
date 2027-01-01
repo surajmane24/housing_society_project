@@ -197,4 +197,16 @@ describe('record a payment (S-29; AC-3.1 to 3.8, 12.5)', () => {
     await userEvent.type(screen.getByLabelText('Amount'), '10');
     expect(await screen.findByText(/preview could not be loaded/)).toBeInTheDocument();
   });
+
+  it('opened for a cheque of a bank statement it is filled, the cheque date is left to the person, and nothing is saved (F-012.1 AC-6.5)', async () => {
+    const s = server();
+    const filled = { amount: '3500.00', receivedOn: '2026-12-07', mode: 'CHEQUE', chequeNumber: '004512' };
+    renderApp(<RecordPaymentScreen flatId="f1" filled={filled} />, { fetch: s.fetch });
+    await screen.findByTestId('form-dues');
+    expect(screen.getByLabelText('Amount')).toHaveValue('3500.00');
+    expect(screen.getByLabelText(/Cheque number/)).toHaveValue('004512');
+    expect(screen.getByLabelText('Cheque date')).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: 'Record payment' }));
+    expect(keys(s)).toEqual([]);
+  });
 });

@@ -7,6 +7,7 @@ import {
   useMe,
   useMyPayment,
   usePayment,
+  usePaymentOrigin,
   useReversePayment,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
@@ -23,6 +24,7 @@ import { NativeSelect } from '@/components/form/NativeSelect';
 import { DetailsList } from '@/components/list/DetailsList';
 import { AllocationList } from '@/components/payments/AllocationList';
 import { DownloadPdfButton } from '@/components/documents/DownloadPdfButton';
+import { WholeDates } from '@/components/text/PlainText';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -43,6 +45,9 @@ export function PaymentScreen({ id, scope = 'all' }: { id: string; scope?: 'all'
   const [kind, setKind] = useState<(typeof REVERSAL_KINDS)[number]>('PAYMENT_FAILED');
   const canReverse = scope === 'all' && Boolean(me && hasPermission(me.permissions, 'PAYMENTS_MANAGE'));
   const canSeeAccount = scope === 'all' && Boolean(me && hasPermission(me.permissions, 'DUES_VIEW'));
+
+  // where it came from is a help, not a part of the payment: nothing is shown while it is not known (F-012.1 AC-7.7)
+  const origin = usePaymentOrigin(client, id, canReverse).data;
 
   if (query.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
   const p = query.data;
@@ -117,6 +122,18 @@ export function PaymentScreen({ id, scope = 'all' }: { id: string; scope?: 'all'
       <Card>
         <CardContent className="pt-6">
           <DetailsList rows={rows} />
+          {origin && (
+            <p className="mt-4 text-sm" data-testid="payment-origin">
+              <Link href={`/bank-statements/${origin.statementId}`} className="underline underline-offset-4">
+                <WholeDates
+                  text={t('statements.origin', {
+                    account: t('statements.accountName', { name: origin.bankAccountName, last4: origin.last4 }),
+                    date: formatDateOnly(origin.date),
+                  })}
+                />
+              </Link>
+            </p>
+          )}
           {p.recordedByName && p.recordedAt && (
             <p className="text-muted-foreground mt-4 text-sm">
               {t('payments.details.recordedBy', { name: p.recordedByName, date: formatDateTime(p.recordedAt) })}

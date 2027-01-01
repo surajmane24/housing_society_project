@@ -15,6 +15,7 @@ import {
   type StatementWarning,
 } from '@hsp/shared/api';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
@@ -49,28 +50,25 @@ const columnsOf = ({ layout, headings, sampleRows, sampleLines }: StatementPrevi
 export function UploadStatementScreen() {
   const { t } = useTranslation();
   const accounts = useBankAccounts(useHspClient());
-  const [saved, setSaved] = useState<BankStatement | null>(null);
+  const router = useRouter();
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold">{t('statements.upload.title')}</h1>
-          {!saved && <p className="text-muted-foreground text-sm">{t('statements.upload.nothingRecorded')}</p>}
+          <p className="text-muted-foreground text-sm">{t('statements.upload.nothingRecorded')}</p>
         </div>
         <BackToStatements />
       </header>
-      {saved ? (
-        <div className="space-y-4">
-          <FormAlert tone="info">{t('statements.upload.done')}</FormAlert>
-          <Link href="/bank-statements" className={buttonVariants()}>
-            {t('statements.upload.toList')}
-          </Link>
-        </div>
-      ) : (
-        <Loaded query={accounts} failedText={t('statements.accounts.loadFailed')}>
-          {(all) => <UploadSteps accounts={all.filter((a) => a.active)} onSaved={setSaved} />}
-        </Loaded>
-      )}
+      <Loaded query={accounts} failedText={t('statements.accounts.loadFailed')}>
+        {(all) => (
+          <UploadSteps
+            accounts={all.filter((a) => a.active)}
+            // "Back" leads to where the person came from, not to an empty form
+            onSaved={(statement) => router.replace(`/bank-statements/${statement.id}`)}
+          />
+        )}
+      </Loaded>
     </div>
   );
 }

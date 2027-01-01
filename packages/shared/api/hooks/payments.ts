@@ -16,7 +16,10 @@ import { retryWhenRefusedForAMoment } from '../retry';
 export const paymentsKey = ['payments'] as const;
 export const accountsKey = ['flat-accounts'] as const;
 
-/** Every money change refreshes payments, accounts, bills (status and totals) and My bills. */
+/**
+ * Every money change refreshes payments, accounts, bills (status and totals) and My bills, and the bank statements: a reversed payment opens its line
+ * again (F-012.1).
+ */
 export function useAfterMoneyChange() {
   const queryClient = useQueryClient();
   return () => {
@@ -25,6 +28,7 @@ export function useAfterMoneyChange() {
     void queryClient.invalidateQueries({ queryKey: ['billing', 'bills'] });
     void queryClient.invalidateQueries({ queryKey: ['billing', 'my-bills'] });
     void queryClient.invalidateQueries({ queryKey: ['billing', 'charges'] });
+    void queryClient.invalidateQueries({ queryKey: ['bank-statements'] });
   };
 }
 

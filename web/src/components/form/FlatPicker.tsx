@@ -1,7 +1,7 @@
 'use client';
 
 import { useFlats, useWings } from '@hsp/shared/api';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { FormField } from '@/components/form/FormField';
@@ -18,21 +18,25 @@ export interface PickedFlat {
 
 /**
  * Choose flats from the society's flats: search, wing, 50 per page, a checkbox per flat. Reusable (F-004 selected flats; later
- * for any "for these flats" feature). `withUnits` gives a new flat 1 unit. Picks stay when the search or the page changes.
+ * for any "for these flats" feature). `withUnits` gives a new flat 1 unit. Picks stay when the search or the page changes. `single`: exactly
+ * one flat, another choice takes its place (F-012.1).
  */
 export function FlatPicker({
   value,
   onChange,
   withUnits = false,
+  single = false,
   onDone,
 }: {
   value: PickedFlat[];
   onChange: (flats: PickedFlat[]) => void;
   withUnits?: boolean;
+  single?: boolean;
   onDone?: () => void;
 }) {
   const { t } = useTranslation();
   const client = useHspClient();
+  const group = useId();
   const [search, setSearch] = useState('');
   const [wingId, setWingId] = useState('');
   const [page, setPage] = useState(0);
@@ -47,13 +51,21 @@ export function FlatPicker({
   const chosen = new Set(value.map((f) => f.flatId));
 
   const toggle = (id: string, label: string) => {
-    if (chosen.has(id)) onChange(value.filter((f) => f.flatId !== id));
+    if (single) onChange([{ flatId: id, label }]);
+    else if (chosen.has(id)) onChange(value.filter((f) => f.flatId !== id));
     else onChange([...value, { flatId: id, label, ...(withUnits ? { units: 1 } : {}) }]);
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border p-3" data-testid="flat-picker">
-      <h3 className="font-medium">{t('billing.flats.pickerTitle')}</h3>
+    <div
+      className="flex flex-col gap-3 rounded-md border p-3"
+      data-testid="flat-picker"
+      // Enter in the search is no "send" of the form around the picker
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault();
+      }}
+    >
+      <h3 className="font-medium">{t(single ? 'billing.flats.pickerTitleOne' : 'billing.flats.pickerTitle')}</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <SearchFilter
           id="picker-search"
@@ -92,7 +104,7 @@ export function FlatPicker({
             <li key={f.id}>
               <label className="flex items-center gap-2 py-1 text-sm">
                 <input
-                  type="checkbox"
+                  {...(single ? { type: 'radio', name: group } : { type: 'checkbox' })}
                   className="size-4"
                   checked={chosen.has(f.id)}
                   aria-label={t('billing.flats.choose', { label: f.label })}
@@ -106,7 +118,9 @@ export function FlatPicker({
       )}
       {flats.data && <Pagination page={page} size={50} totalItems={flats.data.totalItems} onPage={setPage} />}
       <div className="flex items-center justify-between gap-3">
-        <span className="text-muted-foreground text-sm">{t('billing.flats.chosen', { count: value.length })}</span>
+        <span className="text-muted-foreground text-sm">
+          {single ? (value[0]?.label ?? '') : t('billing.flats.chosen', { count: value.length })}
+        </span>
         {onDone && (
           <Button type="button" variant="outline" onClick={onDone}>
             {t('billing.flats.done')}

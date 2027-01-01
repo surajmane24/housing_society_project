@@ -50,13 +50,23 @@ function emptyForm(receivedFrom = ''): PaymentFormValues {
  * a retry saves once, D-3); "Record another" makes a new one. The preview is asked 300 ms after the last change. A failed save keeps
  * every value. A used reference opens a confirm dialog and sends the same key again with the confirmation (AC-3.1 to 3.8, 12.5).
  */
-export function RecordPaymentScreen({ flatId }: { flatId: string }) {
+export function RecordPaymentScreen({
+  flatId,
+  filled = {},
+}: {
+  flatId: string;
+  /** What the form starts with when it is opened for a line of a bank statement. Nothing is saved by it; the person checks and completes it. */
+  filled?: Partial<Record<'amount' | 'mode' | 'receivedOn' | 'chequeNumber', string>>;
+}) {
   const { t } = useTranslation();
   const client = useHspClient();
   const account = useFlatAccount(client, flatId);
   const record = useRecordPayment(client);
   const [key, setKey] = useState(() => newRequestKey());
-  const [form, setForm] = useState<PaymentFormValues>(emptyForm);
+  const [form, setForm] = useState<PaymentFormValues>(() => ({
+    ...emptyForm(),
+    ...(filled as Partial<PaymentFormValues>),
+  }));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<unknown>(null);
   const [saved, setSaved] = useState<PaymentResult | null>(null);

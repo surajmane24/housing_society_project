@@ -72,3 +72,65 @@ export const preview = (extra: Record<string, unknown> = {}) => ({
   warnings: [],
   ...extra,
 });
+
+export const flat = (n: number, label: string) => ({ id: uuid(60 + n), label });
+/** A line that HSP matched to A-302 by the label in the bank text, ready to be recorded. */
+export const line = (n: number, extra: Record<string, unknown> = {}) => ({
+  id: uuid(40 + n),
+  version: 7,
+  rowNumber: 8 + n,
+  date: '2026-12-03',
+  amount: '3500.00',
+  openAmount: '3500.00',
+  reference: '633700000001',
+  bankText: HOSTILE,
+  payerName: 'SUNITA RAO',
+  textsRemoved: false,
+  kind: 'TRANSFER',
+  mode: 'UPI',
+  state: 'MATCHED',
+  flat: flat(1, 'A-302'),
+  reasons: [{ sign: 'FLAT_LABEL', detail: 'A-302' }],
+  suggestions: [],
+  parts: [],
+  effect: { duesNow: '3500.00', kind: 'SETTLES', amount: '0.00' },
+  receivedFrom: 'Leela Menon',
+  receivedFromSource: 'OWNER',
+  needs: [],
+  ticked: true,
+  hold: false,
+  ...extra,
+});
+export const checkLine = (n: number, extra: Record<string, unknown> = {}) =>
+  line(n, {
+    state: 'CHECK',
+    flat: undefined,
+    reasons: [],
+    effect: undefined,
+    receivedFrom: undefined,
+    receivedFromSource: undefined,
+    needs: ['FLAT'],
+    ticked: false,
+    suggestions: [
+      { flat: flat(2, 'B-302'), reasons: [{ sign: 'NAME' }, { sign: 'AMOUNT' }] },
+      { flat: flat(1, 'A-302'), reasons: [{ sign: 'AMOUNT' }] },
+    ],
+    ...extra,
+  });
+export const run = (extra: Record<string, unknown> = {}) => ({
+  id: uuid(90),
+  statementId: uuid(21),
+  lines: 5,
+  payments: 5,
+  total: '17500.00',
+  recordedLines: 0,
+  recordedPayments: 0,
+  recordedTotal: '0.00',
+  failedLines: 0,
+  changedLines: 0,
+  otherLines: 0,
+  remaining: 5,
+  finished: false,
+  results: [],
+  ...extra,
+});

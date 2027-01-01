@@ -94,3 +94,14 @@ describe('addresses that were there before', () => {
     expect(linkFilters.bills({ month: '2026-13', flatId: '-'.repeat(36), chargeId: 'x' })).toEqual({});
   });
 });
+
+describe('the payment form for a cheque of a bank statement (F-012.1 AC-6.5)', () => {
+  const good = { amount: '3500.00', receivedOn: '2026-12-07', mode: 'CHEQUE', chequeNumber: '004512' };
+  it('takes the four values of its link and nothing else', () =>
+    expect(linkFilters.recordPayment({ ...good, receivedFrom: 'X', note: 'Y' })).toEqual(good));
+  it.each(['1e2', '-5.00', '5', '5.001', '05.00', '999999999.00', '', '<b>'])('"%s" is no amount', (amount) =>
+    expect(linkFilters.recordPayment({ amount })).toEqual({}),
+  );
+  it('no other way of paying, day or number', () =>
+    expect(linkFilters.recordPayment({ mode: 'GOLD', receivedOn: '2026-02-30', chequeNumber: '12 34' })).toEqual({}));
+});

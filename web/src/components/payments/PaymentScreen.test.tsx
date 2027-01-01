@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
 import { allocation, payment } from './paymentTestData';
 import { PaymentScreen } from './PaymentScreen';
@@ -108,5 +108,55 @@ describe('one payment (S-31; AC-3.3, 5.1 to 5.5, 6.3)', () => {
     first.unmount();
     renderApp(<PaymentScreen id="x" />, { fetch: s.fetch });
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  const ORIGIN = 'GET /api/v1/bank-statement-lines/by-payment/p1';
+  const origin = {
+    statementId: 's1',
+    lineId: 'l1',
+    bankAccountName: 'Current account',
+    last4: '4321',
+    date: '2026-12-03',
+  };
+  it('a payment of a bank statement leads back to its statement (F-012.1 AC-7.7)', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/payments/p1': () => json(payment()),
+      [ORIGIN]: () => json(origin),
+    });
+    renderApp(<PaymentScreen id="p1" />, { fetch: s.fetch });
+    const line = await screen.findByTestId('payment-origin');
+    expect(line).toHaveTextContent('Current account ··4321');
+    expect(line).toHaveTextContent('03-Dec-2026');
+    expect(within(line).getByRole('link')).toHaveAttribute('href', '/bank-statements/s1');
+  });
+  it('a typed payment says nothing about a statement', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/payments/p1': () => json(payment()),
+      [ORIGIN]: () => problem(404, 'NOT_FOUND'),
+    });
+    renderApp(<PaymentScreen id="p1" />, { fetch: s.fetch });
+    await screen.findByTestId('receipt-title');
+    await vi.waitFor(() => expect(s.count(ORIGIN)).toBe(1));
+    expect(screen.queryByTestId('payment-origin')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it('nobody else even asks: not a viewer, not a resident (F-012.1 AC-11.2)', async () => {
+    for (const [me, scope] of [
+      [viewer, 'all'],
+      [admin, 'own'],
+    ] as const) {
+      const s = fakeServer({
+        'GET /api/v1/me': () => json(me),
+        'GET /api/v1/payments/p1': () => json(payment()),
+        'GET /api/v1/my-payments/p1': () => json(payment()),
+        [ORIGIN]: () => json(origin),
+      });
+      const { unmount } = renderApp(<PaymentScreen id="p1" scope={scope} />, { fetch: s.fetch });
+      await screen.findByTestId('receipt-title');
+      expect(s.count(ORIGIN)).toBe(0);
+      unmount();
+    }
   });
 });

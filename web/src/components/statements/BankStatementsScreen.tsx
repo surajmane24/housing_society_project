@@ -68,7 +68,9 @@ export function BankStatementsScreen() {
       header: t('statements.list.statement'),
       cell: (s) => (
         <div className="flex flex-col gap-0.5">
-          <span className="font-medium">{accountName(s.bankAccount)}</span>
+          <Link href={`/bank-statements/${s.id}`} className="font-medium underline underline-offset-4">
+            {accountName(s.bankAccount)}
+          </Link>
           <span>
             <WholeDates text={period(s)} />
           </span>
