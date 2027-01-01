@@ -8,6 +8,7 @@ import com.hsp.billing.entity.PaymentMode;
 import com.hsp.billing.entity.PaymentStatus;
 import com.hsp.billing.entity.ReversalKind;
 import com.hsp.billing.entity.SeriesKind;
+import com.hsp.billing.event.PaymentReversalStarts;
 import com.hsp.billing.event.PaymentReversed;
 import com.hsp.billing.repository.OpeningBalanceSetupRepository;
 import com.hsp.billing.repository.PaymentRepository;
@@ -46,8 +47,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Records and reverses payments (F-005 US-3, US-5, design 5.5). Both are one transaction whose FIRST statement is the billing lock
- * (waiting up to 3 seconds), so nothing is read before it (trap 13). A payment is never edited: it is reversed once, with a reason.
+ * Records and reverses payments (F-005 US-3, US-5, design 5.5). Both are one transaction that reads nothing before it has the billing lock
+ * (waiting up to 3 seconds; trap 13). It is the first statement, except that a reversal lets the bank statements take their lock before it
+ * ({@link PaymentReversalStarts}; F-012.1 A-11). A payment is never edited: it is reversed once, with a reason.
  * All money changes go through {@link DuesLedger}; this class never touches a due or a credit itself.
  */
 @Service
@@ -170,6 +172,7 @@ public class PaymentService {
 
     @Transactional
     public PaymentDetails reverse(CurrentUser caller, UUID id, ReversalKind kind, String reason, Long version) {
+        events.publishEvent(new PaymentReversalStarts()); // the lock of the statement lines comes before the billing lock, never after it
         lock.acquireWaiting();
         callers.requireStillAllowed(caller, Permission.PAYMENTS_MANAGE);
         Payment p = payments.findById(id).orElseThrow(() -> new NotFoundException("Payment not found"));

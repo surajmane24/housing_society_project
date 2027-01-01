@@ -12,7 +12,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 /**
  * The billing lock of a society (ADR-013, D-2): the first statement of every billing write (settings, heads, rates, selected
- * flats, generate, cancel). It lasts until the end of the transaction. Busy = 409 {@code BILLING_BUSY}.
+ * flats, generate, cancel). It lasts until the end of the transaction. Busy = 409 {@code BILLING_BUSY}. A reversal takes the lock of the bank
+ * statement lines before it, and nobody asks for that one while he holds this one (remark of 2027-01-02).
  */
 @Component
 public class BillingLock {

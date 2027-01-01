@@ -10,7 +10,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Transactions that change more than one line: the matching, the twins of a changed line, a reversed payment. They go one after the other in a society, so two of them never
- * wait for each other's rows. Nobody holds this lock and asks for the billing lock; the other way round is allowed.
+ * wait for each other's rows. Whoever needs the billing lock too, and that is only a reversal, takes this one first: nobody asks for it while he holds the billing lock (A-11).
  */
 @Component
 class LineChanges {
@@ -33,7 +33,7 @@ class LineChanges {
         waits.lock(societyId, () -> locks.tryLock(key), () -> locks.lock(key));
     }
 
-    /** For a reversal: whoever has the billing lock waits here without taking one of the few places, and is never refused. */
+    /** The second guard of a reversal, which took the lock when it began: then this costs nothing. Code that began without it waits here, without a place and never refused. */
     void lockUnderTheBillingLock(UUID societyId) {
         locks.lock(key(societyId));
     }

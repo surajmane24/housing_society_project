@@ -1,5 +1,7 @@
 package com.hsp.common.limit;
 
+import static com.hsp.common.testsupport.OwnerJdbc.holding;
+import static com.hsp.common.testsupport.OwnerJdbc.lockOn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -12,10 +14,9 @@ import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.society.service.SocietyService;
+import com.hsp.statement.StatementsApi;
 import com.jayway.jsonpath.JsonPath;
 import java.sql.Connection;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -131,17 +132,6 @@ class SocietyWaitsIT extends AbstractIntegrationTest {
         }
     }
 
-    private static Connection holding(String... locks) throws SQLException {
-        Connection c = OwnerJdbc.dataSource().getConnection();
-        c.setAutoCommit(false);
-        try (Statement s = c.createStatement()) {
-            for (String lock : locks) {
-                s.execute(lock);
-            }
-        }
-        return c;
-    }
-
     private int rows(Change change, UUID of) {
         return owner.queryForObject("select count(*) from " + change.table + " where society_id = ?", Integer.class, of);
     }
@@ -238,5 +228,36 @@ class SocietyWaitsIT extends AbstractIntegrationTest {
             assertThat(waiting.get(1, TimeUnit.MINUTES)).isEqualTo(200);
         }
         assertThat(waits.waiting(society)).isZero();
+    }
+
+    /** F-012.1 I-4: a reversal waits for the lines of the bank statements before it has the lock of the bills, in one of the same places. Refused, it has changed nothing. */
+    @Test
+    void aReversalThatFindsThreeWaitingIsRefusedAtOnce() throws Exception {
+        StatementsApi api = new StatementsApi(mvc);
+        String flat = api.flat(admin, api.wing(admin, "A"), "1");
+        String paid = StatementsApi.read(api.pay(admin, StatementsApi.form(flat, "500.00", "UPI", BusinessTime.today(clock), "PLACES00001", null, null, null, "Somebody", null)), "$.payment.id");
+        String state = "select status || ' ' || version from payment where id = '" + paid + "'";
+        String before = owner.queryForObject(state, String.class);
+        LoggedIn colleague = colleague();
+        try (Connection held = holding(Change.NOTICES.lock.formatted(society), lockOn("statement-lines:" + society))) {
+            List<Future<Integer>> three = new ArrayList<>();
+            for (int i = 1; i <= 3; i++) {
+                LoggedIn who = colleague();
+                three.add(threads.submit(() -> change(who, Change.NOTICES, "Water").getStatus()));
+            }
+            untilWaiting(3);
+            refused(threads.submit(() -> reverse(colleague, paid)).get(10, TimeUnit.SECONDS));
+            assertThat(owner.queryForObject(state, String.class)).isEqualTo(before).startsWith("RECORDED");
+            held.rollback();
+            for (Future<Integer> f : three) {
+                assertThat(f.get(1, TimeUnit.MINUTES)).isEqualTo(201);
+            }
+        }
+        assertThat(reverse(colleague, paid).getStatus()).as("the next press").isEqualTo(200);
+        assertThat(waits.waiting(society)).isZero();
+    }
+
+    private MockHttpServletResponse reverse(LoggedIn who, String payment) throws Exception {
+        return send(who, post("/api/v1/payments/" + payment + "/reverse").content("{\"kind\":\"ENTERED_BY_MISTAKE\",\"reason\":\"Typed for the wrong flat\",\"version\":0}"));
     }
 }

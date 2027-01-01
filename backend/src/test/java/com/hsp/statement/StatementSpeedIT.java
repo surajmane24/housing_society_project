@@ -3,19 +3,21 @@ package com.hsp.statement;
 import static com.hsp.statement.StatementsApi.body;
 import static com.hsp.statement.StatementsApi.csv;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.MutableClock;
+import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -26,7 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 
-/** F-012.1 AC-12.5 and R-12: the largest statement (5,000 rows) in the largest society (2,000 flats). The times are only asserted, never printed: the repository is public. */
+/** F-012.1 AC-12.5 and AC-7.6: the largest statement (5,000 rows) in the largest society (2,000 flats). The times are only asserted, never printed: the repository is public. */
 class StatementSpeedIT extends AbstractIntegrationTest {
 
     private static final int FLATS = 2000;
@@ -64,8 +66,9 @@ class StatementSpeedIT extends AbstractIntegrationTest {
         assertThat(matched.get("counts").get("matched").asInt()).isEqualTo(READY);
         assertThat(matched.get("counts").get("check").asInt()).isEqualTo(ROWS - READY);
 
-        // R-12: the statement is matched again and again while a colleague types payments and takes one back
-        List<Long> waits = Collections.synchronizedList(new ArrayList<>());
+        // AC-7.6 (A-11): the statement is matched again and again while a colleague types payments and takes one back
+        String lines = "statement-lines:" + w.society();
+        List<Long> payments = Collections.synchronizedList(new ArrayList<>());
         List<Integer> statuses = new ArrayList<>();
         try (ExecutorService pool = Executors.newFixedThreadPool(4)) {
             for (int round = 0; round < 3; round++) {
@@ -77,26 +80,34 @@ class StatementSpeedIT extends AbstractIntegrationTest {
                     figure("matching alone", from);
                     return ms(from);
                 });
-                List<Callable<Integer>> others = List.of(
-                        () -> w.api.post(colleague, "/api/v1/payments/" + paid + "/reverse", "{\"kind\":\"ENTERED_BY_MISTAKE\",\"reason\":\"Typed for the wrong flat\",\"version\":0}").andReturn().getResponse().getStatus(),
-                        () -> w.api.pay(colleague, typed(w, "A-301", "50." + (10 + n), "BESIDE0" + n + "1")).andReturn().getResponse().getStatus(),
-                        () -> w.api.pay(colleague, typed(w, "A-302", "50." + (10 + n), "BESIDE0" + n + "2")).andReturn().getResponse().getStatus());
-                // all at once: the reversal waits for the lines while it holds the billing lock, and the two payments wait behind it
-                List<Future<Integer>> answers = others.stream().map(call -> pool.submit(() -> {
+                // the matching has the lines, then the reversal waits for them, then the payments are pressed: the order that refused them before A-11
+                await().pollInterval(Duration.ofMillis(10)).until(() -> OwnerJdbc.isHeld(lines));
+                List<Future<Integer>> answers = new ArrayList<>();
+                answers.add(pool.submit(() -> {
                     long from = System.nanoTime();
-                    int status = call.call();
-                    waits.add(ms(from));
+                    int status = w.api.post(colleague, "/api/v1/payments/" + paid + "/reverse", "{\"kind\":\"ENTERED_BY_MISTAKE\",\"reason\":\"Typed for the wrong flat\",\"version\":0}")
+                            .andReturn().getResponse().getStatus();
+                    figure("reversal beside a matching", from);
                     return status;
-                })).toList();
+                }));
+                await().pollInterval(Duration.ofMillis(10)).until(() -> OwnerJdbc.waitingFor(lines) == 1);
+                for (String form : List.of(typed(w, "A-301", "50." + (10 + n), "BESIDE0" + n + "1"), typed(w, "A-302", "50." + (10 + n), "BESIDE0" + n + "2"))) {
+                    answers.add(pool.submit(() -> {
+                        long from = System.nanoTime();
+                        int status = w.api.pay(colleague, form).andReturn().getResponse().getStatus();
+                        payments.add(ms(from));
+                        return status;
+                    }));
+                }
                 for (Future<Integer> answer : answers) {
                     statuses.add(answer.get());
                 }
                 matching.get();
             }
         }
-        figure("longest wait beside a matching " + statuses + " " + waits.stream().mapToLong(Long::longValue).max().orElseThrow() + " ms of " + waits, 0);
-        // finding F-9 of the dev notes, open for the architect: with a statement of this size a payment can be told "billing is busy". Here only: nothing else goes wrong
-        assertThat(statuses).as("answers beside a matching").allMatch(status -> status == 200 || status == 201 || status == 409);
+        figure("payments beside a matching " + statuses + " " + payments + " ms", 0);
+        assertThat(statuses).as("answers beside a matching").containsExactly(200, 201, 201, 200, 201, 201, 200, 201, 201);
+        assertThat(payments).as("ms of each payment beside a matching").hasSize(6).allMatch(ms -> ms < 3_000);
 
         // AC-12.5, second half: 500 payments in this society
         JsonNode summary = w.summary(statement);

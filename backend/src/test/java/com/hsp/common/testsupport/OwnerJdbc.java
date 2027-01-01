@@ -1,6 +1,9 @@
 package com.hsp.common.testsupport;
 
 import com.zaxxer.hikari.HikariDataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
@@ -40,6 +43,46 @@ public final class OwnerJdbc {
     /** The writes of {@code work} through {@code jdbc} in one transaction: a person and his membership are only stored together (V34). */
     public static void together(JdbcTemplate jdbc, Runnable work) {
         new TransactionTemplate(new JdbcTransactionManager(jdbc.getDataSource())).executeWithoutResult(s -> work.run());
+    }
+
+    /**
+     * A transaction of somebody else that has done these statements and is not over, so nothing depends on the speed of the computer: {@code commit} or {@code rollback} ends
+     * it, and closing it gives everything back.
+     */
+    public static Connection holding(String... statements) throws SQLException {
+        Connection c = dataSource().getConnection();
+        try {
+            c.setAutoCommit(false);
+            try (Statement s = c.createStatement()) {
+                for (String statement : statements) {
+                    s.execute(statement);
+                }
+            }
+            return c;
+        } catch (SQLException e) {
+            c.close();
+            throw e;
+        }
+    }
+
+    /** The statement that takes the lock of {@code AdvisoryLock} on this key. */
+    public static String lockOn(String key) {
+        return "select pg_advisory_xact_lock(hashtextextended('" + key + "', 0))";
+    }
+
+    /** How many transactions wait for the lock on this key. */
+    public static int waitingFor(String key) {
+        return locks(key, false);
+    }
+
+    /** Whether somebody has the lock on this key. */
+    public static boolean isHeld(String key) {
+        return locks(key, true) > 0;
+    }
+
+    private static int locks(String key, boolean granted) {
+        return template().queryForObject("select count(*) from pg_locks where locktype = 'advisory' and granted = ? and ((classid::bigint << 32) | objid::bigint) = hashtextextended(?, 0)",
+                Integer.class, granted, key);
     }
 
     /** For a test with its own container (FirstSetupIT); cached per container. */

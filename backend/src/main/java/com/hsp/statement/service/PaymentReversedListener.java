@@ -2,6 +2,7 @@ package com.hsp.statement.service;
 
 import com.hsp.billing.dto.LivePayment;
 import com.hsp.billing.entity.ReversalKind;
+import com.hsp.billing.event.PaymentReversalStarts;
 import com.hsp.billing.event.PaymentReversed;
 import com.hsp.billing.service.PaymentQueryService;
 import com.hsp.common.tenancy.SocietyContext;
@@ -41,9 +42,15 @@ class PaymentReversedListener {
         this.json = json;
     }
 
+    /** Before the reversal has the billing lock: a matching that still sees the payment ends first, and everything the reversal reads comes after that (A-11). */
+    @EventListener
+    void on(PaymentReversalStarts event) {
+        changes.lock(SocietyContext.require());
+    }
+
     @EventListener
     void on(PaymentReversed event) {
-        // the billing lock is held, so at most one reversal of a society waits here. A matching that still saw the payment ends first, and its lines are found below
+        // the lock is there since the reversal began; this stays as a second guard for the lines found below
         changes.lockUnderTheBillingLock(SocietyContext.require());
         String asJson = json.writeValueAsString(new StoredMatch(List.of(), List.of(), new Known(event.paymentId(), Why.RECEIPT_REVERSED, null)));
         Optional<StatementLinePart> own = parts.findByPaymentId(event.paymentId());
