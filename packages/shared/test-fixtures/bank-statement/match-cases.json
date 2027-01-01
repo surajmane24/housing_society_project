@@ -1,5 +1,5 @@
 {
- "note": "Made-up lines of bank statements with the right answer, written before the matcher existed (F-012.1 AC-12.1 to AC-12.4). Nothing comes from a real statement. An answer is changed only when the rule changes, never to make a test green.",
+ "note": "Made-up lines of bank statements with the right answer, written before the matcher existed (F-012.1 AC-12.1 to AC-12.4). Nothing comes from a real statement. An answer is changed only when the rule changes, never to make a test green. The answers 24, 207, 212, 213, 214, 217, 236 and 256 changed with the rule of design section 13 (2027-01-01); the cases from 264 on and those changes were written before that rule was built.",
  "today": "2026-12-15",
  "societies": {
   "sample": {
@@ -523,6 +523,314 @@
    ],
    "liveBills": {},
    "payments": [],
+   "rememberedPayers": []
+  },
+  "again": {
+   "flats": [
+    {
+     "wing": "A",
+     "number": "101",
+     "names": [
+      "Anil Kale"
+     ],
+     "dues": "1200.00"
+    },
+    {
+     "wing": "A",
+     "number": "102",
+     "names": [
+      "Bela Shah"
+     ],
+     "dues": "2100.00"
+    },
+    {
+     "wing": "A",
+     "number": "302",
+     "names": [
+      "Charu Nene"
+     ],
+     "dues": "0.00"
+    },
+    {
+     "wing": "B",
+     "number": "101",
+     "names": [
+      "Dinesh Rao"
+     ],
+     "dues": "5400.00"
+    },
+    {
+     "wing": "B",
+     "number": "302",
+     "names": [
+      "Esha Kohli"
+     ],
+     "dues": "0.00"
+    },
+    {
+     "wing": "C",
+     "number": "5",
+     "names": [],
+     "dues": "900.00"
+    },
+    {
+     "wing": "C",
+     "number": "101",
+     "names": [
+      "Farida Khan"
+     ],
+     "dues": "0.00"
+    },
+    {
+     "wing": "C",
+     "number": "1204",
+     "names": [
+      "Girish Pai"
+     ],
+     "dues": "950.00"
+    }
+   ],
+   "liveBills": {},
+   "payments": [
+    {
+     "receipt": "R/2026-27/000101",
+     "flat": "A-101",
+     "amount": "3500.00",
+     "receivedOn": "2026-11-10",
+     "mode": "BANK_TRANSFER",
+     "reference": "55500001234501",
+     "chequeNumber": null,
+     "recordedAt": "2026-11-12T10:00:00Z",
+     "fromLine": "OTHER_STATEMENT"
+    },
+    {
+     "receipt": "R/2026-27/000102",
+     "flat": "A-102",
+     "amount": "777.00",
+     "receivedOn": "2026-12-10",
+     "mode": "BANK_TRANSFER",
+     "reference": "TRANSFERFROM55500004897",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z",
+     "fromLine": "SAME_STATEMENT"
+    },
+    {
+     "receipt": "R/2026-27/000103",
+     "flat": "B-101",
+     "amount": "600.00",
+     "receivedOn": "2026-12-09",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000403",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z",
+     "fromLine": "OTHER_STATEMENT"
+    },
+    {
+     "receipt": "R/2026-27/000104",
+     "flat": "A-102",
+     "amount": "700.00",
+     "receivedOn": "2026-12-10",
+     "mode": "UPI",
+     "reference": "633700000404",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000105",
+     "flat": "A-101",
+     "amount": "300.00",
+     "receivedOn": "2026-12-09",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000405",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000106",
+     "flat": "B-101",
+     "amount": "400.00",
+     "receivedOn": "2026-12-09",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000405",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000107",
+     "flat": "A-101",
+     "amount": "250.00",
+     "receivedOn": "2026-12-09",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000406",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000108",
+     "flat": "B-101",
+     "amount": "350.00",
+     "receivedOn": "2026-11-20",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000406",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000109",
+     "flat": "B-101",
+     "amount": "810.00",
+     "receivedOn": "2026-12-09",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000407",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z",
+     "fromLine": "OTHER_STATEMENT"
+    },
+    {
+     "receipt": "R/2026-27/000110",
+     "flat": "A-102",
+     "amount": "500.00",
+     "receivedOn": "2026-12-09",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000408",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000111",
+     "flat": "B-101",
+     "amount": "830.00",
+     "receivedOn": "2026-12-09",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000409",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-14T12:00:00Z",
+     "fromLine": "OTHER_STATEMENT"
+    },
+    {
+     "receipt": "R/2026-27/000112",
+     "flat": "B-101",
+     "amount": "840.00",
+     "receivedOn": "2026-12-10",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000410",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-14T12:00:00Z",
+     "fromLine": "SAME_STATEMENT"
+    },
+    {
+     "receipt": "R/2026-27/000113",
+     "flat": "B-101",
+     "amount": "850.00",
+     "receivedOn": "2026-12-11",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000411",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-14T12:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000114",
+     "flat": "A-101",
+     "amount": "860.00",
+     "receivedOn": "2026-12-11",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000412",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-14T12:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000115",
+     "flat": "A-101",
+     "amount": "1010.00",
+     "receivedOn": "2026-12-10",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000414",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z",
+     "fromLine": "SAME_STATEMENT"
+    },
+    {
+     "receipt": "R/2026-27/000116",
+     "flat": "B-101",
+     "amount": "1020.00",
+     "receivedOn": "2026-12-10",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000416",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z",
+     "fromLine": "OTHER_STATEMENT"
+    },
+    {
+     "receipt": "R/2026-27/000117",
+     "flat": "A-102",
+     "amount": "1030.00",
+     "receivedOn": "2026-12-10",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700000418",
+     "chequeNumber": null,
+     "recordedAt": "2026-12-12T10:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000118",
+     "flat": "B-302",
+     "amount": "2010.00",
+     "receivedOn": "2026-09-01",
+     "mode": "CHEQUE",
+     "reference": null,
+     "chequeNumber": "000411",
+     "recordedAt": "2026-12-01T10:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000119",
+     "flat": "B-302",
+     "amount": "2020.00",
+     "receivedOn": "2026-08-31",
+     "mode": "CHEQUE",
+     "reference": null,
+     "chequeNumber": "000412",
+     "recordedAt": "2026-12-01T10:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000120",
+     "flat": "B-302",
+     "amount": "2030.00",
+     "receivedOn": "2026-12-13",
+     "mode": "CHEQUE",
+     "reference": null,
+     "chequeNumber": "000413",
+     "recordedAt": "2026-12-14T09:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000121",
+     "flat": "B-302",
+     "amount": "2040.00",
+     "receivedOn": "2026-12-14",
+     "mode": "CHEQUE",
+     "reference": null,
+     "chequeNumber": "000414",
+     "recordedAt": "2026-12-14T09:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000122",
+     "flat": "B-302",
+     "amount": "2050.00",
+     "receivedOn": "2025-11-20",
+     "mode": "CHEQUE",
+     "reference": null,
+     "chequeNumber": "000415",
+     "recordedAt": "2026-12-01T10:00:00Z"
+    },
+    {
+     "receipt": "R/2026-27/000123",
+     "flat": "B-302",
+     "amount": "2060.00",
+     "receivedOn": "2026-12-01",
+     "mode": "CHEQUE",
+     "reference": null,
+     "chequeNumber": "000416",
+     "recordedAt": "2026-12-12T10:00:00Z"
+    }
+   ],
    "rememberedPayers": []
   }
  },
@@ -1160,13 +1468,25 @@
    "referenceColumn": "633700000124",
    "text": "A-101-B MAINT",
    "expected": {
-    "state": "MATCHED",
-    "flat": "A-101",
+    "state": "CHECK",
+    "flat": null,
     "signs": [
      {
       "flat": "A-101",
       "signs": [
-       "FLAT_LABEL"
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
       ]
      }
     ],
@@ -6211,13 +6531,13 @@
    "referenceColumn": "633700000302",
    "text": "UPI/CR/633700000302/SOMEBODY/ABCD/same.day@bank/JAN",
    "expected": {
-    "state": "MATCHED",
-    "flat": "C-101",
+    "state": "CHECK",
+    "flat": null,
     "signs": [
      {
       "flat": "C-101",
       "signs": [
-       "REMEMBERED_UPI"
+       "REMEMBERED_OLD"
       ]
      }
     ],
@@ -6343,11 +6663,18 @@
    "referenceColumn": "633700009001",
    "text": "UPI/CR/633700009001/SOMEBODY/ABCD/some@bank/A-102",
    "expected": {
-    "state": "ALREADY_RECORDED",
+    "state": "CHECK",
     "flat": null,
-    "signs": [],
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
     "known": {
-     "why": "SAME_REFERENCE",
+     "why": "REFERENCE_OTHER_DATE",
      "receipt": "R/2026-27/000031"
     },
     "kind": "TRANSFER",
@@ -6367,11 +6694,11 @@
    "referenceColumn": "633700009001",
    "text": "NEFT CR 633700009001 SOMEBODY",
    "expected": {
-    "state": "ALREADY_RECORDED",
+    "state": "CHECK",
     "flat": null,
     "signs": [],
     "known": {
-     "why": "SAME_REFERENCE",
+     "why": "REFERENCE_OTHER_DATE",
      "receipt": "R/2026-27/000031"
     },
     "kind": "TRANSFER",
@@ -6392,11 +6719,11 @@
    "referenceColumn": "633700009002",
    "text": "NEFT CR 633700009002 SOMEBODY",
    "expected": {
-    "state": "ALREADY_RECORDED",
+    "state": "CHECK",
     "flat": null,
     "signs": [],
     "known": {
-     "why": "SAME_REFERENCE",
+     "why": "REFERENCE_OTHER_DATE",
      "receipt": "R/2026-27/000032"
     },
     "kind": "TRANSFER",
@@ -6472,11 +6799,18 @@
    "referenceColumn": "633700009001",
    "text": "NEFT CR 633700009001 SOMEBODY B-101",
    "expected": {
-    "state": "ALREADY_RECORDED",
+    "state": "CHECK",
     "flat": null,
-    "signs": [],
+    "signs": [
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
     "known": {
-     "why": "SAME_REFERENCE",
+     "why": "REFERENCE_OTHER_DATE",
      "receipt": "R/2026-27/000031"
     },
     "kind": "TRANSFER",
@@ -6960,13 +7294,10 @@
    "referenceColumn": "633700009001",
    "text": "NEFT CR 633700009001",
    "expected": {
-    "state": "ALREADY_RECORDED",
+    "state": "DATE_NOT_ALLOWED",
     "flat": null,
     "signs": [],
-    "known": {
-     "why": "SAME_REFERENCE",
-     "receipt": "R/2026-27/000031"
-    },
+    "known": null,
     "kind": "TRANSFER",
     "reference": "633700009001"
    }
@@ -7463,11 +7794,11 @@
    "referenceColumn": null,
    "text": "UPI/CR/633700009001/SOMEBODY/ABCD/some@bank",
    "expected": {
-    "state": "ALREADY_RECORDED",
+    "state": "CHECK",
     "flat": null,
     "signs": [],
     "known": {
-     "why": "SAME_REFERENCE",
+     "why": "REFERENCE_OTHER_DATE",
      "receipt": "R/2026-27/000031"
     },
     "kind": "TRANSFER",
@@ -7641,6 +7972,1329 @@
     "known": null,
     "kind": "TRANSFER",
     "reference": "633700000329"
+   }
+  },
+  {
+   "id": 264,
+   "group": "a reference that repeats (design 13.2): one payment stands for one line",
+   "kinds": [
+    "REFERENCE_REPEATS",
+    "NEFT",
+    "LABEL_DASH"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "3500.00",
+   "referenceColumn": null,
+   "text": "NEFT 55500001234501 SUNIL A-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "REFERENCE_ON_OTHER_LINE",
+     "receipt": "R/2026-27/000101"
+    },
+    "kind": "TRANSFER",
+    "reference": "55500001234501"
+   }
+  },
+  {
+   "id": 265,
+   "group": "a reference that repeats (design 13.2): one payment stands for one line",
+   "kinds": [
+    "REFERENCE_REPEATS",
+    "UPI"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "777.00",
+   "referenceColumn": "TRANSFER FROM 55500004897",
+   "text": "UPI/CR/633700000401/SOMEBODY/ABCD/xy@bank/B-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "REFERENCE_ON_OTHER_LINE",
+     "receipt": "R/2026-27/000102"
+    },
+    "kind": "TRANSFER",
+    "reference": "TRANSFERFROM55500004897"
+   }
+  },
+  {
+   "id": 266,
+   "group": "a reference that repeats (design 13.2): one payment stands for one line",
+   "kinds": [
+    "REFERENCE_REPEATS",
+    "NEFT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "3600.00",
+   "referenceColumn": null,
+   "text": "NEFT 55500001234501 SUNIL A-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "REFERENCE_ON_OTHER_LINE",
+     "receipt": "R/2026-27/000101"
+    },
+    "kind": "TRANSFER",
+    "reference": "55500001234501"
+   }
+  },
+  {
+   "id": 267,
+   "group": "a reference that repeats (design 13.2): one payment stands for one line",
+   "kinds": [
+    "REFERENCE_REPEATS",
+    "UPI"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000402",
+   "text": "UPI/CR/633700000402/SOMEBODY/ABCD/some@bank/A-101",
+   "twins": [
+    {
+     "statement": "SAME_STATEMENT",
+     "setAside": false
+    }
+   ],
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "REFERENCE_ON_OTHER_LINE",
+     "receipt": null
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000402"
+   }
+  },
+  {
+   "id": 268,
+   "group": "a reference that repeats (design 13.2): one payment stands for one line",
+   "kinds": [
+    "REFERENCE_REPEATS",
+    "UPI"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1235.00",
+   "referenceColumn": "633700000402",
+   "text": "UPI/CR/633700000402/SOMEBODY/ABCD/some@bank/A-101",
+   "twins": [
+    {
+     "statement": "SAME_STATEMENT",
+     "setAside": true
+    }
+   ],
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000402"
+   }
+  },
+  {
+   "id": 269,
+   "group": "a reference that repeats (design 13.2): one payment stands for one line; here the other line is of another bank account, so it is no twin",
+   "kinds": [
+    "REFERENCE_REPEATS",
+    "NEFT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "600.00",
+   "referenceColumn": "633700000403",
+   "text": "NEFT CR 633700000403 SOMEBODY A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "REFERENCE_ON_OTHER_LINE",
+     "receipt": "R/2026-27/000103"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000403"
+   }
+  },
+  {
+   "id": 270,
+   "group": "a reference that repeats (design 13.2): one payment stands for one line; a number that a spreadsheet has cut is no reference",
+   "kinds": [
+    "REFERENCE_CUT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1236.00",
+   "referenceColumn": "6.337E+11",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": null
+   }
+  },
+  {
+   "id": 271,
+   "group": "a reference that repeats (design 13.2): one payment stands for one line; a number that a spreadsheet has cut is no reference",
+   "kinds": [
+    "REFERENCE_CUT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1237.00",
+   "referenceColumn": "6.33700000913E+11",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": null
+   }
+  },
+  {
+   "id": 272,
+   "group": "a payment typed by hand with the same reference, and its date (design 13.2)",
+   "kinds": [
+    "BY_HAND_DATE",
+    "TYPED_BEFORE"
+   ],
+   "society": "again",
+   "date": "2026-12-07",
+   "amount": "700.00",
+   "referenceColumn": "633700000404",
+   "text": "NEFT CR 633700000404 SOMEBODY A-102",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_REFERENCE",
+     "receipt": "R/2026-27/000104"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000404"
+   }
+  },
+  {
+   "id": 273,
+   "group": "a payment typed by hand with the same reference, and its date (design 13.2)",
+   "kinds": [
+    "BY_HAND_DATE",
+    "TYPED_BEFORE"
+   ],
+   "society": "again",
+   "date": "2026-12-13",
+   "amount": "700.00",
+   "referenceColumn": "633700000404",
+   "text": "NEFT CR 633700000404 SOMEBODY A-102",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_REFERENCE",
+     "receipt": "R/2026-27/000104"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000404"
+   }
+  },
+  {
+   "id": 274,
+   "group": "a payment typed by hand with the same reference, and its date (design 13.2)",
+   "kinds": [
+    "BY_HAND_DATE",
+    "TYPED_BEFORE"
+   ],
+   "society": "again",
+   "date": "2026-12-14",
+   "amount": "700.00",
+   "referenceColumn": "633700000404",
+   "text": "NEFT CR 633700000404 SOMEBODY A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "REFERENCE_OTHER_DATE",
+     "receipt": "R/2026-27/000104"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000404"
+   }
+  },
+  {
+   "id": 275,
+   "group": "a payment typed by hand with the same reference, and its date (design 13.2)",
+   "kinds": [
+    "BY_HAND_DATE",
+    "TYPED_BEFORE"
+   ],
+   "society": "again",
+   "date": "2026-12-06",
+   "amount": "700.00",
+   "referenceColumn": "633700000404",
+   "text": "NEFT CR 633700000404 SOMEBODY A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "REFERENCE_OTHER_DATE",
+     "receipt": "R/2026-27/000104"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000404"
+   }
+  },
+  {
+   "id": 276,
+   "group": "a payment typed by hand with the same reference, and its date (design 13.2)",
+   "kinds": [
+    "BY_HAND_DATE",
+    "ONE_PAYER_TWO_FLATS"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "700.00",
+   "referenceColumn": "633700000405",
+   "text": "NEFT CR 633700000405 SOMEBODY",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_REFERENCE",
+     "receipt": "R/2026-27/000105"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000405"
+   }
+  },
+  {
+   "id": 277,
+   "group": "a payment typed by hand with the same reference, and its date (design 13.2)",
+   "kinds": [
+    "BY_HAND_DATE",
+    "ONE_PAYER_TWO_FLATS"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "600.00",
+   "referenceColumn": "633700000406",
+   "text": "NEFT CR 633700000406 SOMEBODY",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "REFERENCE_OTHER_DATE",
+     "receipt": "R/2026-27/000107"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000406"
+   }
+  },
+  {
+   "id": 278,
+   "group": "a choice by hand answers the questions of its moment (design 13.4)",
+   "kinds": [
+    "CHOSEN"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "810.00",
+   "referenceColumn": "633700000407",
+   "text": "NEFT CR 633700000407 SOMEBODY",
+   "chosen": [
+    {
+     "flat": "A-101",
+     "amount": "810.00"
+    }
+   ],
+   "chosenAt": "2026-12-14T10:00:00Z",
+   "twins": [
+    {
+     "statement": "OTHER_STATEMENT",
+     "setAside": false,
+     "receipt": "R/2026-27/000109"
+    }
+   ],
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": []
+     }
+    ],
+    "known": {
+     "why": "REFERENCE_ON_OTHER_LINE",
+     "receipt": "R/2026-27/000109"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000407"
+   }
+  },
+  {
+   "id": 279,
+   "group": "a choice by hand answers the questions of its moment (design 13.4)",
+   "kinds": [
+    "CHOSEN"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "820.00",
+   "referenceColumn": "633700000408",
+   "text": "NEFT CR 633700000408 SOMEBODY",
+   "chosen": [
+    {
+     "flat": "A-101",
+     "amount": "820.00"
+    }
+   ],
+   "chosenAt": "2026-12-14T10:00:00Z",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": []
+     }
+    ],
+    "known": {
+     "why": "REFERENCE_OTHER_AMOUNT",
+     "receipt": "R/2026-27/000110"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000408"
+   }
+  },
+  {
+   "id": 280,
+   "group": "a choice by hand answers the questions of its moment (design 13.4)",
+   "kinds": [
+    "CHOSEN"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "830.00",
+   "referenceColumn": "633700000409",
+   "text": "NEFT CR 633700000409 SOMEBODY",
+   "chosen": [
+    {
+     "flat": "A-101",
+     "amount": "830.00"
+    }
+   ],
+   "chosenAt": "2026-12-14T10:00:00Z",
+   "twins": [
+    {
+     "statement": "OTHER_STATEMENT",
+     "setAside": false,
+     "receipt": "R/2026-27/000111"
+    }
+   ],
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "REFERENCE_ON_OTHER_LINE",
+     "receipt": "R/2026-27/000111"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000409"
+   }
+  },
+  {
+   "id": 281,
+   "group": "a choice by hand answers the questions of its moment (design 13.4)",
+   "kinds": [
+    "CHOSEN"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "840.00",
+   "referenceColumn": "633700000410",
+   "text": "NEFT CR 633700000410 SOMEBODY",
+   "chosen": [
+    {
+     "flat": "A-101",
+     "amount": "840.00"
+    }
+   ],
+   "chosenAt": "2026-12-14T10:00:00Z",
+   "twins": [
+    {
+     "statement": "SAME_STATEMENT",
+     "setAside": false,
+     "receipt": "R/2026-27/000112"
+    }
+   ],
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": []
+     }
+    ],
+    "known": {
+     "why": "REFERENCE_ON_OTHER_LINE",
+     "receipt": "R/2026-27/000112"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000410"
+   }
+  },
+  {
+   "id": 282,
+   "group": "a choice by hand answers the questions of its moment (design 13.4)",
+   "kinds": [
+    "CHOSEN"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "850.00",
+   "referenceColumn": "633700000411",
+   "text": "NEFT CR 633700000411 SOMEBODY",
+   "chosen": [
+    {
+     "flat": "A-101",
+     "amount": "850.00"
+    }
+   ],
+   "chosenAt": "2026-12-14T10:00:00Z",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_REFERENCE",
+     "receipt": "R/2026-27/000113"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000411"
+   }
+  },
+  {
+   "id": 283,
+   "group": "a choice by hand answers the questions of its moment (design 13.4)",
+   "kinds": [
+    "CHOSEN"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "860.00",
+   "referenceColumn": "633700000413",
+   "text": "NEFT CR 633700000413 SOMEBODY",
+   "chosen": [
+    {
+     "flat": "A-101",
+     "amount": "860.00"
+    }
+   ],
+   "chosenAt": "2026-12-14T10:00:00Z",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_FLAT_AMOUNT_NEAR",
+     "receipt": "R/2026-27/000114"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000413"
+   }
+  },
+  {
+   "id": 284,
+   "group": "two rows of one file are two entries of the bank (design 13.3)",
+   "kinds": [
+    "OTHER_ROW",
+    "EQUAL_LINES"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1010.00",
+   "referenceColumn": "633700000415",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000415"
+   }
+  },
+  {
+   "id": 285,
+   "group": "two rows of one file are two entries of the bank (design 13.3)",
+   "kinds": [
+    "OTHER_ROW"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1020.00",
+   "referenceColumn": "633700000417",
+   "text": "MAINT B-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "SAME_FLAT_AMOUNT_NEAR",
+     "receipt": "R/2026-27/000116"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000417"
+   }
+  },
+  {
+   "id": 286,
+   "group": "two rows of one file are two entries of the bank (design 13.3)",
+   "kinds": [
+    "OTHER_ROW",
+    "TYPED_BEFORE"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1030.00",
+   "referenceColumn": "633700000419",
+   "text": "MAINT A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "SAME_FLAT_AMOUNT_NEAR",
+     "receipt": "R/2026-27/000117"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000419"
+   }
+  },
+  {
+   "id": 287,
+   "group": "cheques: number, amount and the days between (design 13.5)",
+   "kinds": [
+    "CHEQUE_DAYS",
+    "CHEQUE"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "2010.00",
+   "referenceColumn": "000411",
+   "text": "CHQ DEP 000411",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "CHEQUE_NUMBER",
+     "receipt": "R/2026-27/000118"
+    },
+    "kind": "CHEQUE",
+    "reference": "000411"
+   }
+  },
+  {
+   "id": 288,
+   "group": "cheques: number, amount and the days between (design 13.5)",
+   "kinds": [
+    "CHEQUE_DAYS",
+    "CHEQUE"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "2020.00",
+   "referenceColumn": "000412",
+   "text": "CHQ DEP 000412",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "CHEQUE_NUMBER",
+     "receipt": "R/2026-27/000119"
+    },
+    "kind": "CHEQUE",
+    "reference": "000412"
+   }
+  },
+  {
+   "id": 289,
+   "group": "cheques: number, amount and the days between (design 13.5)",
+   "kinds": [
+    "CHEQUE_DAYS",
+    "CHEQUE"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "2030.00",
+   "referenceColumn": "000413",
+   "text": "CHQ DEP 000413",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "CHEQUE_NUMBER",
+     "receipt": "R/2026-27/000120"
+    },
+    "kind": "CHEQUE",
+    "reference": "000413"
+   }
+  },
+  {
+   "id": 290,
+   "group": "cheques: number, amount and the days between (design 13.5)",
+   "kinds": [
+    "CHEQUE_DAYS",
+    "CHEQUE"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "2040.00",
+   "referenceColumn": "000414",
+   "text": "CHQ DEP 000414",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "CHEQUE_NUMBER",
+     "receipt": "R/2026-27/000121"
+    },
+    "kind": "CHEQUE",
+    "reference": "000414"
+   }
+  },
+  {
+   "id": 291,
+   "group": "cheques: number, amount and the days between (design 13.5)",
+   "kinds": [
+    "CHEQUE_DAYS",
+    "CHEQUE"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "2050.00",
+   "referenceColumn": "000415",
+   "text": "CHQ DEP 000415",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "CHEQUE_NUMBER",
+     "receipt": "R/2026-27/000122"
+    },
+    "kind": "CHEQUE",
+    "reference": "000415"
+   }
+  },
+  {
+   "id": 292,
+   "group": "cheques: number, amount and the days between (design 13.5)",
+   "kinds": [
+    "CHEQUE_DAYS",
+    "UPI"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "2060.00",
+   "referenceColumn": "633700000420",
+   "text": "UPI MAINT A-101 000416",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "CHEQUE_NUMBER",
+     "receipt": "R/2026-27/000123"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000420"
+   }
+  },
+  {
+   "id": 293,
+   "group": "one letter and a number: a flat, or the initial of a payer (X-1)",
+   "kinds": [
+    "INITIAL"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000421",
+   "text": "NEFT CR 633700000421 SUNIL B 302 MAINT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000421"
+   }
+  },
+  {
+   "id": 294,
+   "group": "one letter and a number: a flat, or the initial of a payer (X-1)",
+   "kinds": [
+    "INITIAL"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000422",
+   "text": "NEFT CR 633700000422 MEENA JOSHI FLAT A 302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000422"
+   }
+  },
+  {
+   "id": 295,
+   "group": "one letter and a number: a flat, or the initial of a payer (X-1)",
+   "kinds": [
+    "INITIAL"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000423",
+   "text": "A 302 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000423"
+   }
+  },
+  {
+   "id": 296,
+   "group": "one letter and a number: a flat, or the initial of a payer (X-1)",
+   "kinds": [
+    "INITIAL"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000424",
+   "text": "UPI/CR/633700000424/SOMEBODY/ABCD/xy@bank/A 302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000424"
+   }
+  },
+  {
+   "id": 297,
+   "group": "one letter and a number: a flat, or the initial of a payer (X-1)",
+   "kinds": [
+    "INITIAL"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000425",
+   "text": "NEFT 633700000425 B 302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-302",
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000425"
+   }
+  },
+  {
+   "id": 298,
+   "group": "short forms with a slash are no flat (X-2)",
+   "kinds": [
+    "SHORT_FORM"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000426",
+   "text": "TRF FROM A/C 101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000426"
+   }
+  },
+  {
+   "id": 299,
+   "group": "short forms with a slash are no flat (X-2)",
+   "kinds": [
+    "SHORT_FORM"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000427",
+   "text": "BY TRANSFER A/C 1204",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-1204",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000427"
+   }
+  },
+  {
+   "id": 300,
+   "group": "short forms with a slash are no flat (X-2)",
+   "kinds": [
+    "SHORT_FORM"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000428",
+   "text": "S B A/C 5 INT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000428"
+   }
+  },
+  {
+   "id": 301,
+   "group": "two flats written with one wing (X-3)",
+   "kinds": [
+    "JOINED_FLATS"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000429",
+   "text": "A-101 & 102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000429"
+   }
+  },
+  {
+   "id": 302,
+   "group": "two flats written with one wing (X-3)",
+   "kinds": [
+    "JOINED_FLATS"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000430",
+   "text": "A-101,102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000430"
+   }
+  },
+  {
+   "id": 303,
+   "group": "two flats written with one wing (X-3)",
+   "kinds": [
+    "JOINED_FLATS"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000431",
+   "text": "A101 AND 102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000431"
+   }
+  },
+  {
+   "id": 304,
+   "group": "two flats written with one wing (X-3)",
+   "kinds": [
+    "JOINED_FLATS"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000432",
+   "text": "A-101 + 102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000432"
+   }
+  },
+  {
+   "id": 305,
+   "group": "two flats written with one wing (X-3)",
+   "kinds": [
+    "JOINED_FLATS"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000433",
+   "text": "A-101 & 999",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000433"
+   }
+  },
+  {
+   "id": 306,
+   "group": "one letter behind a label (X-4)",
+   "kinds": [
+    "LETTER_BEHIND"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000434",
+   "text": "A-101/B MAINT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000434"
+   }
+  },
+  {
+   "id": 307,
+   "group": "known limit (13.7): a flat as HSP writes it, although it may be a day",
+   "kinds": [
+    "LABEL_OR_DAY"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000435",
+   "text": "PAID ON 1-12",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "1-12",
+    "signs": [
+     {
+      "flat": "1-12",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000435"
    }
   }
  ]
