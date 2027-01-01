@@ -127,3 +127,7 @@ The amendments of batch 5 (V37) and batch 6 (V38) above are ratified as built (`
 - **New narrow function:** `push_token_keys()` (parameterless): society id, number of the data key (empty = not encrypted yet) and how many rows. No id of a person, a phone or a session and no token. Caller: `DeviceStore.keysInUse` from `PushTokenEncryption` only (`GuardRails`, `SqlNameRules`).
 - `PushTokenEncryption` may choose a society (`runAs`): the id comes from this function, so from stored rows, never from a request.
 - `device_registration` has two more columns; its class, its policy and its rights do not change.
+
+## Amended 2027-01-01 (F-012.1, T-1, V43; ADR-020)
+- **New society tables (class S, policy `society_isolation`, `SELECT, INSERT, UPDATE`, no `DELETE`):** `bank_account`, `bank_statement`, `statement_line`, `statement_line_part`, `remembered_payer`, `statement_record_run`. Every reference to another society table is a key over both columns (id and society), so a row of another society cannot be named.
+- **New narrow function:** `purge_statement_texts()` (parameterless, the ages of 12 and 24 months are fixed in it; caller `StatementStore.purge` from `StatementCleanupJob`). It empties texts and forgets payers in all societies and gives back only a number.

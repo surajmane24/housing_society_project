@@ -73,6 +73,8 @@ final class GuardRails {
             "com.hsp.common.storage.internal.StoredFileStore",
             // F-009 (V25): the complaint counter is no entity, and a photo has the id of its stored file; from slice 4 on also the clock
             "com.hsp.complaint.store.ComplaintStore",
+            // F-012.1 (V43): one narrow function
+            "com.hsp.statement.store.StatementStore",
             // F-009 (B-063, ADR-017 amendment C): upload_attempt is not a JPA entity (insert and count only), one narrow function
             "com.hsp.common.storage.internal.UploadTries",
             // F-012 (ADR-018): export_attempt is not a JPA entity (insert and count only), one narrow function
@@ -178,6 +180,8 @@ final class GuardRails {
             // F-009 (ADR-012 X-11): upload tries of all societies older than 24 hours
             Map.entry("com.hsp.common.storage.internal.UploadTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-012 (ADR-012 amendment): export counts of all societies older than 24 hours
+            // F-012.1 (V43, ADR-012 amendment): all societies, ages fixed in the function; the job comes with T-12
+            Map.entry("com.hsp.statement.store.StatementStore.purge", Set.of("com.hsp.statement.service.StatementCleanupJob")),
             Map.entry("com.hsp.common.export.ExportTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-025 (V32): counted actions of all societies older than 48 hours
             Map.entry("com.hsp.common.limit.ActionTries.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
@@ -561,6 +565,12 @@ final class GuardRails {
     static final ArchRule NOBODY_USES_ACCOUNT = noClasses()
             .that().resideOutsideOfPackages("com.hsp.account..", "com.hsp.setup..")
             .should().dependOnClassesThat().resideInAPackage("com.hsp.account..")
+            .allowEmptyShould(true);
+
+    /** F-012.1 (D-1, AC-11.4): bank texts, payers and UPI IDs leave this module only through its own addresses; billing tells it about a reversal with an event. */
+    static final ArchRule STATEMENT_STAYS_ALONE = noClasses()
+            .that().resideInAPackage("com.hsp..").and().resideOutsideOfPackage("com.hsp.statement..")
+            .should().dependOnClassesThat().resideInAPackage("com.hsp.statement..")
             .allowEmptyShould(true);
 
     /** F-009 (trap 5, AC-4.4): the reads that hold internal notes and steps of the committee are for the handler view only. */

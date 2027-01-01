@@ -61,6 +61,8 @@ final class SqlNameRules {
             Map.entry("purge_upload_attempts", "UploadTries.java"),
             // F-012 (V28): export counts older than 24 hours
             Map.entry("purge_export_attempts", "ExportTries.java"),
+            // F-012.1 (V43): texts of old bank statements, payers nobody used for 24 months
+            Map.entry("purge_statement_texts", "StatementStore.java"),
             // F-025 (V32): counted actions older than 48 hours
             Map.entry("purge_action_attempts", "ActionTries.java"),
             // B-073 (V36): warnings to the operator that ended 30 days ago
@@ -73,6 +75,25 @@ final class SqlNameRules {
             Map.entry("societies_with_complaint_work", "ComplaintStore.java"));
 
     private static final Pattern HSP_RLS_NAME = Pattern.compile("hsp_rls\\.([A-Za-z_][A-Za-z0-9_]*)");
+
+    /** F-012.1 (AC-11.4): these tables are named in the sources of {@code com.hsp.statement} only. */
+    private static final Pattern STATEMENT_TABLE = Pattern.compile("\\b(bank_account|bank_statement|statement_line|statement_line_part|remembered_payer|statement_record_run)\\b");
+
+    /** The same for the classes of the module, by name, also inside a query text. */
+    static List<String> statementTablesOutside(Path root) {
+        List<String> out = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(root)) {
+            for (Path file : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java") && !root.relativize(p).startsWith(Path.of("com", "hsp", "statement")))::iterator) {
+                Matcher m = STATEMENT_TABLE.matcher(Files.readString(file));
+                if (m.find()) {
+                    out.add(root.relativize(file) + " names the table " + m.group(1) + ", which only com.hsp.statement reads");
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return out;
+    }
 
     /** One text for each problem found in the {@code .java} files under {@code root}. */
     static List<String> violations(Path root) {

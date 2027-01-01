@@ -144,5 +144,17 @@ public enum AuditAction {
     /** F-009: by the author or the committee, and the reason. */
     COMPLAINT_PHOTO_REMOVED,
     /** F-009: photos deleted 12 months after closing; how many. */
-    COMPLAINT_PHOTOS_EXPIRED
+    COMPLAINT_PHOTOS_EXPIRED,
+    /** F-012.1 (AC-11.6): bank account, period, counts. No row of a statement holds a bank text, a name, a UPI ID, a reference or the amount of a line. */
+    STATEMENT_UPLOADED,
+    STATEMENT_DELETED,
+    /** F-012.1: one press of "Record": lines, payments and the total; each payment has its own row of F-005. */
+    STATEMENT_RECORD_STARTED,
+    /** F-012.1: the reason; never the note. */
+    STATEMENT_LINE_SET_ASIDE,
+    STATEMENT_LINE_BROUGHT_BACK,
+    /** F-012.1: added, changed or deleted, and the names of the changed fields. */
+    BANK_ACCOUNT_CHANGED,
+    /** F-012.1: by a person; the id of the flat, never the payer. */
+    REMEMBERED_PAYER_DELETED
 }

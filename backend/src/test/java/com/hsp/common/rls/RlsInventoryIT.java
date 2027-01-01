@@ -89,6 +89,13 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("complaint_photo", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("complaint_reminder", new Line("S", true, Set.of("society_isolation"), "SI")),
             Map.entry("complaint_counter", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // F-012.1 V43: bank statements; a delete is soft
+            Map.entry("bank_account", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("bank_statement", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("statement_line", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("statement_line_part", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("remembered_payer", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("statement_record_run", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("wing", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("flat", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("tenancy", new Line("S", true, Set.of("society_isolation"), "SIU")),

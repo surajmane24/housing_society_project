@@ -132,6 +132,12 @@ class GuardRailBadExamplesTest {
         fails(GuardRails.NOBODY_USES_REPORT, "BadReportUser");
     }
 
+    /** F-012.1 (D-1, AC-11.4): another module that reads the lines of a bank statement. */
+    @Test
+    void f0121_aModuleThatReadsBankStatementsIsRefused() {
+        fails(GuardRails.STATEMENT_STAYS_ALONE, "BadStatementReader");
+    }
+
     /** F-008 (C-1): somebody else decides who sees a notice, or names a role. */
     @Test
     void f008_aSecondVisibilityRuleIsRefused() {

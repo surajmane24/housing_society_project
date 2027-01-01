@@ -191,6 +191,8 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
                 "purge_upload_attempts",
                 // F-012 (V28, ADR-012 amendment): export counts older than 24 hours
                 "purge_export_attempts",
+                // F-012.1 (V43, ADR-012 amendment): texts of old statements and payers nobody used for 24 months
+                "purge_statement_texts",
                 // F-025 (V32, ADR-012 amendment): counted actions older than 48 hours
                 "purge_action_attempts",
                 // F-025 (V33, ADR-012 amendment): devices nobody logged in on for 90 days

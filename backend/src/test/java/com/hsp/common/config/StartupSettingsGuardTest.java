@@ -57,7 +57,11 @@ class StartupSettingsGuardTest {
     /** B-004: a limit that protects nothing is refused; the border values pass. */
     @ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({"hsp.limits.reads.person, 0, 1201, 1200", "hsp.limits.flat-import.person, -1, 101, 100", "hsp.limits.flat-import.society, 0, 301, 300",
-            "hsp.limits.session-renewed-again.person, 0, 601, 600", "hsp.limits.reads.person-window, 59s, 25h, 24h", "hsp.limits.flat-import.society-window, 0s, 2d, 1m",
+            "hsp.limits.session-renewed-again.person, 0, 601, 600", "hsp.limits.statement-file.person, 0, 601, 600", "hsp.limits.statement-file.society, 0, 2401, 2400",
+            "hsp.statements.max-file-bytes, 0, 5242881, 5242880", "hsp.statements.max-rows, 0, 5001, 5000", "hsp.statements.max-columns, 0, 41, 40", "hsp.statements.max-cell-chars, 0, 2001, 2000",
+            "hsp.statements.xlsx-max-part-bytes, 0, 3145729, 3145728", "hsp.statements.xlsx-max-total-bytes, 0, 4194305, 4194304", "hsp.statements.reads-at-a-time, 0, 3, 2",
+            "hsp.statements.read-wait, 0s, 31s, 30s", "hsp.statements.record-step, 0, 101, 100", "hsp.statements.record-pause, 100ms, 1001ms, 110ms", "hsp.statements.record-pause-every, 0, 21, 20",
+            "hsp.limits.reads.person-window, 59s, 25h, 24h", "hsp.limits.flat-import.society-window, 0s, 2d, 1m",
             "hsp.limits.requests-at-a-time.running, 0, 9, 2", "hsp.limits.requests-at-a-time.waiting, -1, 101, 0",
             "hsp.limits.requests-at-a-time.wait, 999ms, 11s, 10s", "hsp.limits.society-waits.waiting, 0, 6, 5", "hsp.limits.file-transfers.uploads-at-a-time, 0, 21, 1", "hsp.limits.file-transfers.downloads-at-a-time, 0, 21, 1",
             "hsp.web.json-max-bytes, 65535, 1048577, 65536", "hsp.web.json-large-max-bytes, 1048575, 5242881, 5242880", "hsp.web.json-max-string, 9999, 1000001, 10000"})

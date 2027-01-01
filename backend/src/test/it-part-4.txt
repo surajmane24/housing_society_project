@@ -3,4 +3,4 @@ com/hsp/complaint/**/*IT.java
 com/hsp/flat/**/*IT.java
 com/hsp/expense/**/*IT.java
 com/hsp/notice/**/*IT.java
-com/hsp/report/**/*IT.java
+com/hsp/statement/**/*IT.java

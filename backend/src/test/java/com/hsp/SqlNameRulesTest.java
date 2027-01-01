@@ -24,6 +24,16 @@ class SqlNameRulesTest {
                 .anyMatch(v -> v.contains("hsp_rls.made_up"));
     }
 
+    /** F-012.1 (AC-11.4, T-1): no SQL of another module reads a bank text. The Java side is {@code STATEMENT_STAYS_ALONE}. */
+    @Test
+    void theTablesOfBankStatementsAreNamedOnlyInTheirModule(@TempDir Path dir) throws Exception {
+        assertThat(SqlNameRules.statementTablesOutside(Path.of("src/main/java"))).isEmpty();
+        Files.createDirectories(dir.resolve("com/hsp/statement"));
+        Files.writeString(dir.resolve("com/hsp/statement/Own.java"), "class Own { String a = \"select bank_text from statement_line\"; }");
+        Files.writeString(dir.resolve("Other.java"), "class Other { String a = \"select bank_text from statement_line\"; }");
+        assertThat(SqlNameRules.statementTablesOutside(dir)).containsExactly("Other.java names the table statement_line, which only com.hsp.statement reads");
+    }
+
     @Test
     void theListedClassMayUseItsNames(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("AccessDirectory.java"), "class AccessDirectory { String a = \"select hsp_rls.mobile_in_use(?)\"; }");

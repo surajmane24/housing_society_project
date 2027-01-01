@@ -214,6 +214,7 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         }
         checkRange(env, "hsp.ops.clock-fail-runs", 1, 288, strict, out);
         checkRequestLimits(env, strict, out);
+        checkStatements(env, strict, out);
         MAIL_LIMITS.forEach((key, usual) -> checkRange(env, "hsp.notification.email.limits." + key, 1, 100L * usual, strict, out));
         checkKeptLoginCodes(env, out);
         checkDatabaseUsers(env, strict, secretsRequired, out);
@@ -423,13 +424,17 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         checkRange(env, "hsp.flat.family-added-per-day", 1, 50, strict, out);
         checkRange(env, "hsp.flat.import.max-flat-rows", 1, 10_000, strict, out);
         checkRange(env, "hsp.flat.import.max-resident-rows", 1, 20_000, strict, out);
-        long maxBytes = checkRange(env, "hsp.flat.import.max-file-bytes", 1, 10L * 1024 * 1024, strict, out);
+        multipartTakes(env, checkRange(env, "hsp.flat.import.max-file-bytes", 1, 10L * 1024 * 1024, strict, out), "hsp.flat.import.max-file-bytes", out);
+    }
+
+    /** The limits of Spring for a file must not be smaller than those of a feature. */
+    private static void multipartTakes(Environment env, long maxBytes, String setting, List<String> out) {
         for (String key : List.of("spring.servlet.multipart.max-file-size", "spring.servlet.multipart.max-request-size")) {
             String raw = blankToNull(read(env, key, out));
             if (raw != null) {
                 try {
                     if (maxBytes > 0 && org.springframework.util.unit.DataSize.parse(raw.trim()).toBytes() < maxBytes) {
-                        out.add(key + " must be at least hsp.flat.import.max-file-bytes");
+                        out.add(key + " must be at least " + setting);
                     }
                 } catch (IllegalArgumentException e) {
                     out.add(key + " is not a size");
@@ -438,12 +443,46 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         }
     }
 
+    private static final String STATEMENTS = "hsp.statements.";
+
+    /** F-012.1 (D-13, design 5.5): the sizes that keep reading a bank statement inside the memory of the server, and the pause that lets others have the billing lock. */
+    private static void checkStatements(Environment env, boolean strict, List<String> out) {
+        long file = checkRange(env, STATEMENTS + "max-file-bytes", 1024, 5L * 1024 * 1024, strict, out);
+        checkRange(env, STATEMENTS + "max-rows", 1, 5_000, strict, out); // the save and the memory are measured for 5,000
+        checkRange(env, STATEMENTS + "max-columns", 3, 40, strict, out);
+        checkRange(env, STATEMENTS + "max-cell-chars", 200, 2_000, strict, out);
+        long part = checkRange(env, STATEMENTS + "xlsx-max-part-bytes", 64 * 1024, 3L * 1024 * 1024, strict, out);
+        long total = checkRange(env, STATEMENTS + "xlsx-max-total-bytes", 64 * 1024, 4L * 1024 * 1024, strict, out);
+        if (part > 0 && total > 0 && total < part) {
+            out.add(STATEMENTS + "xlsx-max-total-bytes must be at least xlsx-max-part-bytes");
+        }
+        checkRange(env, STATEMENTS + "reads-at-a-time", 1, 2, strict, out);
+        checkRange(env, STATEMENTS + "record-step", 1, 100, strict, out);
+        checkRange(env, STATEMENTS + "record-pause-every", 1, 20, strict, out);
+        checkTime(env, STATEMENTS + "read-wait", Duration.ofSeconds(1), Duration.ofSeconds(30), strict, out);
+        // a request that waits for the lock tries every 100 ms; a shorter pause would give it no chance
+        checkTime(env, STATEMENTS + "record-pause", Duration.ofMillis(110), Duration.ofSeconds(1), strict, out);
+        if (file <= 5L * 1024 * 1024) { // a larger one has its message already
+            multipartTakes(env, file, STATEMENTS + "max-file-bytes", out);
+        }
+    }
+
+    private static void checkTime(Environment env, String key, Duration least, Duration most, boolean strict, List<String> out) {
+        Duration d = duration(env, key, out);
+        if (d != null && (d.isNegative() || d.isZero() || strict && (d.compareTo(least) < 0 || d.compareTo(most) > 0))) {
+            out.add(key + " must be between " + least.toMillis() + " ms and " + most.toMillis() + " ms");
+        }
+    }
+
     private static final String LIMITS = "hsp.limits.";
     /** B-004: the limits of heavy requests with the usual figure of one person; at most ten times as much, or the limit protects nothing. */
-    private static final Map<String, Integer> PERSON_LIMITS = Map.of("flat-import-preview", 20, "flat-import", 10, "flat-import-error-file", 20, "bill-run-preview", 6,
-            "reminder-preview", 6, "reminder-send", 6, "reads", 120, "session-renewed-again", 60, "heavy-picture", 5);
+    private static final Map<String, Integer> PERSON_LIMITS = Map.ofEntries(Map.entry("flat-import-preview", 20), Map.entry("flat-import", 10),
+            Map.entry("flat-import-error-file", 20), Map.entry("bill-run-preview", 6), Map.entry("reminder-preview", 6), Map.entry("reminder-send", 6), Map.entry("reads", 120),
+            Map.entry("session-renewed-again", 60), Map.entry("heavy-picture", 5), Map.entry("statement-file", 60), Map.entry("statement-rows", 120),
+            Map.entry("statement-match", 20), Map.entry("statement-record", 10));
     /** The ones that count the whole society too. */
-    private static final Map<String, Integer> SOCIETY_LIMITS = Map.of("flat-import-preview", 60, "flat-import", 30, "flat-import-error-file", 60);
+    private static final Map<String, Integer> SOCIETY_LIMITS = Map.of("flat-import-preview", 60, "flat-import", 30, "flat-import-error-file", 60,
+            "statement-file", 240);
 
     /** B-004: a limit that is zero, or switched off by a huge value or a short window, is refused. One that is missing stops the start in {@code LimitProperties}. */
     private static void checkRequestLimits(Environment env, boolean strict, List<String> out) {

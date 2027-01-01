@@ -1,0 +1,10 @@
+package com.hsp.statement.repository;
+
+import com.hsp.common.entity.HspRepository;
+import com.hsp.statement.entity.RememberedPayer;
+import java.util.UUID;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Who paid for which flat (US-8). Only {@code com.hsp.statement} uses it (guard rail {@code STATEMENT_STAYS_ALONE}). */
+@Transactional(readOnly = true)
+public interface RememberedPayerRepository extends HspRepository<RememberedPayer, UUID> {}

@@ -243,3 +243,9 @@ The two amendments of batches 5 and 6 above are ratified as written (`docs/phase
 - **`AuditTrail`** stays at its two functions and its one caller. A further question to the record of actions is a new narrow function with its own line here and in ADR-012; the application gets no right to read `audit_log`.
 - `MailBudget.takeInRequest` has one caller (`DefaultAddressProofs`); a second one needs a line here.
 - *2026-12-29, B-113:* `MailBudget.bookInRequest` (the place of a message to a former mailbox, on one of three days, in the transaction of the change) has one caller: `DefaultNotificationService.bookFormerAddressMail`, asked by `AddressChangeMessages`. A day that is refused is undone with a savepoint (`MailBudgetStore.allOrNone`), because the application may not lower a counter.
+
+## Amended 2027-01-01 (F-012.1, T-1; F-012.1 `02-design.md` 5.1 and 10)
+- **Direct SQL allowed (new):** `com.hsp.statement.store.StatementStore` (one narrow function, nothing else).
+- **Narrow callers:** `StatementStore.purge` ← `com.hsp.statement.service.StatementCleanupJob` only (the job comes with T-12 of F-012.1).
+- **`SqlNameRules.ONLY_IN`:** + `purge_statement_texts` only in `StatementStore.java`.
+- **New rule `STATEMENT_STAYS_ALONE`:** no other `com.hsp` module depends on `com.hsp.statement..`; with a bad example. Beside it `SqlNameRules.statementTablesOutside`: no source outside the module names one of its six tables, so no SQL text of another module can read a bank text (AC-11.4).

@@ -213,6 +213,11 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <skipTests>${skipUnitTests}</skipTests>
+          <!-- B-133: a name that begins with "Test" is a unit test by default, so TesterSec4IT and TestNotificationIT ran here and as integration tests -->
+          <excludes>
+            <exclude>**/*$*</exclude>
+            <exclude>**/*IT.java</exclude>
+          </excludes>
           <environmentVariables>
             <!-- B-066: some tests start the prod profile, which refuses to start on Linux without it -->
             <MALLOC_ARENA_MAX>2</MALLOC_ARENA_MAX>

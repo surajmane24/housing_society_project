@@ -167,6 +167,21 @@ hsp:
     reads:
       person: ${HSP_LIMIT_READS:120}
       person-window: 1m
+    # F-012.1: bank statements. A file is sent twice for one statement (look, save), so 60 files are 30 statements
+    statement-file:
+      person: ${HSP_LIMIT_STATEMENT_FILE:60}
+      person-window: 1h
+      society: ${HSP_LIMIT_STATEMENT_FILE_SOCIETY:240}
+      society-window: 1h
+    statement-rows:
+      person: ${HSP_LIMIT_STATEMENT_ROWS:120}
+      person-window: 10m
+    statement-match:
+      person: ${HSP_LIMIT_STATEMENT_MATCH:20}
+      person-window: 1m
+    statement-record:
+      person: ${HSP_LIMIT_STATEMENT_RECORD:10}
+      person-window: 1m
     # SEC-25: audit rows "a renewal token was used again" of one person over all sessions; more are left out, nothing is refused
     session-renewed-again:
       person: ${HSP_LIMIT_SESSION_RENEWED_AGAIN:60}
@@ -314,6 +329,23 @@ hsp:
       expenses: 20000
     max-days:
       payments: 366
+  # F-012.1 (design 5.2, 5.5, D-13; ADR-020): reading a bank statement and recording its lines
+  statements:
+    max-file-bytes: ${HSP_STATEMENT_MAX_BYTES:5242880}
+    # below the heading row; the heading row is looked for in the first 40
+    max-rows: 5000
+    max-columns: 40
+    max-cell-chars: 2000
+    # HSP counts the unpacked bytes of an .xlsx itself before the library opens it: one part, and all together
+    xlsx-max-part-bytes: 3145728
+    xlsx-max-total-bytes: 4194304
+    # files read at the same moment on this server; the next one waits this long, then 429
+    reads-at-a-time: 1
+    read-wait: 10s
+    # lines in one step of a record run. Between two lines the billing lock is free; the pause is longer than the 100 ms between two tries of a waiting request
+    record-step: 25
+    record-pause: 120ms
+    record-pause-every: 5
   ops:
     # B-073 (design 8.2): warnings to the person who runs the server: a line in the log and, with an address, a mail in English (at most 20 a day)
     operator-email: ${HSP_OPERATOR_EMAIL:}

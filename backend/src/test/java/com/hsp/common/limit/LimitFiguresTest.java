@@ -46,6 +46,10 @@ class LimitFiguresTest {
         assertThat(all.of("reads")).isEqualTo(new LimitProperties.Figures(120, minute, null, null));
         assertThat(all.of("session-renewed-again")).isEqualTo(new LimitProperties.Figures(60, hour, null, null));
         assertThat(all.of("heavy-picture")).isEqualTo(new LimitProperties.Figures(5, hour, null, null));
+        assertThat(all.of("statement-file")).isEqualTo(new LimitProperties.Figures(60, hour, 240, hour));
+        assertThat(all.of("statement-rows")).isEqualTo(new LimitProperties.Figures(120, ten, null, null));
+        assertThat(all.of("statement-match")).isEqualTo(new LimitProperties.Figures(20, minute, null, null));
+        assertThat(all.of("statement-record")).isEqualTo(new LimitProperties.Figures(10, minute, null, null));
         assertThat(all.limits()).hasSize(LimitedRequest.values().length + 2);
     }
 

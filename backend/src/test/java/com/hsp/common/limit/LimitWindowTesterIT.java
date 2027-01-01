@@ -44,7 +44,8 @@ class LimitWindowTesterIT extends AbstractIntegrationTest {
 
     /** AC-B004.11, "the time to try again": two seconds before it the person is refused, at that time he is not. */
     @ParameterizedTest
-    @CsvSource({"BILL_RUN_PREVIEW, BILLRUN_PREVIEW, 6, 60", "READS, READS, 120, 60", "FLAT_IMPORT_PREVIEW, IMPORT_PREVIEW, 20, 600", "FLAT_IMPORT, IMPORT_RUN, 10, 600"})
+    @CsvSource({"BILL_RUN_PREVIEW, BILLRUN_PREVIEW, 6, 60", "READS, READS, 120, 60", "FLAT_IMPORT_PREVIEW, IMPORT_PREVIEW, 20, 600", "FLAT_IMPORT, IMPORT_RUN, 10, 600",
+            "STATEMENT_FILE, STMT_FILE, 60, 3600", "STATEMENT_ROWS, STMT_ROWS, 120, 600", "STATEMENT_MATCH, STMT_MATCH, 20, 60", "STATEMENT_RECORD, STMT_RECORD, 10, 60"})
     void theTimeToTryAgainIsTheRealOne(LimitedRequest request, String action, int places, long window) {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         LimitRows.add(admin, action, 1, clock.instant(), Duration.ofSeconds(window / 2));
