@@ -65,3 +65,17 @@ Design: `docs/features/F-012.1-bank-statement-payments/02-design.md` section 14.
 | Leave it | A bill change during a record run is refused at the press, several times in a row (AC-7.6 of F-012.1) |
 | Manual runs wait as well | A second press on "Generate bills" would start after the first run ended and answer something else than "busy" |
 | The record run frees the lock longer | Whoever does not wait cannot say that he is there; slower for everybody and no cure |
+
+## Amended 2027-01-02 (F-012.1 design, architect)
+Design: `docs/features/F-012.1-bank-statement-payments/02-design.md` sections 15.1 to 15.3 (decision A-11). Designed; built with task T-20 of F-012.1.
+- **A reversal takes the lock of the statement lines before the billing lock.** `PaymentService.reverse` publishes "a reversal starts" as its first statement; `com.hsp.statement` listens and takes its lock of the lines of the society. Then comes the billing lock, as before. This is the one exception to "the billing lock is the first statement of every billing write" of point 3: nothing of billing is read or written before the billing lock, as before.
+- **The rule for the two locks:** whoever needs both takes the lock of the lines first. Nobody asks for the lock of the lines while he holds the billing lock. Recording a line of a statement takes the billing lock and the row of its line, never the lock of the lines.
+- **Why:** the reversal used to wait for the lines while it held the billing lock. While a very large statement was matched or saved, every payment of the society waited behind that reversal and could be answered `BILLING_BUSY` (finding F-9 of F-012.1). Now a waiting reversal holds nothing that a payment needs.
+- **What stays:** the reason for the lock of the lines (a matching that still saw the payment ends first, so its line is opened again); the same codes and statuses; the billing lock is still only tried for 3 seconds and never waited for without an end, so two requests cannot wait for each other for ever.
+- **Consequence:** a reversal waits as long as a matching or saving of statement lines that runs at that moment, in one of the few waiting places of the society (B-120); with three already waiting it is refused at once and has changed nothing.
+
+| Alternative | Why not |
+|---|---|
+| Leave it | A payment refused only because of this feature; the cure is small |
+| Matching and saving in steps | Shorter waits but the same cause; a statement could be partly matched. Kept as a backlog proposal |
+| The reversal opens the lines in a later transaction | A fault between the two leaves money that is in the bank and not in the books unasked |

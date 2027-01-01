@@ -380,6 +380,17 @@ The reasons and the exact rules are in `02-design.md` section 14. **Default appl
 | N-26 | AC-8.6 | More than 12 months after the upload the texts of the line are deleted (AC-11.3), so the payer of the reversed payment cannot be named any more | Then every remembered payer of that flat is forgotten. They are learnt again with their next recorded line |
 | N-27 | BR-4 (b), AC-7.4 | `A/C101` and `S/B302` are accounts, `M. B 302` may be two initials, `101 & A-102` is money for two flats. And a fault of the server at one line stopped a run for good | These forms are no sure sign; the line is "Check". A line with such a fault is marked "could not be recorded" and skipped, and the run stops there until the Treasurer presses "Continue" |
 
+### 13.3 Notes of 2027-01-02 (architect), third round: what the screens and the measurement showed
+
+The reasons and the exact rules are in `02-design.md` section 15. **Default applied, product owner to review** (questions Q30 to Q33 there, section 15.10); none blocks, and none is a question about money without a safe default.
+
+| Note | Where | What is different now | Smallest correction |
+|---|---|---|---|
+| N-28 | AC-7.6 | While the largest statement was matched or saved and a receipt was reversed in the same seconds, a payment could be answered "Billing is busy" | Because of a matching or a saving no payment waits. The reversal itself waits until the matching or saving has ended and is not refused because of it (Q30) |
+| N-29 | AC-6.5 | The filled "Record payment" form of a cheque got amount, day and cheque number through the address of the page, where the history of the browser keeps them | The form is filled inside the tab where "Record cheque" was pressed. The address holds only the flat, and no address fills the form. In a new tab the form is empty (Q31) |
+| N-30 | AC-7.2, AC-7.5 | The recording goes on only while the page of the statement is open | The page says: leaving stops the recording, what is recorded stays, and "Record" goes on with the rest (Q32) |
+| N-31 | AC-4.1, AC-10.2 | A file whose lines are all known | It is kept as a statement without lines, so that its days are not shown as a gap. The screen says so before and after saving, and the statement can be deleted (Q33) |
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|

@@ -507,3 +507,72 @@
 > 4. Your task: test every acceptance criterion, and the seven points under "What the tester must look at": the regression of F-004 and F-006, the screens of T-0, and your own reading of `match-cases.json` come first.
 > 5. Do not put real bank data into the repository, and say in the report that the matching is proven with made-up lines only.
 > 6. Write `04-test-report.md`, then finish with `plan-check`, `handoff` (→ security tester, or developer when there are defects) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2027-01-02 — Architect → Developer (third round: F-9, deviation 34, the deviations 26 to 44, `summaries`; then the tester)
+
+**Feature:** F-012.1 Bank statement upload and payment matching  **Stage result:** DONE
+**Plan status set to:** Rework – developer (two small tasks, then the tester). Plan check: F-012.1 in scope ✅, dependencies Done ✅, branch `feature/F-012.1-bank-statement-payments` ✅.
+**Documents only:** no code and no test was changed in this stage. Nothing was run; the code was read at `663aef5c`.
+
+### What I did
+
+- `02-design.md` **section 15** (new): the cause of F-9 as read in the code, five alternatives, decision **A-11**, every case of the new lock order, deviation 34 with decision **A-12**, a verdict for each deviation 26 to 44, the check of `summaries`, two tasks with their tests, Q30 to Q33, R-16 to R-19.
+- **F-9 is repaired, not by steps.** The cause is that a reversal waits for the lock of the statement lines while it holds the billing lock. From T-20 on it takes the lock of the lines first. The matching, the saving of a file and the recording of a line are not touched.
+- **Deviation 34 is corrected:** the design said two things; the rule counts. The cheque form is filled inside the tab, and no address fills it (T-21).
+- The deviations 29, 30, 31, 35 to 43 are confirmed. 39 gets one clearer sentence (T-21). 41 tells the Treasurer twice, which is enough.
+- `ResidentAccessService.summaries`: society, deleted people and masking behave as before (read). One direct test is asked from the tester.
+- ADR-013: remark of 2027-01-02. `ARCHITECTURE.md`: the row "Bank statements". `01-requirements.md`: notes N-28 to N-31. `PROJECT_PLAN.md`: the risk row of F-9, the status, one log line.
+
+### Self-verification
+
+- Asked: 4 points. Answered: 4 of 4 (15.1 to 15.4; 15.5; 15.6; 15.7).
+- The mapping of the 77 criteria (12.2) is unchanged. AC-7.6 → T-20; AC-6.5 and the rule of section 7 → T-21.
+- ⚠️ Everything is checked by reading, not by a run (R-17). I-1 of T-20 must be red before the change.
+
+### Instructions for the developer
+
+1. Read: `02-design.md` section 15 (15.1 to 15.3, 15.5, 15.8, 15.9) → ADR-013, remark of 2027-01-02 → `03-dev-notes.md` sections 25 and 26.
+2. Do, one commit each, **tests first and red**:
+   - **T-20:** `PaymentService.reverse` publishes "a reversal starts" before it takes the billing lock; `com.hsp.statement` takes the lock of the lines there with `LineChanges.lock`; the listener of `PaymentReversed` keeps its call; comments and registry rows; `StatementSpeedIT` allows only 200 and 201. Tests I-1 to I-5 of 15.9.
+   - **T-21:** "Record cheque" hands the values over in `sessionStorage`; S-29 reads nothing from the address; `linkFilters.recordPayment` goes; the new text of `statements.run.keepOpen` in en, hi and mr.
+3. Reuse: `LineChanges.lock`, `SocietyWaits`, the way `BillingWaitIT` holds a lock in another transaction, `StatementWorld.booksAreRight()`, `pickFilters` for the checks of the hand-over.
+4. Watch out for:
+   - Nobody asks for the lock of the lines while he holds the billing lock. If you find a second place that needs both, stop and ask.
+   - Do not cut the matching or the saving into steps, and do not move the listener's work to a later transaction.
+   - T-20 touches F-005 (Done). Name every test of F-005 that changes, with its reason; none may be loosened.
+   - The reversal can now be refused by the limit of waiting requests before it has changed anything. The screen must show that like any other refusal by a limit.
+   - The hand-over is read once and removed; a hand-over for another flat is removed and not used.
+   - No measured time in the repository.
+5. Then hand over to the **tester** with the seven points of your note of 2027-01-02 and the five points "for the tester" of 15.9.
+
+### Open questions / blockers
+
+- Nothing blocks.
+- Q30 to Q33 → product owner, to review when he likes (section 15.10). None is about money without a safe default.
+- Backlog proposal "match and save a very large statement in steps" (15.4) → Manager, to number and plan.
+- R-16: T-20 changes the first step of a reversal of F-005 → Manager, to know.
+- Still open from before: Q12 (two real statements, T-19), the Hindi and Marathi texts (33, 44), F-4 (`NoticeTimingIT`, Manager).
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `developer` (T-20 and T-21), then `tester` |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: section 15 of `02-design.md` exists and is pushed. The developer checks first that the GitHub run of the last commit of the branch is green |
+| **Command** | `/next-step F-012.1` (→ developer) |
+| **Waiting on you** | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q30 to Q33 (section 15.10) |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, tasks T-20 and T-21 (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `02-design.md`, **section 15** (15.1 to 15.3, 15.5, 15.8, 15.9) → `docs/decisions/ADR-013-billing-engine.md` (remark of 2027-01-02) → `03-dev-notes.md` sections 25 and 26 → the last note in `HANDOFF.md` (architect → developer, 2027-01-02).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
+> 3. Check before starting: section 15 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean. If not, stop and report.
+> 4. Your task: **T-20** (a reversal takes the lock of the statement lines before the billing lock) and **T-21** (the cheque form is filled inside the tab, not through the address; the sentence "keep this page open"), one commit each, **the tests of section 15.9 first and red, then the change**.
+> 5. Watch out: nobody asks for the lock of the lines while he holds the billing lock; the matching, the saving and the recording of a line are not touched; the listener of `PaymentReversed` keeps its call for the lock; `StatementSpeedIT` allows only 200 and 201 afterwards; a case that the order of section 15.3 cannot meet goes back to the architect. No address may fill the payment form. No measured time, no local path and no real bank data in the repository.
+> 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md` (`LineChanges`, `BillingLock`), finish with `plan-check`, `handoff` (→ tester, with the five points "for the tester" of section 15.9) and your own ▶ START NEXT AGENT block.
