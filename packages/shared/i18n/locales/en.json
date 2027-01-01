@@ -33,6 +33,7 @@
     "noResults": "Nothing found",
     "filtersCleared": "Clear filters",
     "pageOf": "Page {{page}} of {{pages}}",
+    "items_one": "{{count}} entry",
     "items": "{{count}} entries",
     "sortBy": "Sort by {{field}}",
     "change": "Change"

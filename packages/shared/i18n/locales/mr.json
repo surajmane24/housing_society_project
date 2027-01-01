@@ -33,6 +33,7 @@
     "noResults": "काहीही सापडले नाही",
     "filtersCleared": "फिल्टर काढा",
     "pageOf": "पृष्ठ {{page}} / {{pages}}",
+    "items_one": "{{count}} नोंद",
     "items": "{{count}} नोंदी",
     "sortBy": "{{field}} नुसार क्रम",
     "change": "बदला"

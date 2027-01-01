@@ -45,10 +45,12 @@ describe('society profile (S-10)', () => {
   it('tells the admin when the address is not complete', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(admin),
-      'GET /api/v1/society': () => json({ ...profile, profileComplete: false }),
+      'GET /api/v1/society': () =>
+        json({ ...profile, profileComplete: false, addressLine1: '', city: '', stateCode: undefined, pinCode: '' }),
     });
     await renderApp(<SocietyScreen />, { fetch: s.fetch, start: true });
     expect(await screen.findByText(/The profile is not complete/, {}, { timeout: 8000 })).toBeOnTheScreen();
+    expect(screen.getByTestId('detail-address')).toHaveTextContent('AddressNot given'); // it was empty (B-133)
   });
 
   it('checks the fields, then saves with the version it saw', async () => {

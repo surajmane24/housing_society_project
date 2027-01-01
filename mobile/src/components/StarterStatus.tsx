@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/providers';
 
-/** F-001 starter screen: same content as the web page, with React Native components. */
+/** "System status": same content as the web page, with React Native components. */
 export function StarterStatus() {
   const { t, i18n } = useTranslation();
   const health = useHealth(useHspClient());
@@ -38,9 +38,6 @@ export function StarterStatus() {
           </Pressable>
         ))}
       </View>
-      <Text testID="devanagari-line" style={styles.devanagari}>
-        {t('test.devanagari')}
-      </Text>
     </View>
   );
 }
@@ -61,5 +58,4 @@ const styles = StyleSheet.create({
   lang: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: '#d4d4d4' },
   langActive: { backgroundColor: '#171717', borderColor: '#171717' },
   langActiveText: { color: '#fff' },
-  devanagari: { fontSize: 18 },
 });

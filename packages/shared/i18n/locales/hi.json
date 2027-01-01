@@ -33,6 +33,7 @@
     "noResults": "कुछ नहीं मिला",
     "filtersCleared": "फ़िल्टर हटाएँ",
     "pageOf": "पृष्ठ {{page}} / {{pages}}",
+    "items_one": "{{count}} प्रविष्टि",
     "items": "{{count}} प्रविष्टियाँ",
     "sortBy": "{{field}} के अनुसार क्रम",
     "change": "बदलें"

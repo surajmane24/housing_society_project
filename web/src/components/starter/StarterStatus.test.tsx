@@ -37,14 +37,14 @@ describe('StarterStatus (AC-7.1, 7.2, 7.4, 7.5)', () => {
     await waitFor(() => expect(screen.getByTestId('api-status')).toHaveTextContent('Not reachable'), { timeout: 4000 });
   });
 
-  it('switching to Hindi changes the text and shows the conjunct test line; the text of every key is Hindi (AC-13.3)', async () => {
+  it('switching to Hindi changes the text; the text of every key is Hindi (AC-13.3)', async () => {
     const user = userEvent.setup();
     renderWith(up);
     await waitFor(() => expect(screen.getByTestId('api-status')).toHaveTextContent('Connected'));
     await user.click(screen.getByRole('combobox'));
     await user.click(await screen.findByRole('option', { name: 'हिन्दी' }));
     await waitFor(() => expect(screen.getByTestId('api-status')).toHaveTextContent('जुड़ा हुआ'));
-    expect(screen.getByTestId('devanagari-line')).toHaveTextContent('हिंदी परीक्षण — क्षत्रिय, ज्ञान, श्री');
+    expect(screen.queryByText(/परीक्षण/)).not.toBeInTheDocument(); // the test line of Phase 0 is gone (B-133)
     // the approved Hindi file (AC-13.3) also translates "starter.version"
     expect(screen.getByText(/^संस्करण:/)).toBeInTheDocument();
     expect(window.localStorage.getItem('hsp.lang')).toBe('hi');
@@ -53,6 +53,6 @@ describe('StarterStatus (AC-7.1, 7.2, 7.4, 7.5)', () => {
   it('starts in the saved language', async () => {
     window.localStorage.setItem('hsp.lang', 'mr');
     renderWith(up);
-    await waitFor(() => expect(screen.getByTestId('devanagari-line')).toHaveTextContent('मराठी चाचणी — ळ, क्ष, ज्ञ'));
+    await waitFor(() => expect(screen.getByTestId('api-status')).toHaveTextContent('जोडलेले'));
   });
 });

@@ -153,6 +153,7 @@ describe('bill runs (S-22, S-23; AC-8.1, 9.1, 12.4)', () => {
     renderApp(<BillRunsScreen />, { fetch: base({ 'GET /api/v1/bill-runs': () => json(runPage(items)) }).fetch });
     expect(await screen.findAllByText('System')).not.toHaveLength(0);
     expect(screen.getByText('Failed')).toBeInTheDocument();
+    expect(document.querySelector('[data-stacked="bills"]')).toHaveTextContent('Bills: 4'); // not a bare "4" on a phone (B-133)
     expect(screen.getAllByText('The total of flat BL-101 is too large.').length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: `Open the run of ${formatMonth(current)}` })).toHaveAttribute(
       'href',

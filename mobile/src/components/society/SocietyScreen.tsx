@@ -115,7 +115,9 @@ export function SocietyScreen() {
     {
       key: 'address',
       label: t('society.sectionAddress'),
-      value: [p.addressLine1, p.addressLine2, p.locality, p.city, stateName, p.pinCode].filter(Boolean).join(', '),
+      value: given(
+        [p.addressLine1, p.addressLine2, p.locality, p.city, stateName, p.pinCode].filter(Boolean).join(', '),
+      ),
     },
     { key: 'email', label: t('society.fields.email'), value: given(p.email) },
     { key: 'phone', label: t('society.fields.phone'), value: given(p.phone) },

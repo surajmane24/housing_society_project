@@ -46,12 +46,12 @@ describe('StarterStatus (mobile) (AC-7.2, 7.4, 7.5)', () => {
     });
   });
 
-  it('switching to Marathi changes the text and shows the conjunct test line; the text of every key is Marathi (AC-13.3)', async () => {
+  it('switching to Marathi changes the text; the text of every key is Marathi (AC-13.3)', async () => {
     await renderWith(up);
     await waitFor(() => expect(screen.getByTestId('api-status').props.children).toBe('Connected'));
     await fireEvent.press(screen.getByText('मराठी'));
     await waitFor(() => expect(screen.getByTestId('api-status').props.children).toBe('जोडलेले'));
-    expect(screen.getByTestId('devanagari-line').props.children).toBe('मराठी चाचणी — ळ, क्ष, ज्ञ');
+    expect(screen.queryByText(/चाचणी/)).toBeNull(); // the test line of Phase 0 is gone (B-133)
     expect(screen.getByText(/आवृत्ती:/)).toBeTruthy();
   });
 });

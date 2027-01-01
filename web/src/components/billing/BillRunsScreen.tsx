@@ -83,7 +83,13 @@ export function BillRunsScreen() {
       cell: (r) => (r.startedAt ? formatDateTime(r.startedAt) : ''),
     },
     { key: 'result', header: t('billing.runs.columns.result'), cell: (r) => <BillRunResult run={r} /> },
-    { key: 'bills', header: t('billing.runs.columns.bills'), stackOnSmall: true, cell: (r) => r.billsMade ?? 0 },
+    {
+      key: 'bills',
+      header: t('billing.runs.columns.bills'),
+      stackOnSmall: true,
+      stackLabel: true, // a bare "4" said nothing on a phone (B-133)
+      cell: (r) => r.billsMade ?? 0,
+    },
     { key: 'skipped', header: t('billing.runs.columns.skipped'), hideOnSmall: true, cell: (r) => r.flatsSkipped ?? 0 },
     {
       key: 'total',

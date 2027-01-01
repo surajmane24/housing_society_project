@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { detectLanguage, saveLanguage } from '@/lib/i18n';
 
-/** F-001 starter screen: app name, API status through the generated client, version, language switch, Devanagari line. */
+/** "System status": app name, API status through the generated client, version, language switch. */
 export function StarterStatus() {
   const { t, i18n } = useTranslation();
   const health = useHealth(useHspClient());
@@ -60,9 +60,6 @@ export function StarterStatus() {
             </SelectContent>
           </Select>
         </div>
-        <p data-testid="devanagari-line" className="text-lg">
-          {t('test.devanagari')}
-        </p>
       </CardContent>
     </Card>
   );
