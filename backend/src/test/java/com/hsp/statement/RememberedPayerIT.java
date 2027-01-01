@@ -12,6 +12,7 @@ import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.MutableClock;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.statement.service.StatementCleanupJob;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -30,6 +31,7 @@ class RememberedPayerIT extends AbstractIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
     @Autowired MutableClock clock;
+    @Autowired StatementCleanupJob job;
     StatementWorld w;
     private int reference = 0;
 
@@ -195,6 +197,25 @@ class RememberedPayerIT extends AbstractIntegrationTest {
     }
 
     /** AC-9.2. */
+    /** AC-8.6 after AC-11.3 (design 14.6, A-9): nobody can say any more which payer it was, so the flat starts again. */
+    @Test
+    void withoutTheTextsEveryPayerOfTheFlatIsForgotten() throws Exception {
+        String old = upload("03/12/2026", "KIRAN M/ABCD/kiran@bank");
+        recordFor(old, "A-302");
+        recordFor(upload("04/12/2026", "MEENA J/ABCD/meena@bank"), "A-302");
+        recordFor(upload("05/12/2026", "ANIL S/ABCD/anil@bank"), "B-302");
+        w.owner.update("update bank_statement set uploaded_at = now() - interval '12 months 1 day' where id = ?::uuid", old);
+        assertThat(job.run()).isGreaterThanOrEqualTo(1);
+        assertThat(w.only(old).get("textsRemoved").asBoolean()).isTrue();
+        assertThat(seen(upload("06/12/2026", "KIRAN M/ABCD/kiran@bank"))).as("before the reversal").isEqualTo("MATCHED REMEMBERED_UPI");
+
+        w.reverse(paymentOf(old), "ENTERED_BY_MISTAKE");
+        assertThat(payers("").valueStream().map(p -> p.get("payer").asString() + " " + p.get("flat").get("label").asString())).containsExactly("anil@bank B-302");
+        assertThat(seen(upload("07/12/2026", "KIRAN M/ABCD/kiran@bank"))).isEqualTo("NO_MATCH");
+        List<String> rows = w.owner.queryForList("select target_type || ' ' || detail::text from audit_log where society_id = ? and action = 'REMEMBERED_PAYER_DELETED'", String.class, w.society());
+        assertThat(rows).singleElement().satisfies(r -> assertThat(r).startsWith("flat ").contains("\"count\": 2").contains(w.flats.get("A-302")).doesNotContain("kiran").doesNotContain("meena"));
+    }
+
     @Test
     void aFailedPaymentStaysDone() throws Exception {
         String st = upload("03/12/2026", "KIRAN M/ABCD/kiran@bank/A-301");

@@ -14,4 +14,6 @@ public interface RememberedPayerRepository extends HspRepository<RememberedPayer
 
     /** At most {@link com.hsp.common.entity.ValuesPerCall#MOST} keys. */
     List<RememberedPayer> findByPayerKeyIn(Collection<String> keys);
+
+    List<RememberedPayer> findByFlatId(UUID flatId);
 }

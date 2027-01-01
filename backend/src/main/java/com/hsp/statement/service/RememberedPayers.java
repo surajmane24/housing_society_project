@@ -7,6 +7,7 @@ import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PageResponse;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
+import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.text.SearchText;
 import com.hsp.flat.service.FlatBillingFacts;
 import com.hsp.flat.service.FlatBillingFacts.FlatRef;
@@ -83,9 +84,20 @@ public class RememberedPayers {
         }
     }
 
-    /** AC-8.6: the payment was a mistake. A line whose texts were removed after 12 months names no payer any more; then nothing is forgotten. */
+    /**
+     * AC-8.6: the payment was a mistake. A line whose texts were removed after 12 months names no payer any more; then every payer of the flat is forgotten, because the wrong one
+     * would stay a sure sign (design 14.6, A-9). The others are learnt again with their next recorded line.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void forget(StatementLine line, UUID flatId) {
+        if (line.getTextsRemovedAt() != null) {
+            List<RememberedPayer> all = payers.findByFlatId(flatId);
+            all.forEach(this::forget);
+            if (!all.isEmpty()) {
+                audit.record(AuditAction.REMEMBERED_PAYER_DELETED, SocietyContext.require(), new AuditLog.Target("flat", flatId), Map.of("flatId", flatId.toString(), "count", all.size()));
+            }
+            return;
+        }
         Payer payer = payerOf(line);
         if (payer != null) {
             payers.findByPayerKeyIn(List.of(keys.of(payer.kind(), payer.text()))).stream().filter(p -> p.getFlatId().equals(flatId)).forEach(this::forget);
