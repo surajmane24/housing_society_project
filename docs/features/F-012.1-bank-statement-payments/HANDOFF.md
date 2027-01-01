@@ -178,3 +178,75 @@
 > 4. Your task: T-7 to T-18 in that order, one commit per task, each pushed; T-19 waits for Q12.
 > 5. Watch out: money only through `PaymentService.record`; one line per transaction with the billing lock as its first statement and the pause outside; validate the payment form yourself before `record`; no bank text in a log, an exception, an audit row or an address; no real statement in the repository.
 > 6. Finish with `plan-check`, `handoff` (→ tester) and your own START NEXT AGENT block.
+
+---
+## 2027-01-01 — architect → developer (part 2): the answers to F-1, F-2 and F-5
+**Feature:** F-012.1 Bank statement upload and payment matching  **Stage result:** DONE (answers only; documents, no code)
+**Plan status set to:** In development (unchanged)
+**Branch:** `feature/F-012.1-bank-statement-payments`  **Pushed:** yes
+
+### What I did
+- `02-design.md`: new **section 13** (dated 2027-01-01) with the decisions A-1 to A-6, the verdict on the twelve deviations, the reading of all 263 cases of `match-cases.json`, the changes of contract and data, the tasks and the questions Q21 to Q25. The older sections carry the mark **[13.n]** where section 13 goes before them. New task **T-6a**.
+- `01-requirements.md`: notes N-17 to N-23 (section 13.1 there) and their marks on AC-4.2 to AC-4.7, AC-6.6, AC-8.4, BR-4 and E-8. No story or criterion added or removed.
+- ADR-020 is not changed: its eight points hold. `match-cases.json` is not changed by this stage.
+- Run for it: one throwaway test with 23 made-up texts through the matcher as it is, then deleted. Nothing else was run.
+
+### The decisions in short
+| | Decision | Built in |
+|---|---|---|
+| F-1 | One payment stands for one line. The same reference hides a line only against a payment typed by hand, within 3 days, when no other line has that reference. A second line with the reference, or a payment that HSP recorded from another line, makes "Check" (`REFERENCE_ON_OTHER_LINE`); a payment by hand with another date makes "Check" (`REFERENCE_OTHER_DATE`). This holds for a reference from a column as well as from the text | T-6a, T-7, T-8, T-10 |
+| F-2 | Step 4 ignores a payment from another line of the **same statement**, not of the same bank account (the wider form would count money twice after a changed reference column with an overlapping period) | T-6a, T-10 |
+| F-5 | A safe default exists: "Already recorded" by a cheque number only for a cheque line and a payment received from 100 days before to 3 days after it; else "Check" with the receipt. No decision of the product owner is needed | T-6a |
+| New | A choice by hand makes every "Check" line ready, the hint stays. "Already recorded" is worked out again and opens at once when its payment by hand is reversed (`known_payment_id`, V44). A sixth reason to set aside: "Already recorded" | T-6a, T-7, T-8, T-9, T-11 |
+| Deviations | All twelve accepted. 9 is the only one that keeps a match and does not ask more; 12 gets two additions (the same day counts; "last used" is the bank date) | T-6a, T-11 |
+| Test set | 8 answers change (24, 207, 212, 213, 214, 217, 236, 256), at least 34 cases are new, six kinds of text are wrongly matched today (X-1 to X-6 in section 13.7) | T-6a |
+
+### Self-verification
+- F-1, F-2, F-5: each judged against its alternatives, with the cases that were asked for (a real reference typed by hand with another date; two equal payments within 3 days; the same file again, overlapping periods, reversals, a statement deleted and uploaded again). Section 13.2, 13.3, 13.5.
+- The 12 deviations: one row each in section 13.6.
+- The test set: every group read, table in section 13.7. What I say the code does today was run for 23 texts; the answers of the 34 new cases were **not** run, they do not exist yet (risk R-11).
+- Every change has its task and its tests (section 13.9). The mapping of the 77 criteria is unchanged; section 12.2 says which rows are tested additionally.
+- ⚠️ Not checked: anything with a real statement (Q12); the Hindi and Marathi drafts of the six new texts; `ARCHITECTURE.md` was not touched (nothing that crosses modules changed).
+
+### Instructions for the developer, part 2
+1. Read: `02-design.md` section 13 first, then sections 4, 5.4, 5.5 and 10 with their marks; `01-requirements.md` section 13.1.
+2. Do: **T-6a**, then T-7 to T-18 with the additions of section 13.9. T-19 waits for Q12.
+3. Order inside T-6a: commit 1 holds only `match-cases.json` (8 changed answers, the new cases) and the new fields of `MatchSet`; commit 2 holds the rule. Push the two together, so that GitHub never runs on a red commit.
+4. Watch out for:
+   - A case of section 13.7 that the rule of section 13.2 to 13.5 cannot meet is a question to the architect. Do not bend the answer and do not bend the rule.
+   - "Same statement" is the upload (`statement_id`), not the bank account and not the file name.
+   - 1a and 1b ("Already recorded") go before the date check, the questions 1d to 1g after it.
+   - A twin that is set aside is no twin. After set aside and bring back, match the twins again in the same transaction.
+   - `PaymentReversedListener` runs inside the reversal with the billing lock held: one update, no matching, and no throw when no line points to the payment.
+   - V43 is not edited. `known_payment_id` and the two indexes are a new migration.
+   - `LineRecorder` gets its answer from `LineMatcher.match`; the reasons of a failed line are those of section 13.4.
+   - Two unit tests say the old rule and change with it: `LineMatcherTest.theReferenceGoesBeforeAChoice` (second half) and `aPaymentNearAChoice`. Name them in the notes as "changed because the rule changed".
+   - Everything of the notes of 2026-12-31 and of part 1 still holds.
+
+### Open questions / blockers
+- None blocks. Q21 to Q25 (section 13.10) are defaults for the product owner to review; each only asks the Treasurer more often.
+- Q12 (two real statements, made anonymous) → product owner. It blocks only T-19, and it now also answers whether the reference of the society's bank repeats (risk R-9).
+- For the Manager: the API and the schema of this unbuilt feature changed inside the design (two `why` values, one reason, one warning, one column); ADR-020 holds, no new ADR. About 3 developer days more. F-4 (`NoticeTimingIT`) is still his.
+- For the security tester, later: what a resident sees of a reference that was read from a bank text (risk R-8).
+
+## ▶ START NEXT AGENT
+
+|                     |                                                                                                                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Next agent**      | `developer` (part 2)                                                                                                                                                                                                                  |
+| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/`                                                                                                                           |
+| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`)                                                                                                                                                                  |
+| **Ready to start?** | ✅ Yes: F-1, F-2 and F-5 are answered in section 13, the deviations are judged, the tasks are adjusted. The developer checks first that the GitHub run of the last commit of the branch is green (this stage did not wait for it)     |
+| **Command**         | `/next-step F-012.1` (→ developer)                                                                                                                                                                                                    |
+| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous (section 11.3), blocks only T-19; it matters more now, because only a real file shows whether the bank's reference repeats. To review when you like: Q21 to Q25 (section 13.10) |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, part 2 (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012.1) → `01-requirements.md` with section 13 (notes N-1 to N-22) → `02-design.md`, above all **section 13** and sections 4, 5.4, 5.5, 10 → `03-dev-notes.md` → `docs/FEATURE_REGISTRY.md` (section F-012.1) → the notes of 2027-01-01 in `HANDOFF.md` (developer part 1, then architect).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
+> 3. Check before starting: section 13 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean. If not, stop and report.
+> 4. Your task: **T-6a first** (two commits: the changed and new answers of `match-cases.json`, then the rule; push them together), then T-7 to T-18 in that order with the additions of section 13.9, one commit per task, each pushed. T-19 waits for Q12.
+> 5. Watch out: an answer of the test set is written before the code and is never bent to the code; a case that the rule of section 13 cannot meet goes back to the architect. One payment stands for one line: a second line with its reference asks. Step 4 ignores only payments from another line of the **same statement**, not of the same bank account. "Already recorded" is worked out again and opens when its payment is reversed. `LineRecorder` calls `LineMatcher.match`, it has no rule of its own. V43 is not edited. Everything of the earlier notes about recording, logs and the lock still holds.
+> 6. Finish with `plan-check`, `handoff` (→ tester) and your own ▶ START NEXT AGENT block.

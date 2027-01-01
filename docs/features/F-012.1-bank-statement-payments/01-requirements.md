@@ -7,6 +7,8 @@
 
 **Notes of 2026-12-31 (architect, with the design):** this file was written before F-025 and the Phase 1 fix round. Section 13 at the end lists each point that no longer fits and its smallest correction. Where a criterion below carries the mark **[N-n]**, read it with note N-n. No story or criterion was added or removed.
 
+**Notes of 2027-01-01 (architect, with section 13 of the design):** after the first half was built, three rules of US-4 were found to hide real money or to stop the second of two real payments. Notes **N-17 to N-23** at the end of section 13 say what is read differently. Each of them only makes HSP ask the Treasurer more often, except N-19 and the choice by hand in N-22. No story or criterion was added or removed.
+
 **How to read this file:** rules marked **[Qn]** rest on the recommended default of question Qn (section 10). **Default applied, product owner to review; no default is approved.** Everything else is a fixed requirement.
 
 ## 0. Scope, dependencies and overlaps
@@ -99,12 +101,12 @@ As a Treasurer I want to see that nothing was lost or misread so that I can trus
 ### US-4 Never count money twice
 As a Treasurer I want HSP to notice what is already in the books so that no payment is recorded twice.
 - **AC-4.1** Given I upload the same file again, or a file whose period overlaps an earlier one of the same account, Then lines HSP already knows are not added again; the screen says how many were already known.
-- **AC-4.2** Given two real payments that look the same (same day, amount and text, no reference) are both in one file, Then both are lines. Uploading that file again adds none.
-- **AC-4.3** Given a live payment has the same reference, **whatever its mode**, and the same amount, Then the line is "Already recorded" with the receipt number and flat, and cannot be recorded. The same holds when several live payments with that reference add up to the amount.
-- **AC-4.4** Given a live payment has the same reference but another amount, Then the line is "Check" with the receipt number and both amounts.
-- **AC-4.5** Given no payment has that reference, but the suggested flat has a live payment of the same amount received within 3 days before or after the line, Then the line is "Check" with "Maybe already recorded: receipt …" and is not ticked.
-- **AC-4.6** Given the bank text holds the 6-digit number of a live cheque payment of the same amount, Then the line is "Already recorded".
-- **AC-4.7** Given someone records a payment by hand after the upload, When I open the statement again or press "Record", Then AC-4.3 to AC-4.6 are checked against the payments of that moment.
+- **AC-4.2** **[N-19]** Given two real payments that look the same (same day, amount and text, no reference) are both in one file, Then both are lines. Uploading that file again adds none.
+- **AC-4.3** **[N-17]** Given a live payment has the same reference, **whatever its mode**, and the same amount, Then the line is "Already recorded" with the receipt number and flat, and cannot be recorded. The same holds when several live payments with that reference add up to the amount.
+- **AC-4.4** **[N-22]** Given a live payment has the same reference but another amount, Then the line is "Check" with the receipt number and both amounts.
+- **AC-4.5** **[N-19]** Given no payment has that reference, but the suggested flat has a live payment of the same amount received within 3 days before or after the line, Then the line is "Check" with "Maybe already recorded: receipt …" and is not ticked.
+- **AC-4.6** **[N-18]** Given the bank text holds the 6-digit number of a live cheque payment of the same amount, Then the line is "Already recorded".
+- **AC-4.7** **[N-23]** Given someone records a payment by hand after the upload, When I open the statement again or press "Record", Then AC-4.3 to AC-4.6 are checked against the payments of that moment.
 
 ### US-5 Suggest the flat
 As a Treasurer I want HSP to tell me who paid so that I only look at the unclear lines.
@@ -124,7 +126,7 @@ As a Treasurer I want to settle the unclear lines quickly so that the statement 
 - **AC-6.3** Given one transfer pays for several flats, When I split the line, Then I give 2 to 10 flats an amount each; the sum must be exactly the amount of the line. Each part becomes its own payment with the same reference (F-005 BR-2) [Q4].
 - **AC-6.4** Given HSP could not read a reference, Then I must type one before the line can be recorded (F-005 needs it for UPI and bank transfer).
 - **AC-6.5** Given a line for a cheque or for cash paid in at the bank, Then HSP does not record it. For a cheque it offers the normal "Record payment" form with flat, amount, date and cheque number filled in, because the cheque date and the payer's bank are not in the statement [Q7].
-- **AC-6.6** Given a line that is not from a flat (interest, a deposit of cash already recorded, a gateway pay-out, rent of the hall), When I set it aside with a reason from a list (Interest, Cash or cheque already recorded, Payment gateway, Other income, Other), Then it leaves the open lines. I can bring it back.
+- **AC-6.6** **[N-20]** Given a line that is not from a flat (interest, a deposit of cash already recorded, a gateway pay-out, rent of the hall), When I set it aside with a reason from a list (Interest, Cash or cheque already recorded, Payment gateway, Other income, Other), Then it leaves the open lines. I can bring it back.
 - **AC-6.7** Given I stop half way, When I or another Treasurer comes back, Then every choice is still there [Q3].
 - **AC-6.8** Given two people change the same line, Then the second save is refused with the existing "changed by someone else" text.
 
@@ -144,7 +146,7 @@ As a Treasurer I want HSP to learn from my choices so that next month there is l
 - **AC-8.1** **[N-7]** Given a line was recorded for exactly one flat and has a UPI ID, or else a payer name, Then HSP remembers "this payer → this flat", also when I had chosen the flat by hand [Q5].
 - **AC-8.2** **[N-7]** Given the next statement has a line of the same payer, Then this is a sure sign (BR-4).
 - **AC-8.3** Given one payer was recorded for two different flats, or by a split, Then it is only a weak sign for all of them.
-- **AC-8.4** Given an owner or a tenant of the flat started or ended after the payer was last used, Then it is only a weak sign until I confirm it again. *(A tenant who moved out may now pay for another flat.)*
+- **AC-8.4** **[N-21]** Given an owner or a tenant of the flat started or ended after the payer was last used, Then it is only a weak sign until I confirm it again. *(A tenant who moved out may now pay for another flat.)*
 - **AC-8.5** Given "Remembered payers", Then I see payer, flat and last use, can search, and can delete each one. A deleted one is not used again until the next recorded line.
 - **AC-8.6** Given a payment from a statement is reversed as "Entered by mistake", Then the payer is forgotten for that flat.
 - **AC-8.7** Given a payer was not used for 24 months, or the flat was deleted, Then it is deleted by itself.
@@ -189,7 +191,7 @@ As the product owner I want the matching measured before I trust it with money.
 | BR-1 | Everything belongs to one society and one bank account of it. |
 | BR-2 | Only money that came in is used. HSP never records money paid out from a statement (expenses stay in F-007). |
 | BR-3 | HSP suggests, a person records. There is no automatic recording, also not as a setting. [Q1] |
-| BR-4 | **[N-10]** **Sure signs**, each a whole word in the bank text, ignoring case: (a) the number of a live bill, `2026-27/000123`, also with `-` or a space instead of `/`; (b) a flat label, `A-302`, also `A302`, `A 302`, `A/302`; (c) a remembered payer (US-8). The reference, UPI IDs, IFSC codes and phone numbers are taken out of the text before (a) and (b). |
+| BR-4 | **[N-10, N-22]** **Sure signs**, each a whole word in the bank text, ignoring case: (a) the number of a live bill, `2026-27/000123`, also with `-` or a space instead of `/`; (b) a flat label, `A-302`, also `A302`, `A 302`, `A/302`; (c) a remembered payer (US-8). The reference, UPI IDs, IFSC codes and phone numbers are taken out of the text before (a) and (b). |
 | BR-5 | **[N-9]** **Weak signs:** (a) a flat number without its wing; (b) the payer's name equals the name of a current owner or tenant; (c) the amount equals the total dues of a flat; (d) a remembered payer in the cases of AC-8.3 and AC-8.4. Weak signs never add up to a sure one. |
 | BR-6 | The amount never decides alone: many flats pay the same amount. |
 | BR-7 | **[N-8]** The payment made from a line: flat = the chosen one; amount = the line (or its part); date received = the transaction date in the statement; mode = UPI when the bank text says UPI, else Bank transfer; reference = from the line, F-005 format (6 to 35 letters or digits); received from = the payer's name in the bank text, else the primary owner, and I can change it before recording; recorded by = the person who pressed "Record". |
@@ -267,7 +269,7 @@ Nothing is sent for an upload, for open lines or for a line set aside.
 | E-5 | The resident sent ₹1.00 as a test and then the rest | Two lines, two payments |
 | E-6 | A bill run is going on | Lines that cannot be recorded stay open with "Billing is busy, try again" (AC-7.4) |
 | E-7 | Overlapping files of the same account | AC-4.1 |
-| E-8 | The bank changed the text of an old line in a later file | It looks like a new line; the same reference makes it "Already recorded" (AC-4.3) |
+| E-8 | The bank changed the text of an old line in a later file | **[N-17]** It looks like a new line; the same reference makes it "Already recorded" (AC-4.3) |
 | E-9 | A flat label that is also a common word or code | Only whole words count; the reason is always shown |
 | E-10 | Money for a deleted flat | No match |
 | E-11 | A cancelled bill's number in the text | No sign (BR-4 a: live bills only) |
@@ -352,6 +354,20 @@ The numbers are the ones of `02-design.md` section 0 (C-n there = N-n here). **D
 | N-16 | AC-12.5 | Nothing is measured; the pause of N-4 costs time on purpose | The criterion stays; a longer time on CI is a finding |
 
 Also new since 2026-12-31: the product owner decided "go with one general reader" (no code for a single bank, no outside service, no AI; PDF and `.xls` not in the first version), and a made-up sample statement with the expected result of each line is in `samples/`. It is not a real bank file; Q12 stays open.
+
+### 13.1 Notes of 2027-01-01 (architect): what the first half of the build showed
+
+The reasons, the alternatives and the exact rules are in `02-design.md` section 13. **Default applied, product owner to review** (questions Q21 to Q25 there, section 13.10); none blocks.
+
+| Note | Where | What is different now | Smallest correction |
+|---|---|---|---|
+| N-17 | AC-4.3, E-8 | A "reference" is not always unique: it can be the payer's account number in the text, or a column in which the bank writes the same words on many rows. Read as written, the next equal payment is "Already recorded" and nobody is asked | The same reference and amount make a line "Already recorded" only against a payment typed by hand that was received within 3 days of the line, and only when no other line has that reference. In every other case the line is "Check" with the receipt or the other line shown. A line whose text the bank changed (E-8) is therefore asked when its first form was recorded from a statement |
+| N-18 | AC-4.6 | The check looked at neither the date nor the kind of the line: an old cheque with the same number and amount hid a new one, and a six-digit word in any text could hide a transfer | "Already recorded" only for a cheque line whose cheque payment was received from 100 days before to 3 days after it; otherwise "Check" with the receipt. The bank of the cheque is not in a statement and is not compared |
+| N-19 | AC-4.2, AC-4.5 | Of two real equal payments in one file the second went to "Check" as soon as the first was recorded, and failed in the same run | A payment that HSP recorded from another line of the **same statement** is no reason for AC-4.5. A payment typed by hand, and one from a line of another statement, still are |
+| N-20 | AC-6.6 | There was no plain way to answer "Maybe already recorded" with "yes" | A sixth reason, "Already recorded", offered as one press on a line with such a hint |
+| N-21 | AC-8.4 | "After the payer was last used" left the same day open, and did not say which day "last used" is | A change on the same day counts. "Last used" is the bank date of the latest recorded line, not the day of recording |
+| N-22 | BR-4 (b), AC-4.4, AC-6.2 | `B 302` behind a name is an initial and a number; `A/C 101` is an account; `A-101 & 102` is money for two flats; `A-101-B` may be another flat. And a line with a hint about its reference could never be made ready by a choice | These four forms are no sure sign; the line is "Check". A choice by hand makes every "Check" line ready (AC-6.2), the hint stays visible; only a payment recorded after the choice asks again |
+| N-23 | AC-4.7, US-9 | A line that was "Already recorded" because of a payment typed by hand stayed so after that payment was reversed | "Already recorded" is checked again like an open line, and the line is "Check" at once when its payment is reversed |
 
 ## ▶ START NEXT AGENT
 | | |
