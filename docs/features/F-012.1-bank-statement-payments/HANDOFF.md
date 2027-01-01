@@ -607,7 +607,7 @@
 
 **From the notes before, still open**
 
-6. Regression of **F-004, F-005 and F-006:** changes of bills, months, charges, settings and charge heads wait up to 3 seconds for the billing lock; a manual bill run refuses at once. **F-005 is new here:** a reversal has a new first step. It can be refused with "Other changes of your society are being saved right now" when three requests of the society wait already; then nothing was changed.
+6. Regression of **F-004, F-005 and F-006:** changes of bills, months, charges, settings and charge heads wait up to 3 seconds for the billing lock; a manual bill run refuses at once. **F-005 is new here:** a reversal has a new first step. It can be refused with "Other changes of your society are being saved right now" when three requests of the society wait already; then nothing was changed. One security test of F-005 was adapted to it (notes, section 33).
 7. The screens of T-0 (B-129, B-131, B-133) at 390 and 1280 px: my dues, the account of a flat, bills, my bills, bill runs, and a list that a limit refuses.
 8. Read `match-cases.json` independently: ask for each line which flat a person would choose, before you look at the answer.
 9. Names and masked mobile numbers of people on bills, payments, expenses and flats, because the query behind `summaries` changed.

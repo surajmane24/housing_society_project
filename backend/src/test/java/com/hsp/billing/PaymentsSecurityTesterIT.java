@@ -458,10 +458,17 @@ class PaymentsSecurityTesterIT extends ResidentWorldSupport {
         assertThat(owner.queryForObject("select count(*) from payment where society_id = ?", Integer.class, admin.society().getId())).isEqualTo(1);
         String id = owner.queryForObject("select id::text from payment where society_id = ?", String.class, admin.society().getId());
         // eight reversals of that payment, same version
-        List<Integer> reversals = together(8, () -> api.post(admin, "/api/v1/payments/" + id + "/reverse", "{\"kind\":\"PAYMENT_FAILED\",\"reason\":\"Cheque bounced\",\"version\":0}")
-                .andReturn().getResponse().getStatus());
-        assertThat(reversals.stream().filter(s -> s == 200).count()).as("%s", reversals).isEqualTo(1);
-        assertThat(reversals.stream().filter(s -> s == 409).count()).as("%s", reversals).isEqualTo(7);
+        // the others: it is reversed already, or (F-012.1 A-11) three wait for the lock of the statement lines and the next one is refused at once
+        Callable<String> reverse = () -> {
+            var r = api.post(admin, "/api/v1/payments/" + id + "/reverse", "{\"kind\":\"PAYMENT_FAILED\",\"reason\":\"Cheque bounced\",\"version\":0}").andReturn().getResponse();
+            String code = r.getStatus() == 200 ? "" : " " + JsonPath.read(r.getContentAsString(), "$.code");
+            return r.getStatus() + code + (r.getStatus() == 429 ? " " + JsonPath.read(r.getContentAsString(), "$.limit") : "");
+        };
+        List<String> reversals = together(8, reverse);
+        assertThat(reversals.stream().filter("200"::equals).count()).as("%s", reversals).isEqualTo(1);
+        assertThat(reversals.stream().filter(s -> !s.equals("200"))).as("%s", reversals).hasSize(7)
+                .allMatch(List.of("409 PAYMENT_ALREADY_REVERSED", "409 BILLING_BUSY", "429 RATE_LIMITED society-busy")::contains);
+        assertThat(reverse.call()).as("the next press").isEqualTo("409 PAYMENT_ALREADY_REVERSED");
         assertThat(owner.queryForObject("select count(*) from audit_log where action = 'PAYMENT_REVERSED' and society_id = ?", Integer.class, admin.society().getId())).isEqualTo(1);
         assertThat(owner.queryForObject("select coalesce(sum(remaining), 0) from flat_credit where flat_id = ?::uuid and voided_at is null", java.math.BigDecimal.class, flat))
                 .isEqualByComparingTo("0.00");

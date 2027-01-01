@@ -475,7 +475,7 @@ Design: `02-design.md` section 15. Two commits (T-20 `5024bf65`, T-21 `02abf365`
 
 | Task | What | Where |
 |---|---|---|
-| T-20 | `PaymentService.reverse` publishes `PaymentReversalStarts` as its first statement. `PaymentReversedListener` takes the lock of the lines there with `LineChanges.lock`, so a waiting reversal has one of the few waiting places and can be refused by that limit before anything is changed. Then comes the billing lock. The listener of `PaymentReversed` keeps its call as a second guard. Matching, saving and recording are not touched | `com.hsp.billing.event`, `PaymentService`, `PaymentReversedListener`; comments of `LineChanges`, `BillingLock`, `PaymentReversed` |
+| T-20 | `PaymentService.reverse` publishes `PaymentReversalStarts` as its first statement. `PaymentReversedListener` takes the lock of the lines there with `LineChanges.lock`, so a waiting reversal has one of the few waiting places and can be refused by that limit before anything is changed (also when many reversals of one payment are pressed at once). Then comes the billing lock. The listener of `PaymentReversed` keeps its call as a second guard. Matching, saving and recording are not touched | `com.hsp.billing.event`, `PaymentService`, `PaymentReversedListener`; comments of `LineChanges`, `BillingLock`, `PaymentReversed` |
 | T-21 | "Record cheque" leads to `/dues/{flatId}/pay` and leaves flat, amount, day, mode and number in the `sessionStorage` of the tab. The form takes them once, removes them, and uses only what passes the checks of before. The page reads nothing from the address; `linkFilters.recordPayment` and the property `filled` are gone. New text of `statements.run.keepOpen` in en, hi, mr | `web/src/lib/paymentHandOver.ts`, `RecordPaymentScreen`, page of S-29, `LineCells`, `lineParts` |
 
 **F-9 is closed and AC-7.6 is met** for the matching and the saving at every size: a payment never waits behind a reversal that waits for the lines.
@@ -513,8 +513,9 @@ Design: `02-design.md` section 15. Two commits (T-20 `5024bf65`, T-21 `02abf365`
 | `RecordPaymentScreen.test.tsx` | The test with the property `filled` became the block for the hand-over | The property is gone (A-12) |
 | `StatementScreen.test.tsx` | The address of "Record cheque" holds no value; the new sentence | A-12, 15.8 |
 | `linkFilters.test.ts` | The cases of `recordPayment` are gone | The function is gone; its cases are in `RecordPaymentScreen.test.tsx` now |
+| `PaymentsSecurityTesterIT.eightReversalsEightWaiversAndEightSameFormsAtOnceChangeTheBooksOnce` (**F-005**) | Eight reversals of one payment at once: still exactly one 200 and one audit row, seven refused. A refusal may now also be 429 "society busy", not only 409. New: the code of each refusal is checked, and the next press says "already reversed" | Since A-11 a reversal waits in one of the three places of the society (15.3 point 2, 15.8). The first GitHub run of T-20 was red here; locally all eight had found a place, so it depends on the moment. I-4 shows the refusal without depending on it |
 
-**No test of F-005 was changed.** Nothing was switched off or loosened.
+Nothing was switched off. No other test of F-005 changed.
 
 ## 34. Deviations and points for the next stages
 
@@ -542,6 +543,7 @@ In Chrome, own server, made-up data, **1280 and 390 px, in en, hi and mr:** the 
 | Local | `GuardRailRulesTest` 43 with its example tests 78, `RequestListRulesTest` 2 | green |
 | Local, front-end | shared 1,356, web 849, phone 487; lint, types, format | green, after one red as told in F-10 |
 | Local, browser | `bank-statements` 4 of 4 | green |
+| GitHub 53202325554 | T-20 and T-21 | nine of ten green; `backend-integration-1` red in the test of F-005 named in section 33, repaired |
 | GitHub | the run of the last commit | see the report of this stage |
 
 **Not run:** the full backend suite locally (GitHub runs it); the other browser tests locally (GitHub); I-5 against the old order of the locks with the corrected test; the saving of the largest file beside a reversal (I-1 stands for it, because it holds the same lock); a real statement (Q12, T-19); another browser, a screen reader, a real phone.
