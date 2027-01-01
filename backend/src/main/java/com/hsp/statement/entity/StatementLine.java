@@ -185,6 +185,41 @@ public class StatementLine extends BaseEntity {
         this.lastFailure = null;
     }
 
+    public void joinRun(UUID run) {
+        this.runId = run;
+        this.runOutcome = null;
+        this.lastFailure = null;
+    }
+
+    public void recorded(BigDecimal paid) {
+        this.recordedAmount = recordedAmount.add(paid);
+        this.state = LineState.RECORDED;
+        this.runOutcome = RunOutcome.RECORDED;
+        this.lastFailure = null;
+    }
+
+    public void alreadyDone() {
+        this.runOutcome = RunOutcome.ALREADY_DONE;
+    }
+
+    /** @param reason a code; the run goes on without the line */
+    public void failed(String reason) {
+        this.runOutcome = RunOutcome.FAILED;
+        this.lastFailure = reason;
+    }
+
+    /** The flat of the line was deleted, so neither HSP's answer nor a choice is worth anything; the next matching looks again. */
+    public void flatGone() {
+        this.state = LineState.NO_MATCH;
+        this.flatId = null;
+        this.match = null;
+        this.knownPaymentId = null;
+        notChosen();
+        if (receivedFromSource == ReceivedFromSource.OWNER) {
+            receivedFrom(null, null);
+        }
+    }
+
     public void chosen(UUID byMember, Instant at) {
         this.chosenByMemberId = byMember;
         this.chosenAt = at;

@@ -96,6 +96,9 @@ public enum ErrorCode {
     LINE_PARTS_SUM(HttpStatus.BAD_REQUEST),
     /** F-012.1: recorded, already recorded, set aside or with a date that is not allowed. */
     LINE_NOT_OPEN(HttpStatus.CONFLICT),
+    /** F-012.1: property {@code summary} with the figures of now (AC-7.2). */
+    STATEMENT_SELECTION_CHANGED(HttpStatus.CONFLICT),
+    NOTHING_TO_RECORD(HttpStatus.CONFLICT),
     /** F-012.1: a typed reference that another line of the bank account has (AC-6.4). */
     LINE_REFERENCE_ON_OTHER_LINE(HttpStatus.CONFLICT),
     NO_LATE_FEE(HttpStatus.CONFLICT),

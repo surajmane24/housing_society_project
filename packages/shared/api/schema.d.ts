@@ -246,6 +246,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank-statement-record-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_21"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statement-record-runs/{id}/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["next"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bank-statements": {
         parameters: {
             query?: never;
@@ -352,6 +384,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statements/{id}/record-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statements/{id}/record-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary_1"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4654,6 +4718,17 @@ export interface components {
             /** @enum {string} */
             sign?: "BILL_NUMBER" | "FLAT_LABEL" | "REMEMBERED_UPI" | "FLAT_NUMBER" | "NAME" | "AMOUNT" | "REMEMBERED_NAME" | "REMEMBERED_SEVERAL" | "REMEMBERED_OLD";
         };
+        LineResult: {
+            /** @enum {string} */
+            code?: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "OTP_INCORRECT" | "OTP_NOT_VALID" | "RATE_LIMITED" | "TOO_MANY_WRONG_CODES" | "MOBILE_IN_USE" | "MOBILE_NOT_AVAILABLE" | "OWN_ACCESS" | "LAST_ADMIN" | "INVALID_STATE" | "DUPLICATE_VALUE" | "WING_HAS_FLATS" | "FLAT_HAS_HISTORY" | "ALREADY_LINKED" | "TENANCY_EXISTS" | "PRIMARY_MUST_CHANGE" | "FAMILY_LIMIT" | "REACTIVATION_NEEDED" | "IMPORT_FILE_INVALID" | "FILE_TOO_LARGE" | "REQUEST_TOO_LARGE" | "IMPORT_RUNNING" | "IMPORT_FILE_CHANGED" | "IMPORT_HAS_ERRORS" | "BILLING_BUSY" | "BILLING_NOT_READY" | "BILL_MONTH_NOT_ALLOWED" | "FIRST_MONTH_LOCKED" | "RATE_MONTH_HAS_BILLS" | "LAST_RATE" | "CHARGE_HEAD_IN_USE" | "CHARGE_METHOD_LOCKED" | "ACTIVE_HEAD_LIMIT" | "BILL_ALREADY_CANCELLED" | "BILL_HAS_PAYMENT" | "PAYMENT_REFERENCE_USED" | "PAYMENT_ALREADY_SAVED" | "PAYMENT_ALREADY_REVERSED" | "RECEIPT_NUMBER_LIMIT" | "BANK_ACCOUNT_NAME_USED" | "BANK_ACCOUNT_LIMIT" | "BANK_ACCOUNT_HAS_STATEMENTS" | "STATEMENT_FILE_REFUSED" | "BANK_ACCOUNT_INACTIVE" | "STATEMENT_READER_BUSY" | "STATEMENT_FILE_CHANGED" | "STATEMENT_LAYOUT_INVALID" | "STATEMENT_ACCOUNT_DIGITS" | "STATEMENT_UPLOAD_BUSY" | "STATEMENT_HAS_RECORDED_LINES" | "LINE_PARTS_SUM" | "LINE_NOT_OPEN" | "STATEMENT_SELECTION_CHANGED" | "NOTHING_TO_RECORD" | "LINE_REFERENCE_ON_OTHER_LINE" | "NO_LATE_FEE" | "LATE_FEE_ALREADY_WAIVED" | "FLAT_HAS_BILLING_HISTORY" | "DOCUMENT_FAILED" | "BILL_RUN_FAILED" | "CHARGE_PREVIEW_STALE" | "CHARGE_ALREADY_ISSUED" | "CHARGE_AMOUNT_OUT_OF_RANGE" | "CHARGE_ISSUE_FAILED" | "CHARGE_ALREADY_CANCELLED" | "FILE_REFUSED" | "FILE_NOT_FOUND" | "FILE_LIMIT_REACHED" | "FILE_STORAGE_UNAVAILABLE" | "FILE_SCAN_UNAVAILABLE" | "EXPENSE_ALREADY_SAVED" | "EXPENSE_APPROVED_LOCKED" | "EXPENSE_CANCELLED" | "EXPENSE_SENDER_ONLY" | "EXPENSE_TOO_OLD" | "EXPENSE_NOT_WAITING" | "EXPENSE_OWN_APPROVAL" | "APPROVAL_NEEDS_TWO" | "NOTICES_NOT_LINKED" | "NOTICE_ALREADY_PUBLISHED" | "NOTICE_ALREADY_SAVED" | "NOTICE_WITHDRAWN" | "NOTICE_NOT_DRAFT" | "NOTICE_NOT_PUBLISHED" | "NOTICE_NOT_LIVE" | "NOTICE_PIN_LIMIT" | "NOTICE_URGENT_LIMIT" | "NOTICE_LIMIT" | "COMPLAINTS_NOT_LINKED" | "COMPLAINT_ALREADY_SAVED" | "COMPLAINT_CHANGED" | "COMPLAINT_STEP_NOT_POSSIBLE" | "COMPLAINT_CLOSED" | "COMPLAINT_DAILY_LIMIT" | "COMPLAINT_OPEN_LIMIT" | "COMPLAINT_REOPEN_LIMIT" | "COMPLAINT_COMMENT_RATE" | "COMPLAINT_UPDATE_RATE" | "COMPLAINT_COMMENT_LIMIT" | "COMPLAINT_PHOTO_LIMIT" | "COMPLAINT_ALREADY_RATED" | "COMPLAINT_RATING_NOT_POSSIBLE" | "COMPLAINT_ALREADY_REMOVED" | "EMAIL_MISSING" | "EMAIL_ALREADY_CONFIRMED" | "EMAIL_CODE_WRONG" | "EMAIL_CODE_NOT_VALID" | "EMAIL_SHARE_LIMIT" | "EMAIL_COMMITTEE_SHARED" | "EMAIL_UNCHANGED" | "EMAIL_CHANGE_NOT_PROVED" | "NOTIFICATIONS_BUSY" | "PREFERENCE_LOCKED" | "REMINDER_NOT_ALLOWED" | "REMINDERS_BUSY" | "TOO_MANY_FLATS" | "EXPORT_IN_PROGRESS" | "EXPORT_SERVER_BUSY" | "EXPORT_TOO_LARGE" | "EXPORT_TOOK_TOO_LONG" | "EXPORT_PERIOD_REQUIRED" | "SOCIETY_CONTEXT_MISSING" | "INTERNAL_ERROR";
+            /** Format: uuid */
+            lineId?: string;
+            /** @enum {string} */
+            outcome?: "RECORDED" | "ALREADY_DONE" | "FAILED";
+            /** @enum {string} */
+            reason?: "FLAT_GONE" | "REFERENCE_USED" | "ALREADY_RECORDED" | "MAYBE_RECORDED" | "DATE_NOT_ALLOWED" | "NEEDS_REFERENCE" | "NEEDS_RECEIVED_FROM" | "CHANGED_MEANWHILE" | "PAYMENT_RULE" | "RECEIPT_NUMBER_LIMIT";
+            receiptNumbers?: string[];
+        };
         LineSetAside: {
             /** Format: date-time */
             at?: string;
@@ -6019,6 +6094,68 @@ export interface components {
              */
             total?: string;
         };
+        RecordRun: {
+            /** Format: int32 */
+            failedLines?: number;
+            finished?: boolean;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            lines?: number;
+            /** Format: int32 */
+            otherLines?: number;
+            /** Format: int32 */
+            payments?: number;
+            /** Format: int32 */
+            recordedLines?: number;
+            /** Format: int32 */
+            recordedPayments?: number;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            recordedTotal?: string;
+            /** Format: int32 */
+            remaining?: number;
+            results?: components["schemas"]["LineResult"][];
+            /** Format: uuid */
+            statementId?: string;
+            /** @enum {string} */
+            stopped?: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "OTP_INCORRECT" | "OTP_NOT_VALID" | "RATE_LIMITED" | "TOO_MANY_WRONG_CODES" | "MOBILE_IN_USE" | "MOBILE_NOT_AVAILABLE" | "OWN_ACCESS" | "LAST_ADMIN" | "INVALID_STATE" | "DUPLICATE_VALUE" | "WING_HAS_FLATS" | "FLAT_HAS_HISTORY" | "ALREADY_LINKED" | "TENANCY_EXISTS" | "PRIMARY_MUST_CHANGE" | "FAMILY_LIMIT" | "REACTIVATION_NEEDED" | "IMPORT_FILE_INVALID" | "FILE_TOO_LARGE" | "REQUEST_TOO_LARGE" | "IMPORT_RUNNING" | "IMPORT_FILE_CHANGED" | "IMPORT_HAS_ERRORS" | "BILLING_BUSY" | "BILLING_NOT_READY" | "BILL_MONTH_NOT_ALLOWED" | "FIRST_MONTH_LOCKED" | "RATE_MONTH_HAS_BILLS" | "LAST_RATE" | "CHARGE_HEAD_IN_USE" | "CHARGE_METHOD_LOCKED" | "ACTIVE_HEAD_LIMIT" | "BILL_ALREADY_CANCELLED" | "BILL_HAS_PAYMENT" | "PAYMENT_REFERENCE_USED" | "PAYMENT_ALREADY_SAVED" | "PAYMENT_ALREADY_REVERSED" | "RECEIPT_NUMBER_LIMIT" | "BANK_ACCOUNT_NAME_USED" | "BANK_ACCOUNT_LIMIT" | "BANK_ACCOUNT_HAS_STATEMENTS" | "STATEMENT_FILE_REFUSED" | "BANK_ACCOUNT_INACTIVE" | "STATEMENT_READER_BUSY" | "STATEMENT_FILE_CHANGED" | "STATEMENT_LAYOUT_INVALID" | "STATEMENT_ACCOUNT_DIGITS" | "STATEMENT_UPLOAD_BUSY" | "STATEMENT_HAS_RECORDED_LINES" | "LINE_PARTS_SUM" | "LINE_NOT_OPEN" | "STATEMENT_SELECTION_CHANGED" | "NOTHING_TO_RECORD" | "LINE_REFERENCE_ON_OTHER_LINE" | "NO_LATE_FEE" | "LATE_FEE_ALREADY_WAIVED" | "FLAT_HAS_BILLING_HISTORY" | "DOCUMENT_FAILED" | "BILL_RUN_FAILED" | "CHARGE_PREVIEW_STALE" | "CHARGE_ALREADY_ISSUED" | "CHARGE_AMOUNT_OUT_OF_RANGE" | "CHARGE_ISSUE_FAILED" | "CHARGE_ALREADY_CANCELLED" | "FILE_REFUSED" | "FILE_NOT_FOUND" | "FILE_LIMIT_REACHED" | "FILE_STORAGE_UNAVAILABLE" | "FILE_SCAN_UNAVAILABLE" | "EXPENSE_ALREADY_SAVED" | "EXPENSE_APPROVED_LOCKED" | "EXPENSE_CANCELLED" | "EXPENSE_SENDER_ONLY" | "EXPENSE_TOO_OLD" | "EXPENSE_NOT_WAITING" | "EXPENSE_OWN_APPROVAL" | "APPROVAL_NEEDS_TWO" | "NOTICES_NOT_LINKED" | "NOTICE_ALREADY_PUBLISHED" | "NOTICE_ALREADY_SAVED" | "NOTICE_WITHDRAWN" | "NOTICE_NOT_DRAFT" | "NOTICE_NOT_PUBLISHED" | "NOTICE_NOT_LIVE" | "NOTICE_PIN_LIMIT" | "NOTICE_URGENT_LIMIT" | "NOTICE_LIMIT" | "COMPLAINTS_NOT_LINKED" | "COMPLAINT_ALREADY_SAVED" | "COMPLAINT_CHANGED" | "COMPLAINT_STEP_NOT_POSSIBLE" | "COMPLAINT_CLOSED" | "COMPLAINT_DAILY_LIMIT" | "COMPLAINT_OPEN_LIMIT" | "COMPLAINT_REOPEN_LIMIT" | "COMPLAINT_COMMENT_RATE" | "COMPLAINT_UPDATE_RATE" | "COMPLAINT_COMMENT_LIMIT" | "COMPLAINT_PHOTO_LIMIT" | "COMPLAINT_ALREADY_RATED" | "COMPLAINT_RATING_NOT_POSSIBLE" | "COMPLAINT_ALREADY_REMOVED" | "EMAIL_MISSING" | "EMAIL_ALREADY_CONFIRMED" | "EMAIL_CODE_WRONG" | "EMAIL_CODE_NOT_VALID" | "EMAIL_SHARE_LIMIT" | "EMAIL_COMMITTEE_SHARED" | "EMAIL_UNCHANGED" | "EMAIL_CHANGE_NOT_PROVED" | "NOTIFICATIONS_BUSY" | "PREFERENCE_LOCKED" | "REMINDER_NOT_ALLOWED" | "REMINDERS_BUSY" | "TOO_MANY_FLATS" | "EXPORT_IN_PROGRESS" | "EXPORT_SERVER_BUSY" | "EXPORT_TOO_LARGE" | "EXPORT_TOOK_TOO_LONG" | "EXPORT_PERIOD_REQUIRED" | "SOCIETY_CONTEXT_MISSING" | "INTERNAL_ERROR";
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            total?: string;
+        };
+        RecordRunRequest: {
+            /** Format: int32 */
+            payments: number;
+            stamp: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            total: string;
+        };
+        RecordSummary: {
+            /** Format: int32 */
+            flats?: number;
+            /** Format: int32 */
+            lines?: number;
+            /** Format: int32 */
+            payments?: number;
+            stamp?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            total?: string;
+        };
         RefreshRequest: {
             refreshToken?: string;
         };
@@ -7076,6 +7213,50 @@ export interface operations {
             };
         };
     };
+    get_21: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordRun"];
+                };
+            };
+        };
+    };
+    next: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordRun"];
+                };
+            };
+        };
+    };
     list_8: {
         parameters: {
             query?: {
@@ -7305,6 +7486,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Statement"];
+                };
+            };
+        };
+    };
+    start_2: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordRunRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordRun"];
+                };
+            };
+        };
+    };
+    summary_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordSummary"];
                 };
             };
         };

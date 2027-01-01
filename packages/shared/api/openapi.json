@@ -4025,6 +4025,33 @@
         },
         "type" : "object"
       },
+      "LineResult" : {
+        "properties" : {
+          "code" : {
+            "enum" : [ "VALIDATION_FAILED", "BAD_REQUEST", "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "CONFLICT", "CONCURRENT_MODIFICATION", "OTP_INCORRECT", "OTP_NOT_VALID", "RATE_LIMITED", "TOO_MANY_WRONG_CODES", "MOBILE_IN_USE", "MOBILE_NOT_AVAILABLE", "OWN_ACCESS", "LAST_ADMIN", "INVALID_STATE", "DUPLICATE_VALUE", "WING_HAS_FLATS", "FLAT_HAS_HISTORY", "ALREADY_LINKED", "TENANCY_EXISTS", "PRIMARY_MUST_CHANGE", "FAMILY_LIMIT", "REACTIVATION_NEEDED", "IMPORT_FILE_INVALID", "FILE_TOO_LARGE", "REQUEST_TOO_LARGE", "IMPORT_RUNNING", "IMPORT_FILE_CHANGED", "IMPORT_HAS_ERRORS", "BILLING_BUSY", "BILLING_NOT_READY", "BILL_MONTH_NOT_ALLOWED", "FIRST_MONTH_LOCKED", "RATE_MONTH_HAS_BILLS", "LAST_RATE", "CHARGE_HEAD_IN_USE", "CHARGE_METHOD_LOCKED", "ACTIVE_HEAD_LIMIT", "BILL_ALREADY_CANCELLED", "BILL_HAS_PAYMENT", "PAYMENT_REFERENCE_USED", "PAYMENT_ALREADY_SAVED", "PAYMENT_ALREADY_REVERSED", "RECEIPT_NUMBER_LIMIT", "BANK_ACCOUNT_NAME_USED", "BANK_ACCOUNT_LIMIT", "BANK_ACCOUNT_HAS_STATEMENTS", "STATEMENT_FILE_REFUSED", "BANK_ACCOUNT_INACTIVE", "STATEMENT_READER_BUSY", "STATEMENT_FILE_CHANGED", "STATEMENT_LAYOUT_INVALID", "STATEMENT_ACCOUNT_DIGITS", "STATEMENT_UPLOAD_BUSY", "STATEMENT_HAS_RECORDED_LINES", "LINE_PARTS_SUM", "LINE_NOT_OPEN", "STATEMENT_SELECTION_CHANGED", "NOTHING_TO_RECORD", "LINE_REFERENCE_ON_OTHER_LINE", "NO_LATE_FEE", "LATE_FEE_ALREADY_WAIVED", "FLAT_HAS_BILLING_HISTORY", "DOCUMENT_FAILED", "BILL_RUN_FAILED", "CHARGE_PREVIEW_STALE", "CHARGE_ALREADY_ISSUED", "CHARGE_AMOUNT_OUT_OF_RANGE", "CHARGE_ISSUE_FAILED", "CHARGE_ALREADY_CANCELLED", "FILE_REFUSED", "FILE_NOT_FOUND", "FILE_LIMIT_REACHED", "FILE_STORAGE_UNAVAILABLE", "FILE_SCAN_UNAVAILABLE", "EXPENSE_ALREADY_SAVED", "EXPENSE_APPROVED_LOCKED", "EXPENSE_CANCELLED", "EXPENSE_SENDER_ONLY", "EXPENSE_TOO_OLD", "EXPENSE_NOT_WAITING", "EXPENSE_OWN_APPROVAL", "APPROVAL_NEEDS_TWO", "NOTICES_NOT_LINKED", "NOTICE_ALREADY_PUBLISHED", "NOTICE_ALREADY_SAVED", "NOTICE_WITHDRAWN", "NOTICE_NOT_DRAFT", "NOTICE_NOT_PUBLISHED", "NOTICE_NOT_LIVE", "NOTICE_PIN_LIMIT", "NOTICE_URGENT_LIMIT", "NOTICE_LIMIT", "COMPLAINTS_NOT_LINKED", "COMPLAINT_ALREADY_SAVED", "COMPLAINT_CHANGED", "COMPLAINT_STEP_NOT_POSSIBLE", "COMPLAINT_CLOSED", "COMPLAINT_DAILY_LIMIT", "COMPLAINT_OPEN_LIMIT", "COMPLAINT_REOPEN_LIMIT", "COMPLAINT_COMMENT_RATE", "COMPLAINT_UPDATE_RATE", "COMPLAINT_COMMENT_LIMIT", "COMPLAINT_PHOTO_LIMIT", "COMPLAINT_ALREADY_RATED", "COMPLAINT_RATING_NOT_POSSIBLE", "COMPLAINT_ALREADY_REMOVED", "EMAIL_MISSING", "EMAIL_ALREADY_CONFIRMED", "EMAIL_CODE_WRONG", "EMAIL_CODE_NOT_VALID", "EMAIL_SHARE_LIMIT", "EMAIL_COMMITTEE_SHARED", "EMAIL_UNCHANGED", "EMAIL_CHANGE_NOT_PROVED", "NOTIFICATIONS_BUSY", "PREFERENCE_LOCKED", "REMINDER_NOT_ALLOWED", "REMINDERS_BUSY", "TOO_MANY_FLATS", "EXPORT_IN_PROGRESS", "EXPORT_SERVER_BUSY", "EXPORT_TOO_LARGE", "EXPORT_TOOK_TOO_LONG", "EXPORT_PERIOD_REQUIRED", "SOCIETY_CONTEXT_MISSING", "INTERNAL_ERROR" ],
+            "type" : "string"
+          },
+          "lineId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "outcome" : {
+            "enum" : [ "RECORDED", "ALREADY_DONE", "FAILED" ],
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "FLAT_GONE", "REFERENCE_USED", "ALREADY_RECORDED", "MAYBE_RECORDED", "DATE_NOT_ALLOWED", "NEEDS_REFERENCE", "NEEDS_RECEIVED_FROM", "CHANGED_MEANWHILE", "PAYMENT_RULE", "RECEIPT_NUMBER_LIMIT" ],
+            "type" : "string"
+          },
+          "receiptNumbers" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "LineSetAside" : {
         "properties" : {
           "at" : {
@@ -7129,6 +7156,118 @@
         },
         "type" : "object"
       },
+      "RecordRun" : {
+        "properties" : {
+          "failedLines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "finished" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "otherLines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "payments" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "recordedLines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "recordedPayments" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "recordedTotal" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "remaining" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "results" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineResult"
+            },
+            "type" : "array"
+          },
+          "statementId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "stopped" : {
+            "enum" : [ "VALIDATION_FAILED", "BAD_REQUEST", "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "CONFLICT", "CONCURRENT_MODIFICATION", "OTP_INCORRECT", "OTP_NOT_VALID", "RATE_LIMITED", "TOO_MANY_WRONG_CODES", "MOBILE_IN_USE", "MOBILE_NOT_AVAILABLE", "OWN_ACCESS", "LAST_ADMIN", "INVALID_STATE", "DUPLICATE_VALUE", "WING_HAS_FLATS", "FLAT_HAS_HISTORY", "ALREADY_LINKED", "TENANCY_EXISTS", "PRIMARY_MUST_CHANGE", "FAMILY_LIMIT", "REACTIVATION_NEEDED", "IMPORT_FILE_INVALID", "FILE_TOO_LARGE", "REQUEST_TOO_LARGE", "IMPORT_RUNNING", "IMPORT_FILE_CHANGED", "IMPORT_HAS_ERRORS", "BILLING_BUSY", "BILLING_NOT_READY", "BILL_MONTH_NOT_ALLOWED", "FIRST_MONTH_LOCKED", "RATE_MONTH_HAS_BILLS", "LAST_RATE", "CHARGE_HEAD_IN_USE", "CHARGE_METHOD_LOCKED", "ACTIVE_HEAD_LIMIT", "BILL_ALREADY_CANCELLED", "BILL_HAS_PAYMENT", "PAYMENT_REFERENCE_USED", "PAYMENT_ALREADY_SAVED", "PAYMENT_ALREADY_REVERSED", "RECEIPT_NUMBER_LIMIT", "BANK_ACCOUNT_NAME_USED", "BANK_ACCOUNT_LIMIT", "BANK_ACCOUNT_HAS_STATEMENTS", "STATEMENT_FILE_REFUSED", "BANK_ACCOUNT_INACTIVE", "STATEMENT_READER_BUSY", "STATEMENT_FILE_CHANGED", "STATEMENT_LAYOUT_INVALID", "STATEMENT_ACCOUNT_DIGITS", "STATEMENT_UPLOAD_BUSY", "STATEMENT_HAS_RECORDED_LINES", "LINE_PARTS_SUM", "LINE_NOT_OPEN", "STATEMENT_SELECTION_CHANGED", "NOTHING_TO_RECORD", "LINE_REFERENCE_ON_OTHER_LINE", "NO_LATE_FEE", "LATE_FEE_ALREADY_WAIVED", "FLAT_HAS_BILLING_HISTORY", "DOCUMENT_FAILED", "BILL_RUN_FAILED", "CHARGE_PREVIEW_STALE", "CHARGE_ALREADY_ISSUED", "CHARGE_AMOUNT_OUT_OF_RANGE", "CHARGE_ISSUE_FAILED", "CHARGE_ALREADY_CANCELLED", "FILE_REFUSED", "FILE_NOT_FOUND", "FILE_LIMIT_REACHED", "FILE_STORAGE_UNAVAILABLE", "FILE_SCAN_UNAVAILABLE", "EXPENSE_ALREADY_SAVED", "EXPENSE_APPROVED_LOCKED", "EXPENSE_CANCELLED", "EXPENSE_SENDER_ONLY", "EXPENSE_TOO_OLD", "EXPENSE_NOT_WAITING", "EXPENSE_OWN_APPROVAL", "APPROVAL_NEEDS_TWO", "NOTICES_NOT_LINKED", "NOTICE_ALREADY_PUBLISHED", "NOTICE_ALREADY_SAVED", "NOTICE_WITHDRAWN", "NOTICE_NOT_DRAFT", "NOTICE_NOT_PUBLISHED", "NOTICE_NOT_LIVE", "NOTICE_PIN_LIMIT", "NOTICE_URGENT_LIMIT", "NOTICE_LIMIT", "COMPLAINTS_NOT_LINKED", "COMPLAINT_ALREADY_SAVED", "COMPLAINT_CHANGED", "COMPLAINT_STEP_NOT_POSSIBLE", "COMPLAINT_CLOSED", "COMPLAINT_DAILY_LIMIT", "COMPLAINT_OPEN_LIMIT", "COMPLAINT_REOPEN_LIMIT", "COMPLAINT_COMMENT_RATE", "COMPLAINT_UPDATE_RATE", "COMPLAINT_COMMENT_LIMIT", "COMPLAINT_PHOTO_LIMIT", "COMPLAINT_ALREADY_RATED", "COMPLAINT_RATING_NOT_POSSIBLE", "COMPLAINT_ALREADY_REMOVED", "EMAIL_MISSING", "EMAIL_ALREADY_CONFIRMED", "EMAIL_CODE_WRONG", "EMAIL_CODE_NOT_VALID", "EMAIL_SHARE_LIMIT", "EMAIL_COMMITTEE_SHARED", "EMAIL_UNCHANGED", "EMAIL_CHANGE_NOT_PROVED", "NOTIFICATIONS_BUSY", "PREFERENCE_LOCKED", "REMINDER_NOT_ALLOWED", "REMINDERS_BUSY", "TOO_MANY_FLATS", "EXPORT_IN_PROGRESS", "EXPORT_SERVER_BUSY", "EXPORT_TOO_LARGE", "EXPORT_TOOK_TOO_LONG", "EXPORT_PERIOD_REQUIRED", "SOCIETY_CONTEXT_MISSING", "INTERNAL_ERROR" ],
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RecordRunRequest" : {
+        "properties" : {
+          "payments" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stamp" : {
+            "pattern" : "[0-9a-f]{64}",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "required" : [ "payments", "stamp", "total" ],
+        "type" : "object"
+      },
+      "RecordSummary" : {
+        "properties" : {
+          "flats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "payments" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stamp" : {
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "RefreshRequest" : {
         "properties" : {
           "refreshToken" : {
@@ -9216,6 +9355,60 @@
         "tags" : [ "statement-line-controller" ]
       }
     },
+    "/api/v1/bank-statement-record-runs/{id}" : {
+      "get" : {
+        "operationId" : "get_21",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecordRun"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "record-run-controller" ]
+      }
+    },
+    "/api/v1/bank-statement-record-runs/{id}/next" : {
+      "post" : {
+        "operationId" : "next",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecordRun"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "record-run-controller" ]
+      }
+    },
     "/api/v1/bank-statements" : {
       "get" : {
         "operationId" : "list_8",
@@ -9593,6 +9786,77 @@
           }
         },
         "tags" : [ "statement-controller" ]
+      }
+    },
+    "/api/v1/bank-statements/{id}/record-runs" : {
+      "post" : {
+        "operationId" : "start_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecordRunRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecordRun"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "record-run-controller" ]
+      }
+    },
+    "/api/v1/bank-statements/{id}/record-summary" : {
+      "get" : {
+        "operationId" : "summary_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecordSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "record-run-controller" ]
       }
     },
     "/api/v1/bill-runs" : {

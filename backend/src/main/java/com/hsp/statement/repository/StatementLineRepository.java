@@ -3,13 +3,18 @@ package com.hsp.statement.repository;
 import com.hsp.common.entity.HspRepository;
 import com.hsp.statement.entity.LineKind;
 import com.hsp.statement.entity.LineState;
+import com.hsp.statement.entity.RunOutcome;
 import com.hsp.statement.entity.StatementLine;
+import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +56,27 @@ public interface StatementLineRepository extends HspRepository<StatementLine, UU
     @Query("select l from StatementLine l where l.bankAccountId = :account and l.state in :states"
             + " and (l.referenceTyped in :references or (l.referenceTyped is null and l.reference in :references))")
     List<StatementLine> findOpenWithReference(UUID account, Collection<String> references, Collection<LineState> states);
+
+    /** The row, held to the end of the transaction. Under the billing lock (design 5.5). */
+    @Transactional
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select l from StatementLine l where l.id = :id")
+    Optional<StatementLine> lockById(UUID id);
+
+    /** The next lines of a run, the oldest first. */
+    @Query("select l from StatementLine l where l.runId = :run and l.runOutcome is null order by l.txnDate, l.rowNo, l.id")
+    List<StatementLine> findWaiting(UUID run, Limit most);
+
+    record OutcomeCount(RunOutcome outcome, long lines) {}
+
+    @Query("select new com.hsp.statement.repository.StatementLineRepository$OutcomeCount(l.runOutcome, count(l)) from StatementLine l where l.runId = :run group by l.runOutcome")
+    List<OutcomeCount> outcomes(UUID run);
+
+    record Version(UUID id, long version) {}
+
+    /** At most {@link com.hsp.common.entity.ValuesPerCall#MOST} lines. */
+    @Query("select new com.hsp.statement.repository.StatementLineRepository$Version(l.id, l.version) from StatementLine l where l.id in :ids")
+    List<Version> versions(Collection<UUID> ids);
 
     long countByStateIn(Collection<LineState> states);
 }

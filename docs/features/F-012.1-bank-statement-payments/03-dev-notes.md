@@ -18,7 +18,7 @@ The design was approved by the product owner on 2027-01-01, with four choices: a
 - [x] T-7 file gate, looking at a file, saving it, V44 (E5 to E7)
 - [x] T-8 facts, matching, statements and lines (E8, E9, E11 to E13, E19)
 - [x] T-9 changes of a line, deleting a statement (E10, E14 to E18)
-- [ ] T-10 recording (E20 to E23)
+- [x] T-10 recording (E20 to E23)
 - [ ] T-11 remembered payers, reversals (E24, E25)
 - [ ] T-12 clean-up job, log test, audit test
 - [ ] T-13 to T-18: part 2b. T-19 waits for Q12
