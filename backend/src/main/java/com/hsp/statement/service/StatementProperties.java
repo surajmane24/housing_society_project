@@ -1,5 +1,7 @@
 package com.hsp.statement.service;
 
+import com.hsp.common.spreadsheet.GridLimits;
+import com.hsp.common.spreadsheet.SpreadsheetReader;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -22,5 +24,10 @@ public record StatementProperties(int maxFileBytes, int maxRows, int maxColumns,
                 || recordPause == null || recordPauseEvery < 1) {
             throw new IllegalStateException("hsp.statements: every figure must be set");
         }
+    }
+
+    /** For {@code StatementFiles.read}: the rows down to the headings come on top of {@code maxRows}, which {@code StatementRows.read} checks. */
+    public GridLimits gridLimits() {
+        return new GridLimits(maxFileBytes, maxRows + SpreadsheetReader.TOP_ROWS, maxColumns, maxCellChars, xlsxMaxPartBytes, xlsxMaxTotalBytes);
     }
 }

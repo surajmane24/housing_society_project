@@ -76,6 +76,8 @@ public enum ErrorCode {
     BANK_ACCOUNT_LIMIT(HttpStatus.CONFLICT),
     /** F-012.1: it can only be switched off (AC-1.3). */
     BANK_ACCOUNT_HAS_STATEMENTS(HttpStatus.CONFLICT),
+    /** F-012.1: property {@code reason} ({@code StatementFiles.Refusal}); the text says what to do. */
+    STATEMENT_FILE_REFUSED(HttpStatus.BAD_REQUEST),
     NO_LATE_FEE(HttpStatus.CONFLICT),
     LATE_FEE_ALREADY_WAIVED(HttpStatus.CONFLICT),
     /** F-005: a flat with a bill, payment or opening balance cannot be deleted. */

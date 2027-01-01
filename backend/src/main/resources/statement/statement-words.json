@@ -1,0 +1,180 @@
+{
+  "headings": {
+    "date": [
+      "transaction date",
+      "txn date",
+      "tran date",
+      "trans date",
+      "date of transaction",
+      "posting date",
+      "post date",
+      "date",
+      "value date",
+      "value dt"
+    ],
+    "text": [
+      "narration",
+      "description",
+      "particulars",
+      "transaction details",
+      "transaction particulars",
+      "transaction remarks",
+      "remarks",
+      "details",
+      "transaction description"
+    ],
+    "moneyIn": [
+      "deposit amt",
+      "deposit amount",
+      "deposit",
+      "deposits",
+      "credit amt",
+      "credit amount",
+      "credit",
+      "credits",
+      "cr amount",
+      "cr amt",
+      "amount credited",
+      "money in"
+    ],
+    "moneyOut": [
+      "withdrawal amt",
+      "withdrawal amount",
+      "withdrawal",
+      "withdrawals",
+      "debit amt",
+      "debit amount",
+      "debit",
+      "debits",
+      "dr amount",
+      "dr amt",
+      "amount debited",
+      "money out"
+    ],
+    "reference": [
+      "chq/ref no",
+      "chq/ref number",
+      "cheque/reference no",
+      "ref no/cheque no",
+      "ref no",
+      "reference no",
+      "reference number",
+      "reference",
+      "utr",
+      "utr no",
+      "utr number",
+      "transaction id",
+      "tran id",
+      "cheque no",
+      "chq no",
+      "cheque number",
+      "instrument no"
+    ],
+    "balance": [
+      "closing balance",
+      "running balance",
+      "available balance",
+      "balance",
+      "balance amt",
+      "balance amount"
+    ],
+    "amount": [
+      "amount",
+      "transaction amount",
+      "txn amount",
+      "txn amt"
+    ],
+    "drCr": [
+      "dr/cr",
+      "cr/dr",
+      "debit/credit",
+      "credit/debit",
+      "type",
+      "transaction type",
+      "txn type"
+    ]
+  },
+  "credit": [
+    "cr",
+    "c",
+    "credit"
+  ],
+  "debit": [
+    "dr",
+    "d",
+    "debit"
+  ],
+  "accountNumber": [
+    "account no",
+    "account number",
+    "a/c no",
+    "a/c number",
+    "acc no",
+    "ac no"
+  ],
+  "total": [
+    "total"
+  ],
+  "cheque": [
+    "CHQ",
+    "CHEQUE",
+    "CLG",
+    "CLEARING",
+    "MICR"
+  ],
+  "cash": [
+    "CASH",
+    "CDM"
+  ],
+  "upi": [
+    "UPI"
+  ],
+  "noPayerName": [
+    "UPI",
+    "CR",
+    "DR",
+    "NEFT",
+    "IMPS",
+    "RTGS",
+    "MMT",
+    "INB",
+    "IFT",
+    "P2A",
+    "P2P",
+    "TRANSFER",
+    "TRF",
+    "PAYMENT",
+    "PAY",
+    "FROM",
+    "TO",
+    "BY",
+    "COLLECT",
+    "REQUEST",
+    "MAINTENANCE",
+    "MAINT",
+    "SOCIETY",
+    "FLAT",
+    "RENT",
+    "DUES",
+    "BILL",
+    "CHARGES",
+    "BANK",
+    "SELF",
+    "OTHERS",
+    "ONLINE",
+    "MOBILE",
+    "BANKING",
+    "JAN",
+    "FEB",
+    "MAR",
+    "APR",
+    "MAY",
+    "JUN",
+    "JUL",
+    "AUG",
+    "SEP",
+    "OCT",
+    "NOV",
+    "DEC"
+  ]
+}
