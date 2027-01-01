@@ -209,7 +209,8 @@ class LineRecorderIT extends AbstractIntegrationTest {
         assertThat(outcomes(done)).containsExactly("RECORDED", "FAILED FLAT_GONE", "FAILED ALREADY_RECORDED", "FAILED REFERENCE_USED", "FAILED MAYBE_RECORDED", "RECORDED", "FAILED MAYBE_RECORDED",
                 "FAILED CHANGED_MEANWHILE");
         assertThat(done.get("recordedLines").asInt()).isEqualTo(2);
-        assertThat(done.get("failedLines").asInt()).isEqualTo(7);
+        assertThat(done.get("failedLines").asInt()).as("each with its reason").isEqualTo(6);
+        assertThat(done.get("changedLines").asInt()).as("the one that was put on hold").isEqualTo(1);
         assertThat(done.get("otherLines").asInt()).isZero();
         assertThat(done.get("finished").asBoolean()).isTrue();
         Map<Integer, JsonNode> after = w.lines(st);
@@ -287,6 +288,7 @@ class LineRecorderIT extends AbstractIntegrationTest {
         JsonNode first = body(w.next(w.treasurer, run).andExpect(status().isOk()));
         assertThat(first.get("results")).isEmpty();
         assertThat(first.get("otherLines").asInt()).isEqualTo(1);
+        assertThat(first.get("changedLines").asInt()).as("taken over is not changed").isZero();
         assertThat(first.get("finished").asBoolean()).isTrue();
         assertThat(w.payments()).isEqualTo(1);
     }

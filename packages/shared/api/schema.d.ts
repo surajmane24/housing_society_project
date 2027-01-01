@@ -2960,9 +2960,9 @@ export interface components {
         };
         BankAccountRef: {
             /** Format: uuid */
-            id?: string;
-            last4?: string;
-            name?: string;
+            id: string;
+            last4: string;
+            name: string;
         };
         BankAccountUpdate: {
             active: boolean;
@@ -4707,7 +4707,7 @@ export interface components {
              */
             duesNow?: string;
             /** @enum {string} */
-            kind?: "SETTLES" | "LEAVES_OPEN" | "ADVANCE";
+            kind: "SETTLES" | "LEAVES_OPEN" | "ADVANCE";
         };
         LineFlatsRequest: {
             parts: components["schemas"]["FlatShare"][];
@@ -4729,7 +4729,7 @@ export interface components {
             /** Format: date */
             receivedOn?: string;
             /** @enum {string} */
-            why?: "SAME_REFERENCE" | "REFERENCE_ON_OTHER_LINE" | "REFERENCE_OTHER_DATE" | "REFERENCE_OTHER_AMOUNT" | "CHEQUE_NUMBER" | "SAME_FLAT_AMOUNT_NEAR" | "RECEIPT_REVERSED";
+            why: "SAME_REFERENCE" | "REFERENCE_ON_OTHER_LINE" | "REFERENCE_OTHER_DATE" | "REFERENCE_OTHER_AMOUNT" | "CHEQUE_NUMBER" | "SAME_FLAT_AMOUNT_NEAR" | "RECEIPT_REVERSED";
         };
         LinePart: {
             /**
@@ -4737,41 +4737,41 @@ export interface components {
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            amount?: string;
-            flat?: components["schemas"]["StatementFlat"];
+            amount: string;
+            flat: components["schemas"]["StatementFlat"];
             /** Format: uuid */
             paymentId?: string;
             receiptNumber?: string;
             /** @enum {string} */
-            status?: "PLANNED" | "RECORDED" | "REVERSED_MISTAKE" | "REVERSED_FAILED";
+            status: "PLANNED" | "RECORDED" | "REVERSED_MISTAKE" | "REVERSED_FAILED";
         };
         LineReason: {
             detail?: string;
             /** @enum {string} */
-            sign?: "BILL_NUMBER" | "FLAT_LABEL" | "REMEMBERED_UPI" | "FLAT_NUMBER" | "NAME" | "AMOUNT" | "REMEMBERED_NAME" | "REMEMBERED_SEVERAL" | "REMEMBERED_OLD";
+            sign: "BILL_NUMBER" | "FLAT_LABEL" | "REMEMBERED_UPI" | "FLAT_NUMBER" | "NAME" | "AMOUNT" | "REMEMBERED_NAME" | "REMEMBERED_SEVERAL" | "REMEMBERED_OLD";
         };
         LineResult: {
             /** @enum {string} */
             code?: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "OTP_INCORRECT" | "OTP_NOT_VALID" | "RATE_LIMITED" | "TOO_MANY_WRONG_CODES" | "MOBILE_IN_USE" | "MOBILE_NOT_AVAILABLE" | "OWN_ACCESS" | "LAST_ADMIN" | "INVALID_STATE" | "DUPLICATE_VALUE" | "WING_HAS_FLATS" | "FLAT_HAS_HISTORY" | "ALREADY_LINKED" | "TENANCY_EXISTS" | "PRIMARY_MUST_CHANGE" | "FAMILY_LIMIT" | "REACTIVATION_NEEDED" | "IMPORT_FILE_INVALID" | "FILE_TOO_LARGE" | "REQUEST_TOO_LARGE" | "IMPORT_RUNNING" | "IMPORT_FILE_CHANGED" | "IMPORT_HAS_ERRORS" | "BILLING_BUSY" | "BILLING_NOT_READY" | "BILL_MONTH_NOT_ALLOWED" | "FIRST_MONTH_LOCKED" | "RATE_MONTH_HAS_BILLS" | "LAST_RATE" | "CHARGE_HEAD_IN_USE" | "CHARGE_METHOD_LOCKED" | "ACTIVE_HEAD_LIMIT" | "BILL_ALREADY_CANCELLED" | "BILL_HAS_PAYMENT" | "PAYMENT_REFERENCE_USED" | "PAYMENT_ALREADY_SAVED" | "PAYMENT_ALREADY_REVERSED" | "RECEIPT_NUMBER_LIMIT" | "BANK_ACCOUNT_NAME_USED" | "BANK_ACCOUNT_LIMIT" | "BANK_ACCOUNT_HAS_STATEMENTS" | "STATEMENT_FILE_REFUSED" | "BANK_ACCOUNT_INACTIVE" | "STATEMENT_READER_BUSY" | "STATEMENT_FILE_CHANGED" | "STATEMENT_LAYOUT_INVALID" | "STATEMENT_ACCOUNT_DIGITS" | "STATEMENT_UPLOAD_BUSY" | "STATEMENT_HAS_RECORDED_LINES" | "LINE_PARTS_SUM" | "LINE_NOT_OPEN" | "STATEMENT_SELECTION_CHANGED" | "NOTHING_TO_RECORD" | "LINE_REFERENCE_ON_OTHER_LINE" | "NO_LATE_FEE" | "LATE_FEE_ALREADY_WAIVED" | "FLAT_HAS_BILLING_HISTORY" | "DOCUMENT_FAILED" | "BILL_RUN_FAILED" | "CHARGE_PREVIEW_STALE" | "CHARGE_ALREADY_ISSUED" | "CHARGE_AMOUNT_OUT_OF_RANGE" | "CHARGE_ISSUE_FAILED" | "CHARGE_ALREADY_CANCELLED" | "FILE_REFUSED" | "FILE_NOT_FOUND" | "FILE_LIMIT_REACHED" | "FILE_STORAGE_UNAVAILABLE" | "FILE_SCAN_UNAVAILABLE" | "EXPENSE_ALREADY_SAVED" | "EXPENSE_APPROVED_LOCKED" | "EXPENSE_CANCELLED" | "EXPENSE_SENDER_ONLY" | "EXPENSE_TOO_OLD" | "EXPENSE_NOT_WAITING" | "EXPENSE_OWN_APPROVAL" | "APPROVAL_NEEDS_TWO" | "NOTICES_NOT_LINKED" | "NOTICE_ALREADY_PUBLISHED" | "NOTICE_ALREADY_SAVED" | "NOTICE_WITHDRAWN" | "NOTICE_NOT_DRAFT" | "NOTICE_NOT_PUBLISHED" | "NOTICE_NOT_LIVE" | "NOTICE_PIN_LIMIT" | "NOTICE_URGENT_LIMIT" | "NOTICE_LIMIT" | "COMPLAINTS_NOT_LINKED" | "COMPLAINT_ALREADY_SAVED" | "COMPLAINT_CHANGED" | "COMPLAINT_STEP_NOT_POSSIBLE" | "COMPLAINT_CLOSED" | "COMPLAINT_DAILY_LIMIT" | "COMPLAINT_OPEN_LIMIT" | "COMPLAINT_REOPEN_LIMIT" | "COMPLAINT_COMMENT_RATE" | "COMPLAINT_UPDATE_RATE" | "COMPLAINT_COMMENT_LIMIT" | "COMPLAINT_PHOTO_LIMIT" | "COMPLAINT_ALREADY_RATED" | "COMPLAINT_RATING_NOT_POSSIBLE" | "COMPLAINT_ALREADY_REMOVED" | "EMAIL_MISSING" | "EMAIL_ALREADY_CONFIRMED" | "EMAIL_CODE_WRONG" | "EMAIL_CODE_NOT_VALID" | "EMAIL_SHARE_LIMIT" | "EMAIL_COMMITTEE_SHARED" | "EMAIL_UNCHANGED" | "EMAIL_CHANGE_NOT_PROVED" | "NOTIFICATIONS_BUSY" | "PREFERENCE_LOCKED" | "REMINDER_NOT_ALLOWED" | "REMINDERS_BUSY" | "TOO_MANY_FLATS" | "EXPORT_IN_PROGRESS" | "EXPORT_SERVER_BUSY" | "EXPORT_TOO_LARGE" | "EXPORT_TOOK_TOO_LONG" | "EXPORT_PERIOD_REQUIRED" | "SOCIETY_CONTEXT_MISSING" | "INTERNAL_ERROR";
             /** Format: uuid */
-            lineId?: string;
+            lineId: string;
             /** @enum {string} */
-            outcome?: "RECORDED" | "ALREADY_DONE" | "FAILED";
+            outcome: "RECORDED" | "ALREADY_DONE" | "FAILED";
             /** @enum {string} */
-            reason?: "FLAT_GONE" | "REFERENCE_USED" | "ALREADY_RECORDED" | "MAYBE_RECORDED" | "DATE_NOT_ALLOWED" | "NEEDS_REFERENCE" | "NEEDS_RECEIVED_FROM" | "CHANGED_MEANWHILE" | "PAYMENT_RULE" | "RECEIPT_NUMBER_LIMIT";
-            receiptNumbers?: string[];
+            reason?: "FLAT_GONE" | "REFERENCE_USED" | "ALREADY_RECORDED" | "MAYBE_RECORDED" | "DATE_NOT_ALLOWED" | "NEEDS_REFERENCE" | "NEEDS_RECEIVED_FROM" | "CHANGED_MEANWHILE" | "PAYMENT_RULE" | "RECEIPT_NUMBER_LIMIT" | "SERVER_FAULT";
+            receiptNumbers: string[];
         };
         LineSetAside: {
             /** Format: date-time */
-            at?: string;
+            at: string;
             byName?: string;
             note?: string;
             /** @enum {string} */
-            reason?: "INTEREST" | "CASH_OR_CHEQUE_RECORDED" | "PAYMENT_GATEWAY" | "OTHER_INCOME" | "ALREADY_RECORDED" | "OTHER";
+            reason: "INTEREST" | "CASH_OR_CHEQUE_RECORDED" | "PAYMENT_GATEWAY" | "OTHER_INCOME" | "ALREADY_RECORDED" | "OTHER";
         };
         LineSuggestion: {
-            flat?: components["schemas"]["StatementFlat"];
-            reasons?: components["schemas"]["LineReason"][];
+            flat: components["schemas"]["StatementFlat"];
+            reasons: components["schemas"]["LineReason"][];
         };
         LineVersionRequest: {
             /** Format: int64 */
@@ -5473,7 +5473,7 @@ export interface components {
         };
         OpenLines: {
             /** Format: int64 */
-            openLines?: number;
+            openLines: number;
         };
         OpeningBalanceInput: {
             /**
@@ -5531,13 +5531,13 @@ export interface components {
         };
         OtherLine: {
             /** Format: date */
-            date?: string;
+            date: string;
             /** Format: uuid */
-            lineId?: string;
+            lineId: string;
             /** Format: int32 */
-            rowNumber?: number;
+            rowNumber: number;
             /** Format: uuid */
-            statementId?: string;
+            statementId: string;
         };
         OtpRequest: {
             /** @description Phone only: the deviceMark of the last login on this phone, sent back as it is. The web app has it in a cookie that scripts cannot read. An unknown, damaged or longer one is ignored, never refused. */
@@ -5773,14 +5773,14 @@ export interface components {
             status?: "RECORDED" | "REVERSED";
         };
         PaymentOrigin: {
-            bankAccountName?: string;
+            bankAccountName: string;
             /** Format: date */
-            date?: string;
-            last4?: string;
+            date: string;
+            last4: string;
             /** Format: uuid */
-            lineId?: string;
+            lineId: string;
             /** Format: uuid */
-            statementId?: string;
+            statementId: string;
         };
         PaymentPage: {
             items?: components["schemas"]["PaymentListItem"][];
@@ -5971,7 +5971,7 @@ export interface components {
             rate?: string;
         };
         PreviewRows: {
-            lines?: components["schemas"]["ReadLine"][];
+            lines: components["schemas"]["ReadLine"][];
         };
         PreviewRowsRequest: {
             headings?: string[];
@@ -6064,34 +6064,34 @@ export interface components {
             unitRate?: string;
         };
         RawRow: {
-            cells?: string[];
+            cells: string[];
             /** Format: int32 */
-            rowNumber?: number;
+            rowNumber: number;
         };
         ReadCounts: {
             /** Format: int32 */
-            alreadyKnown?: number;
+            alreadyKnown: number;
             /** Format: int32 */
-            moneyIn?: number;
+            moneyIn: number;
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            moneyInSum?: string;
+            moneyInSum: string;
             /** Format: int32 */
-            moneyOut?: number;
+            moneyOut: number;
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            moneyOutSum?: string;
+            moneyOutSum: string;
             /** Format: int32 */
-            newLines?: number;
+            newLines: number;
             /** Format: int32 */
-            rowsRead?: number;
-            skipped?: components["schemas"]["SkippedRows"][];
+            rowsRead: number;
+            skipped: components["schemas"]["SkippedRows"][];
         };
         ReadLine: {
             /**
@@ -6118,58 +6118,60 @@ export interface components {
             problem?: "NO_DATE" | "TOTAL_ROW" | "NO_AMOUNT" | "NOT_READABLE" | "FORMULA";
             reference?: string;
             /** Format: int32 */
-            rowNumber?: number;
+            rowNumber: number;
             text?: string;
         };
         ReadyToRecord: {
             /** Format: int32 */
-            flats?: number;
+            flats: number;
             /** Format: int32 */
-            needReference?: number;
+            needReference: number;
             /** Format: int32 */
-            payments?: number;
+            payments: number;
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            total?: string;
+            total: string;
         };
         RecordRun: {
             /** Format: int32 */
-            failedLines?: number;
-            finished?: boolean;
+            changedLines: number;
+            /** Format: int32 */
+            failedLines: number;
+            finished: boolean;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: int32 */
-            lines?: number;
+            lines: number;
             /** Format: int32 */
-            otherLines?: number;
+            otherLines: number;
             /** Format: int32 */
-            payments?: number;
+            payments: number;
             /** Format: int32 */
-            recordedLines?: number;
+            recordedLines: number;
             /** Format: int32 */
-            recordedPayments?: number;
+            recordedPayments: number;
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            recordedTotal?: string;
+            recordedTotal: string;
             /** Format: int32 */
-            remaining?: number;
-            results?: components["schemas"]["LineResult"][];
+            remaining: number;
+            results: components["schemas"]["LineResult"][];
             /** Format: uuid */
-            statementId?: string;
+            statementId: string;
             /** @enum {string} */
-            stopped?: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "OTP_INCORRECT" | "OTP_NOT_VALID" | "RATE_LIMITED" | "TOO_MANY_WRONG_CODES" | "MOBILE_IN_USE" | "MOBILE_NOT_AVAILABLE" | "OWN_ACCESS" | "LAST_ADMIN" | "INVALID_STATE" | "DUPLICATE_VALUE" | "WING_HAS_FLATS" | "FLAT_HAS_HISTORY" | "ALREADY_LINKED" | "TENANCY_EXISTS" | "PRIMARY_MUST_CHANGE" | "FAMILY_LIMIT" | "REACTIVATION_NEEDED" | "IMPORT_FILE_INVALID" | "FILE_TOO_LARGE" | "REQUEST_TOO_LARGE" | "IMPORT_RUNNING" | "IMPORT_FILE_CHANGED" | "IMPORT_HAS_ERRORS" | "BILLING_BUSY" | "BILLING_NOT_READY" | "BILL_MONTH_NOT_ALLOWED" | "FIRST_MONTH_LOCKED" | "RATE_MONTH_HAS_BILLS" | "LAST_RATE" | "CHARGE_HEAD_IN_USE" | "CHARGE_METHOD_LOCKED" | "ACTIVE_HEAD_LIMIT" | "BILL_ALREADY_CANCELLED" | "BILL_HAS_PAYMENT" | "PAYMENT_REFERENCE_USED" | "PAYMENT_ALREADY_SAVED" | "PAYMENT_ALREADY_REVERSED" | "RECEIPT_NUMBER_LIMIT" | "BANK_ACCOUNT_NAME_USED" | "BANK_ACCOUNT_LIMIT" | "BANK_ACCOUNT_HAS_STATEMENTS" | "STATEMENT_FILE_REFUSED" | "BANK_ACCOUNT_INACTIVE" | "STATEMENT_READER_BUSY" | "STATEMENT_FILE_CHANGED" | "STATEMENT_LAYOUT_INVALID" | "STATEMENT_ACCOUNT_DIGITS" | "STATEMENT_UPLOAD_BUSY" | "STATEMENT_HAS_RECORDED_LINES" | "LINE_PARTS_SUM" | "LINE_NOT_OPEN" | "STATEMENT_SELECTION_CHANGED" | "NOTHING_TO_RECORD" | "LINE_REFERENCE_ON_OTHER_LINE" | "NO_LATE_FEE" | "LATE_FEE_ALREADY_WAIVED" | "FLAT_HAS_BILLING_HISTORY" | "DOCUMENT_FAILED" | "BILL_RUN_FAILED" | "CHARGE_PREVIEW_STALE" | "CHARGE_ALREADY_ISSUED" | "CHARGE_AMOUNT_OUT_OF_RANGE" | "CHARGE_ISSUE_FAILED" | "CHARGE_ALREADY_CANCELLED" | "FILE_REFUSED" | "FILE_NOT_FOUND" | "FILE_LIMIT_REACHED" | "FILE_STORAGE_UNAVAILABLE" | "FILE_SCAN_UNAVAILABLE" | "EXPENSE_ALREADY_SAVED" | "EXPENSE_APPROVED_LOCKED" | "EXPENSE_CANCELLED" | "EXPENSE_SENDER_ONLY" | "EXPENSE_TOO_OLD" | "EXPENSE_NOT_WAITING" | "EXPENSE_OWN_APPROVAL" | "APPROVAL_NEEDS_TWO" | "NOTICES_NOT_LINKED" | "NOTICE_ALREADY_PUBLISHED" | "NOTICE_ALREADY_SAVED" | "NOTICE_WITHDRAWN" | "NOTICE_NOT_DRAFT" | "NOTICE_NOT_PUBLISHED" | "NOTICE_NOT_LIVE" | "NOTICE_PIN_LIMIT" | "NOTICE_URGENT_LIMIT" | "NOTICE_LIMIT" | "COMPLAINTS_NOT_LINKED" | "COMPLAINT_ALREADY_SAVED" | "COMPLAINT_CHANGED" | "COMPLAINT_STEP_NOT_POSSIBLE" | "COMPLAINT_CLOSED" | "COMPLAINT_DAILY_LIMIT" | "COMPLAINT_OPEN_LIMIT" | "COMPLAINT_REOPEN_LIMIT" | "COMPLAINT_COMMENT_RATE" | "COMPLAINT_UPDATE_RATE" | "COMPLAINT_COMMENT_LIMIT" | "COMPLAINT_PHOTO_LIMIT" | "COMPLAINT_ALREADY_RATED" | "COMPLAINT_RATING_NOT_POSSIBLE" | "COMPLAINT_ALREADY_REMOVED" | "EMAIL_MISSING" | "EMAIL_ALREADY_CONFIRMED" | "EMAIL_CODE_WRONG" | "EMAIL_CODE_NOT_VALID" | "EMAIL_SHARE_LIMIT" | "EMAIL_COMMITTEE_SHARED" | "EMAIL_UNCHANGED" | "EMAIL_CHANGE_NOT_PROVED" | "NOTIFICATIONS_BUSY" | "PREFERENCE_LOCKED" | "REMINDER_NOT_ALLOWED" | "REMINDERS_BUSY" | "TOO_MANY_FLATS" | "EXPORT_IN_PROGRESS" | "EXPORT_SERVER_BUSY" | "EXPORT_TOO_LARGE" | "EXPORT_TOOK_TOO_LONG" | "EXPORT_PERIOD_REQUIRED" | "SOCIETY_CONTEXT_MISSING" | "INTERNAL_ERROR";
+            stopped?: "BILLING_BUSY" | "LINE_FAULT";
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            total?: string;
+            total: string;
         };
         RecordRunRequest: {
             /** Format: int32 */
@@ -6184,34 +6186,34 @@ export interface components {
         };
         RecordSummary: {
             /** Format: int32 */
-            flats?: number;
+            flats: number;
             /** Format: int32 */
-            lines?: number;
+            lines: number;
             /** Format: int32 */
-            payments?: number;
-            stamp?: string;
+            payments: number;
+            stamp: string;
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            total?: string;
+            total: string;
         };
         RefreshRequest: {
             refreshToken?: string;
         };
         RememberedPayerItem: {
-            flat?: components["schemas"]["StatementFlat"];
+            flat: components["schemas"]["StatementFlat"];
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** @enum {string} */
-            kind?: "UPI_ID" | "NAME";
+            kind: "UPI_ID" | "NAME";
             /** Format: date */
-            lastUsedOn?: string;
-            payer?: string;
-            sure?: boolean;
+            lastUsedOn: string;
+            payer: string;
+            sure: boolean;
             /** Format: int64 */
-            version?: number;
+            version: number;
         };
         ReminderRecipient: {
             email?: components["schemas"]["ChannelWill"];
@@ -6417,11 +6419,11 @@ export interface components {
             reason?: "REMINDED_RECENTLY" | "NOBODY";
         };
         SkippedRows: {
-            firstRowNumbers?: number[];
+            firstRowNumbers: number[];
             /** @enum {string} */
-            reason?: "NO_DATE" | "TOTAL_ROW" | "NO_AMOUNT" | "NOT_READABLE" | "FORMULA";
+            reason: "NO_DATE" | "TOTAL_ROW" | "NO_AMOUNT" | "NOT_READABLE" | "FORMULA";
             /** Format: int32 */
-            rows?: number;
+            rows: number;
         };
         SocietyNotificationSettingsUpdate: {
             autoDuesReminders: boolean;
@@ -6497,61 +6499,61 @@ export interface components {
         };
         Statement: {
             /** Format: int32 */
-            alreadyKnownAtUpload?: number;
-            bankAccount?: components["schemas"]["BankAccountRef"];
-            counts?: components["schemas"]["StatementCounts"];
-            fileName?: string;
+            alreadyKnownAtUpload: number;
+            bankAccount: components["schemas"]["BankAccountRef"];
+            counts: components["schemas"]["StatementCounts"];
+            fileName: string;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: int64 */
-            lines?: number;
+            lines: number;
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            linesSum?: string;
+            linesSum: string;
             /** Format: date */
             periodFrom?: string;
             /** Format: date */
             periodTo?: string;
-            ready?: components["schemas"]["ReadyToRecord"];
+            ready: components["schemas"]["ReadyToRecord"];
             /** Format: date-time */
-            uploadedAt?: string;
+            uploadedAt: string;
             uploadedByName?: string;
             /** Format: int64 */
-            version?: number;
+            version: number;
         };
         StatementCounts: {
             /** Format: int64 */
-            alreadyRecorded?: number;
+            alreadyRecorded: number;
             /** Format: int64 */
-            check?: number;
+            check: number;
             /** Format: int64 */
-            done?: number;
+            done: number;
             /** Format: int64 */
-            matched?: number;
+            matched: number;
             /** Format: int64 */
-            noMatch?: number;
+            noMatch: number;
             /** Format: int64 */
-            open?: number;
+            open: number;
             /** Format: int64 */
-            recorded?: number;
+            recorded: number;
             /** Format: int64 */
-            setAside?: number;
+            setAside: number;
         };
         StatementFlat: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             label?: string;
         };
         StatementGap: {
             /** Format: uuid */
-            bankAccountId?: string;
+            bankAccountId: string;
             /** Format: date */
-            from?: string;
+            from: string;
             /** Format: date */
-            to?: string;
+            to: string;
         };
         StatementLayout: {
             /** @enum {string} */
@@ -6566,81 +6568,81 @@ export interface components {
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            amount?: string;
+            amount: string;
             bankText?: string;
             chequeNumber?: string;
             chosenByName?: string;
             /** Format: date */
-            date?: string;
+            date: string;
             effect?: components["schemas"]["LineEffect"];
             flat?: components["schemas"]["StatementFlat"];
-            hold?: boolean;
+            hold: boolean;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** @enum {string} */
-            kind?: "TRANSFER" | "CHEQUE" | "CASH";
+            kind: "TRANSFER" | "CHEQUE" | "CASH";
             known?: components["schemas"]["LineKnown"];
             lastFailure?: string;
             /** @enum {string} */
-            mode?: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
-            needs?: ("FLAT" | "REFERENCE" | "RECEIVED_FROM")[];
+            mode: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
+            needs: ("FLAT" | "REFERENCE" | "RECEIVED_FROM")[];
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            openAmount?: string;
-            parts?: components["schemas"]["LinePart"][];
+            openAmount: string;
+            parts: components["schemas"]["LinePart"][];
             payerName?: string;
-            reasons?: components["schemas"]["LineReason"][];
+            reasons: components["schemas"]["LineReason"][];
             receivedFrom?: string;
             /** @enum {string} */
             receivedFromSource?: "OWNER" | "TYPED" | "BANK_TEXT";
             reference?: string;
             referenceTyped?: string;
             /** Format: int32 */
-            rowNumber?: number;
+            rowNumber: number;
             setAside?: components["schemas"]["LineSetAside"];
             /** @enum {string} */
-            state?: "MATCHED" | "CHECK" | "NO_MATCH" | "ALREADY_RECORDED" | "RECORDED" | "SET_ASIDE" | "DATE_NOT_ALLOWED";
-            suggestions?: components["schemas"]["LineSuggestion"][];
-            textsRemoved?: boolean;
-            ticked?: boolean;
+            state: "MATCHED" | "CHECK" | "NO_MATCH" | "ALREADY_RECORDED" | "RECORDED" | "SET_ASIDE" | "DATE_NOT_ALLOWED";
+            suggestions: components["schemas"]["LineSuggestion"][];
+            textsRemoved: boolean;
+            ticked: boolean;
             upiId?: string;
             /** Format: int64 */
-            version?: number;
+            version: number;
         };
         StatementPage: {
-            gaps?: components["schemas"]["StatementGap"][];
-            items?: components["schemas"]["Statement"][];
+            gaps: components["schemas"]["StatementGap"][];
+            items: components["schemas"]["Statement"][];
             /** Format: int32 */
-            page?: number;
+            page: number;
             /** Format: int32 */
-            size?: number;
+            size: number;
             /** Format: int64 */
-            totalItems?: number;
+            totalItems: number;
         };
         StatementPreview: {
             counts?: components["schemas"]["ReadCounts"];
-            fileHash?: string;
+            fileHash: string;
             /** @enum {string} */
-            fileType?: "XLSX" | "CSV";
-            firstRows?: components["schemas"]["RawRow"][];
-            headings?: string[];
+            fileType: "XLSX" | "CSV";
+            firstRows: components["schemas"]["RawRow"][];
+            headings: string[];
             layout?: components["schemas"]["StatementLayout"];
             /** @enum {string} */
-            layoutSource?: "REMEMBERED" | "PROPOSED" | "GIVEN" | "CHOOSE_ROW";
+            layoutSource: "REMEMBERED" | "PROPOSED" | "GIVEN" | "CHOOSE_ROW";
             /** Format: date */
             periodFrom?: string;
             /** Format: date */
             periodTo?: string;
-            sampleLines?: components["schemas"]["ReadLine"][];
-            sampleRows?: components["schemas"]["RawRow"][];
-            warnings?: components["schemas"]["StatementWarning"][];
+            sampleLines: components["schemas"]["ReadLine"][];
+            sampleRows: components["schemas"]["RawRow"][];
+            warnings: components["schemas"]["StatementWarning"][];
         };
         StatementWarning: {
             /** @enum {string} */
-            code?: "BALANCE_BREAK" | "ACCOUNT_DIGITS_DIFFER" | "OTHER_SHEETS_IGNORED" | "NO_MONEY_IN" | "LAYOUT_CHANGED" | "REFERENCE_REPEATS";
+            code: "BALANCE_BREAK" | "ACCOUNT_DIGITS_DIFFER" | "OTHER_SHEETS_IGNORED" | "NO_MONEY_IN" | "LAYOUT_CHANGED" | "REFERENCE_REPEATS";
             /** Format: int32 */
             count?: number;
             /** Format: int32 */

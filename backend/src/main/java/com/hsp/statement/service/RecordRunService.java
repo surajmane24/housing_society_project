@@ -201,6 +201,7 @@ public class RecordRunService {
     private RecordRun view(StatementRecordRun run, RunStop stopped, List<LineResult> results) {
         int recorded = 0;
         int failed = 0;
+        int changed = 0;
         int remaining = 0;
         for (StatementLineRepository.OutcomeCount c : lines.outcomes(run.getId())) {
             if (c.outcome() == null) {
@@ -208,7 +209,11 @@ public class RecordRunService {
             } else if (c.outcome() == RunOutcome.RECORDED) {
                 recorded = (int) c.lines();
             } else if (c.outcome() == RunOutcome.FAILED) {
-                failed = (int) c.lines();
+                if (c.lastFailure() == null) {
+                    changed += (int) c.lines();
+                } else {
+                    failed += (int) c.lines();
+                }
             }
         }
         RunPayments paid = parts.ofRun(run.getId(), run.getCreatedAt());
@@ -220,6 +225,6 @@ public class RecordRunService {
             });
         }
         return new RecordRun(run.getId(), run.getStatementId(), run.getLines(), run.getPayments(), run.getTotal(), recorded, (int) paid.payments(), paid.total() == null ? BigDecimal.ZERO.setScale(2) : paid.total(),
-                failed, run.getLines() - recorded - failed - remaining, remaining, stopped, finished, results);
+                failed, run.getLines() - recorded - failed - changed - remaining, changed, remaining, stopped, finished, results);
     }
 }

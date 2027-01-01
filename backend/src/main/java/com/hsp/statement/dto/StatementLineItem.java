@@ -4,6 +4,7 @@ import com.hsp.billing.entity.PaymentMode;
 import com.hsp.statement.entity.LineKind;
 import com.hsp.statement.entity.LineState;
 import com.hsp.statement.entity.ReceivedFromSource;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -18,10 +19,37 @@ import java.util.UUID;
  * @param chequeNumber only of a cheque line, to fill the payment form (AC-6.5)
  * @param lastFailure why the last run could not record it
  */
-public record StatementLineItem(UUID id, long version, int rowNumber, LocalDate date, BigDecimal amount, BigDecimal openAmount, String reference, String referenceTyped, String bankText, String payerName,
-        String upiId, boolean textsRemoved, LineKind kind, PaymentMode mode, LineState state, StatementFlat flat, List<LineReason> reasons, List<LineSuggestion> suggestions, List<LinePart> parts,
-        String chosenByName, LineEffect effect, LineKnown known, String receivedFrom, ReceivedFromSource receivedFromSource, List<LineNeed> needs, boolean ticked, boolean hold, String chequeNumber,
-        LineSetAside setAside, String lastFailure) {
+public record StatementLineItem(
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int rowNumber,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LocalDate date,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal amount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal openAmount,
+        String reference,
+        String referenceTyped,
+        String bankText,
+        String payerName,
+        String upiId,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean textsRemoved,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LineKind kind,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PaymentMode mode,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LineState state,
+        StatementFlat flat,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<LineReason> reasons,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<LineSuggestion> suggestions,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<LinePart> parts,
+        String chosenByName,
+        LineEffect effect,
+        LineKnown known,
+        String receivedFrom,
+        ReceivedFromSource receivedFromSource,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<LineNeed> needs,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean ticked,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean hold,
+        String chequeNumber,
+        LineSetAside setAside,
+        String lastFailure) {
 
     /** Without the values, so that none of them reaches a log (AC-11.5). */
     @Override

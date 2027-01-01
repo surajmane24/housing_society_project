@@ -67,9 +67,11 @@ public interface StatementLineRepository extends HspRepository<StatementLine, UU
     @Query("select l from StatementLine l where l.runId = :run and l.runOutcome is null order by l.txnDate, l.rowNo, l.id")
     List<StatementLine> findWaiting(UUID run, Limit most);
 
-    record OutcomeCount(RunOutcome outcome, long lines) {}
+    /** {@code lastFailure} is null for a failed line that left its run because a person or the matching changed it (A-10). */
+    record OutcomeCount(RunOutcome outcome, String lastFailure, long lines) {}
 
-    @Query("select new com.hsp.statement.repository.StatementLineRepository$OutcomeCount(l.runOutcome, count(l)) from StatementLine l where l.runId = :run group by l.runOutcome")
+    @Query("select new com.hsp.statement.repository.StatementLineRepository$OutcomeCount(l.runOutcome, l.lastFailure, count(l)) from StatementLine l where l.runId = :run"
+            + " group by l.runOutcome, l.lastFailure")
     List<OutcomeCount> outcomes(UUID run);
 
     record Version(UUID id, long version) {}
