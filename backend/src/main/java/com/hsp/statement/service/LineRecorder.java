@@ -28,7 +28,6 @@ import com.hsp.statement.repository.StatementLinePartRepository;
 import com.hsp.statement.repository.StatementLineRepository;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -133,7 +132,7 @@ class LineRecorder {
         StringBuilder names = new StringBuilder();
         Throwable last = fault;
         for (Throwable t = fault; t != null && names.length() < 500; t = t.getCause()) {
-            names.append(names.isEmpty() ? "" : " < ").append(t.getClass().getName()).append(t instanceof SQLException sql ? " " + sql.getSQLState() : "");
+            names.append(names.isEmpty() ? "" : " < ").append(t.getClass().getName());
             last = t;
         }
         return names + " at " + Arrays.stream(last.getStackTrace()).filter(f -> f.getClassName().startsWith("com.hsp.")).findFirst().map(StackTraceElement::toString).orElse("?");
