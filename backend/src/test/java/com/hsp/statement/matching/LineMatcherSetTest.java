@@ -9,7 +9,11 @@ import com.hsp.statement.entity.LineState;
 import com.hsp.statement.matching.MatchFacts.FlatFacts;
 import com.hsp.statement.matching.MatchFacts.KnownPayment;
 import com.hsp.statement.matching.MatchFacts.Remembered;
+import com.hsp.statement.matching.MatchFacts.Twin;
+import com.hsp.statement.matching.MatchLine.Part;
 import com.hsp.statement.matching.MatchResult.Suggestion;
+import com.hsp.statement.matching.MatchResult.Why;
+import com.hsp.statement.matching.MatchSet.TwinCase;
 import com.hsp.statement.reading.ReadRow;
 import com.hsp.statement.reading.StatementFiles;
 import com.hsp.statement.reading.StatementLayouts;
@@ -25,8 +29,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
+import java.util.function.Function;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,11 +48,33 @@ class LineMatcherSetTest {
         return UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
     }
 
+    private static final UUID STATEMENT = id("this statement");
+
     private static String text(JsonNode n) {
-        return n.isNull() || n.isMissingNode() ? null : n.asString();
+        return MatchSet.text(n);
     }
 
-    private record Society(MatchFacts facts, Map<UUID, String> names) {}
+    private static UUID statement(boolean same) {
+        return same ? STATEMENT : id("another statement");
+    }
+
+    /** @param raw the same facts, to add the twins of one case */
+    private record Society(MatchFacts facts, Map<UUID, String> names, Function<Map<String, List<Twin>>, MatchFacts> raw) {
+
+        Society with(JsonNode c) {
+            List<TwinCase> cases = MatchSet.twins(c);
+            if (cases.isEmpty()) {
+                return this;
+            }
+            List<Twin> twins = new ArrayList<>();
+            for (int i = 0; i < cases.size(); i++) {
+                TwinCase t = cases.get(i);
+                twins.add(new Twin(id(t.receipt() == null ? "twin " + i : "line of " + t.receipt()), statement(t.sameStatement()), LocalDate.parse(c.path("date").asString()), 2 + i,
+                        t.receipt() == null ? null : id(t.receipt()), t.setAside()));
+            }
+            return new Society(raw.apply(Map.of(line(c).reference(), twins)), names, raw);
+        }
+    }
 
     /** @param shuffle the order of flats and payments; the answer must not depend on it */
     private static Society society(JsonNode s, LocalDate today, long shuffle) {
@@ -66,7 +94,8 @@ class LineMatcherSetTest {
             String receipt = p.path("receipt").asString();
             names.put(id(receipt), receipt);
             payments.add(new KnownPayment(id(receipt), id(p.path("flat").asString()), receipt, new BigDecimal(p.path("amount").asString()), LocalDate.parse(p.path("receivedOn").asString()),
-                    PaymentMode.valueOf(p.path("mode").asString()), text(p.path("reference")), text(p.path("chequeNumber")), null, null));
+                    PaymentMode.valueOf(p.path("mode").asString()), text(p.path("reference")), text(p.path("chequeNumber")), MatchSet.instant(p.path("recordedAt")),
+                    p.has("fromLine") ? id("line of " + receipt) : null, p.has("fromLine") ? statement(MatchSet.sameStatement(p.path("fromLine"))) : null));
         }
         Map<String, List<Remembered>> upi = new HashMap<>();
         Map<String, List<Remembered>> payer = new HashMap<>();
@@ -81,12 +110,14 @@ class LineMatcherSetTest {
         }
         Collections.shuffle(flats, new Random(shuffle));
         Collections.shuffle(payments, new Random(shuffle));
-        return new Society(new MatchFacts(today, flats, bills, payments, upi, payer), names);
+        Function<Map<String, List<Twin>>, MatchFacts> facts = twins -> new MatchFacts(today, flats, bills, payments, upi, payer, twins);
+        return new Society(facts.apply(Map.of()), names, facts);
     }
 
     private static MatchLine line(JsonNode c) {
-        return new MatchLine(null, LocalDate.parse(c.path("date").asString()), new BigDecimal(c.path("amount").asString()), LineTexts.of(c.path("text").asString(), text(c.path("referenceColumn"))), null,
-                List.of(), null);
+        return new MatchLine(id("case"), STATEMENT, LocalDate.parse(c.path("date").asString()), new BigDecimal(c.path("amount").asString()),
+                LineTexts.of(c.path("text").asString(), text(c.path("referenceColumn"))), null, MatchSet.chosen(c).stream().map(p -> new Part(id(p.flat()), p.amount())).toList(),
+                MatchSet.instant(c.path("chosenAt")));
     }
 
     /** In the words of the set, so that a difference can be read. */
@@ -104,7 +135,7 @@ class LineMatcherSetTest {
     private static String expected(JsonNode e) {
         List<String> signs = MatchSet.list(e.path("signs")).stream().map(x -> x.path("flat").asString() + MatchSet.list(x.path("signs")).stream().map(JsonNode::asString).toList()).toList();
         return e.path("state").asString() + " " + (text(e.path("flat")) == null ? "-" : text(e.path("flat"))) + " " + signs + " "
-                + (e.path("known").isObject() ? e.path("known").path("why").asString() + " " + e.path("known").path("receipt").asString() : "-");
+                + (e.path("known").isObject() ? e.path("known").path("why").asString() + " " + text(e.path("known").path("receipt")) : "-");
     }
 
     @Test
@@ -118,13 +149,15 @@ class LineMatcherSetTest {
         for (JsonNode c : MatchSet.cases()) {
             Society s = societies.computeIfAbsent(c.path("society").asString(), k -> society(MatchSet.ROOT.path("societies").path(k), today, 1));
             MatchLine line = line(c);
-            MatchResult r = LineMatcher.match(line, s.facts());
+            MatchResult r = LineMatcher.match(line, s.with(c).facts());
             JsonNode e = c.path("expected");
             String right = text(e.path("flat"));
-            if (r.state() == LineState.MATCHED && !s.names().get(r.flatId()).equals(right)) {
+            if (r.state() == LineState.MATCHED && !Objects.equals(s.names().get(r.flatId()), right)) {
                 wrongFlat.add(c.path("id").asInt() + " " + c.path("text").asString());
             }
-            if (right != null) {
+            boolean twinIsNamed = r.known() != null && r.known().lineId() != null;
+            all.assertThat(twinIsNamed).as(c.path("id").asInt() + " the other line is named").isEqualTo(r.known() != null && r.known().why() == Why.REFERENCE_ON_OTHER_LINE && !MatchSet.twins(c).isEmpty());
+            if (right != null && line.chosen().isEmpty()) { // a choice of a person is no sure sign
                 sure++;
                 matched += r.state() == LineState.MATCHED ? 1 : 0;
             }
@@ -143,9 +176,9 @@ class LineMatcherSetTest {
         LocalDate today = LocalDate.parse(MatchSet.ROOT.path("today").asString());
         for (JsonNode c : MatchSet.cases()) {
             JsonNode s = MatchSet.ROOT.path("societies").path(c.path("society").asString());
-            MatchResult first = LineMatcher.match(line(c), society(s, today, 1).facts());
+            MatchResult first = LineMatcher.match(line(c), society(s, today, 1).with(c).facts());
             for (long order = 2; order < 6; order++) {
-                assertThat(LineMatcher.match(line(c), society(s, today, order).facts())).isEqualTo(first);
+                assertThat(LineMatcher.match(line(c), society(s, today, order).with(c).facts())).isEqualTo(first);
             }
         }
     }
@@ -166,7 +199,7 @@ class LineMatcherSetTest {
         }
         Map<String, UUID> bills = new HashMap<>();
         expected.path("society").path("liveBills").properties().forEach(e -> bills.put(e.getKey(), id(e.getValue().asString())));
-        Society s = new Society(new MatchFacts(LocalDate.parse(expected.path("today").asString()), flats, bills, List.of(), Map.of(), Map.of()), names);
+        Society s = new Society(new MatchFacts(LocalDate.parse(expected.path("today").asString()), flats, bills, List.of(), Map.of(), Map.of(), Map.of()), names, null);
         Grid grid = StatementFiles.read(Files.readAllBytes(Path.of("../packages/shared/test-fixtures/bank-statement").resolve(file)), new GridLimits(1 << 20, 5040, 40, 2000, 1 << 21, 1 << 22)).grid();
         List<ReadRow> rows = StatementRows.read(grid.rows(), StatementLayouts.find(grid.rows(), null).layout(), 5000, null).moneyIn();
         BigDecimal atOnce = BigDecimal.ZERO;
@@ -174,7 +207,7 @@ class LineMatcherSetTest {
             ReadRow row = rows.get(i);
             JsonNode e = expected.path("lines").get(i);
             LineTexts texts = LineTexts.of(row.text(), row.reference());
-            MatchResult r = LineMatcher.match(new MatchLine(null, row.date(), row.moneyIn(), texts, null, List.of(), null), s.facts());
+            MatchResult r = LineMatcher.match(new MatchLine(null, null, row.date(), row.moneyIn(), texts, null, List.of(), null), s.facts());
             assertThat(say(r, s)).as("line " + (i + 1)).isEqualTo(expected(e));
             assertThat(texts.reference()).isEqualTo(text(e.path("reference")));
             assertThat(texts.kind()).hasToString(e.path("kind").asString());

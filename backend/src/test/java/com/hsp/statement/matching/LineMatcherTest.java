@@ -10,6 +10,7 @@ import com.hsp.statement.matching.LineReadiness.EffectKind;
 import com.hsp.statement.matching.MatchFacts.FlatFacts;
 import com.hsp.statement.matching.MatchFacts.KnownPayment;
 import com.hsp.statement.matching.MatchFacts.Remembered;
+import com.hsp.statement.matching.MatchFacts.Twin;
 import com.hsp.statement.matching.MatchLine.Part;
 import com.hsp.statement.matching.MatchResult.Known;
 import com.hsp.statement.matching.MatchResult.Why;
@@ -33,6 +34,9 @@ class LineMatcherTest {
     private static final UUID B = new UUID(1, 2);
     private static final UUID GONE = new UUID(1, 3);
     private static final UUID LINE = new UUID(2, 1);
+    private static final UUID SAME_FILE = new UUID(2, 3);
+    private static final UUID STATEMENT = new UUID(4, 1);
+    private static final UUID OTHER_STATEMENT = new UUID(4, 2);
     private static final List<FlatFacts> FLATS = List.of(new FlatFacts(A, "A", "1", new BigDecimal("100.00"), List.of("Asha Nair"), null), new FlatFacts(B, "B", "2", new BigDecimal("200.00"), List.of("Ravi"), null));
 
     private static BigDecimal rupees(String s) {
@@ -40,19 +44,23 @@ class LineMatcherTest {
     }
 
     private static KnownPayment payment(int n, UUID flat, String amount, LocalDate on, String reference, Instant recordedAt, UUID line) {
-        return new KnownPayment(new UUID(3, n), flat, "R/2026-27/00000" + n, rupees(amount), on, PaymentMode.UPI, reference, null, recordedAt, line);
+        return new KnownPayment(new UUID(3, n), flat, "R/2026-27/00000" + n, rupees(amount), on, PaymentMode.UPI, reference, null, recordedAt, line, line == null ? null : line.equals(SAME_FILE) ? STATEMENT : OTHER_STATEMENT);
     }
 
     private static MatchFacts facts(KnownPayment... payments) {
-        return new MatchFacts(TODAY, FLATS, Map.of(), List.of(payments), Map.of(), Map.of());
+        return new MatchFacts(TODAY, FLATS, Map.of(), List.of(payments), Map.of(), Map.of(), Map.of());
+    }
+
+    private static MatchFacts facts(List<KnownPayment> payments, List<Twin> twins) {
+        return new MatchFacts(TODAY, FLATS, Map.of(), payments, Map.of(), Map.of(), Map.of("633700000001", twins));
     }
 
     private static MatchLine chosen(String amount, String reference, Part... parts) {
-        return new MatchLine(LINE, DAY, rupees(amount), LineTexts.of("MAINT A-1", reference), null, List.of(parts), CHOSEN);
+        return new MatchLine(LINE, STATEMENT, DAY, rupees(amount), LineTexts.of("MAINT A-1", reference), null, List.of(parts), CHOSEN);
     }
 
     private static MatchLine line(String text, String amount) {
-        return new MatchLine(LINE, DAY, rupees(amount), LineTexts.of(text, null), null, List.of(), null);
+        return new MatchLine(LINE, STATEMENT, DAY, rupees(amount), LineTexts.of(text, null), null, List.of(), null);
     }
 
     /** AC-5.8, AC-6.2, AC-6.3. */
@@ -68,18 +76,23 @@ class LineMatcherTest {
         KnownPayment before = payment(1, B, "30.00", DAY.minusDays(3), "OTHER1", CHOSEN.minusSeconds(1), null);
         KnownPayment after = payment(2, B, "30.00", DAY.plusDays(3), "OTHER2", CHOSEN.plusSeconds(1), null);
         MatchLine line = chosen("50", "633700000001", new Part(A, rupees("20")), new Part(B, rupees("30")));
-        assertThat(LineMatcher.match(line, facts(before))).isEqualTo(new MatchResult(LineState.MATCHED, null, List.of(), List.of(), new Known(before.id(), Why.SAME_FLAT_AMOUNT_NEAR)));
-        assertThat(LineMatcher.match(line, facts(before, after))).isEqualTo(new MatchResult(LineState.CHECK, null, List.of(), List.of(), new Known(after.id(), Why.SAME_FLAT_AMOUNT_NEAR)));
+        assertThat(LineMatcher.match(line, facts(before))).isEqualTo(new MatchResult(LineState.MATCHED, null, List.of(), List.of(), new Known(before, Why.SAME_FLAT_AMOUNT_NEAR)));
+        assertThat(LineMatcher.match(line, facts(before, after))).isEqualTo(new MatchResult(LineState.CHECK, null, List.of(), List.of(), new Known(after, Why.SAME_FLAT_AMOUNT_NEAR)));
         assertThat(LineMatcher.match(line, facts(payment(3, B, "50.00", DAY, "OTHER3", CHOSEN.plusSeconds(1), null))).known()).isNull();
+        KnownPayment sameFile = payment(4, B, "30.00", DAY, "OTHER4", CHOSEN.plusSeconds(1), SAME_FILE);
+        assertThat(LineMatcher.match(line, facts(sameFile))).as("another row of the file is another entry of the bank").isEqualTo(new MatchResult(LineState.MATCHED, null, List.of(), List.of(), null));
     }
 
     /** Step 1 goes before a choice, and a typed reference before the one that was read. */
     @Test
     void theReferenceGoesBeforeAChoice() {
-        KnownPayment p = payment(1, B, "50.00", DAY.minusDays(40), "633700000001", CHOSEN.minusSeconds(1), null);
+        KnownPayment p = payment(1, B, "50.00", DAY.minusDays(3), "633700000001", CHOSEN.minusSeconds(1), null);
         assertThat(LineMatcher.match(chosen("50", "633700000001", new Part(A, rupees("50"))), facts(p)).state()).isEqualTo(LineState.ALREADY_RECORDED);
-        assertThat(LineMatcher.match(chosen("60", "633700000001", new Part(A, rupees("60"))), facts(p))).isEqualTo(new MatchResult(LineState.CHECK, null, List.of(), List.of(), new Known(p.id(), Why.REFERENCE_OTHER_AMOUNT)));
-        MatchLine typed = new MatchLine(LINE, DAY, rupees("50"), LineTexts.of("MAINT A-1", "633700000001"), "633700000002", List.of(), null);
+        MatchLine otherAmount = chosen("60", "633700000001", new Part(A, rupees("60")));
+        assertThat(LineMatcher.match(otherAmount, facts(p))).as("the choice answers the question, the hint stays (A-3)").isEqualTo(new MatchResult(LineState.MATCHED, A, List.of(), List.of(), new Known(p, Why.REFERENCE_OTHER_AMOUNT)));
+        KnownPayment later = payment(2, B, "50.00", DAY.minusDays(40), "633700000001", CHOSEN.plusSeconds(1), null);
+        assertThat(LineMatcher.match(otherAmount, facts(later))).as("a payment after the choice asks again").isEqualTo(new MatchResult(LineState.CHECK, null, List.of(), List.of(), new Known(later, Why.REFERENCE_OTHER_AMOUNT)));
+        MatchLine typed = new MatchLine(LINE, STATEMENT, DAY, rupees("50"), LineTexts.of("MAINT A-1", "633700000001"), "633700000002", List.of(), null);
         assertThat(LineMatcher.match(typed, facts(p)).state()).isEqualTo(LineState.MATCHED);
     }
 
@@ -90,13 +103,13 @@ class LineMatcherTest {
         KnownPayment other = payment(2, A, "50.00", DAY, "633700000001", CHOSEN.plusSeconds(1), new UUID(2, 2));
         MatchLine line = chosen("50", "633700000001", new Part(A, rupees("50")));
         assertThat(LineMatcher.match(line, facts(own))).isEqualTo(new MatchResult(LineState.MATCHED, A, List.of(), List.of(), null));
-        assertThat(LineMatcher.match(line, facts(own, other)).known()).isEqualTo(new Known(other.id(), Why.SAME_REFERENCE));
+        assertThat(LineMatcher.match(line, facts(own, other)).known()).isEqualTo(new Known(other, Why.REFERENCE_ON_OTHER_LINE));
     }
 
     /** E-10: a deleted flat is no fact; a payer of a live and a deleted flat stays a payer of several. */
     @Test
     void aDeletedFlatIsNeverNamed() {
-        MatchFacts facts = new MatchFacts(TODAY, FLATS, Map.of("2026-27/000001", GONE), List.of(), Map.of("gone@bank", List.of(new Remembered(GONE, DAY)), "two@bank", List.of(new Remembered(GONE, DAY), new Remembered(A, DAY))), Map.of());
+        MatchFacts facts = new MatchFacts(TODAY, FLATS, Map.of("2026-27/000001", GONE), List.of(), Map.of("gone@bank", List.of(new Remembered(GONE, DAY)), "two@bank", List.of(new Remembered(GONE, DAY), new Remembered(A, DAY))), Map.of(), Map.of());
         assertThat(LineMatcher.match(line("2026-27/000001 gone@bank C-3", "7"), facts).state()).isEqualTo(LineState.NO_MATCH);
         assertThat(LineMatcher.match(line("two@bank", "7"), facts).suggestions()).containsExactly(new MatchResult.Suggestion(A, List.of(Sign.REMEMBERED_SEVERAL)));
     }
@@ -116,6 +129,62 @@ class LineMatcherTest {
             assertThat(r.state()).as(text).isIn(LineState.CHECK, LineState.NO_MATCH);
             assertThat(r.suggestions()).hasSizeLessThanOrEqualTo(3).allSatisfy(s -> assertThat(s.reasons()).isNotEmpty().noneMatch(Sign::isSure));
             assertThat(r.state() == LineState.NO_MATCH).isEqualTo(r.suggestions().isEmpty());
+        }
+    }
+
+    /**
+     * What is known more never makes a line ready (design 13.9): a payment or another line with the reference only asks or hides. With a choice this holds for what came after it.
+     */
+    @Test
+    void aPaymentOrATwinNeverMakesALineMatched() {
+        Random random = new Random(7);
+        String[] references = {"633700000001", "633700000002", null};
+        for (int i = 0; i < 20_000; i++) {
+            List<KnownPayment> payments = new ArrayList<>();
+            List<Twin> twins = new ArrayList<>();
+            MatchLine line = random.nextBoolean() ? line(random.nextBoolean() ? "MAINT A-1" : "CHQ 004512 B-2", "50") : chosen("50", references[0], new Part(random.nextBoolean() ? A : B, rupees("50")));
+            MatchResult before = LineMatcher.match(line, facts(payments, twins));
+            for (int n = 0; n < 4; n++) {
+                UUID from = random.nextBoolean() ? null : new UUID(2, 10 + n); // never a row of the same file: that is the one exception (A-2)
+                if (random.nextInt(4) == 0) {
+                    twins.add(new Twin(new UUID(2, 20 + n), random.nextBoolean() ? STATEMENT : OTHER_STATEMENT, DAY, n, null, false));
+                } else {
+                    boolean cheque = random.nextInt(4) == 0;
+                    payments.add(new KnownPayment(new UUID(3, n), random.nextBoolean() ? A : B, "R/2026-27/00000" + n, rupees(random.nextBoolean() ? "50.00" : "25.00"), DAY.plusDays(random.nextInt(-120, 6)),
+                            cheque ? PaymentMode.CHEQUE : PaymentMode.UPI, cheque ? null : references[random.nextInt(3)], cheque ? "004512" : null, CHOSEN.plusSeconds(1 + n), from, from == null ? null : OTHER_STATEMENT));
+                }
+                MatchResult after = LineMatcher.match(line, facts(payments, twins));
+                if (after.state() == LineState.MATCHED) {
+                    assertThat(before.state()).as(payments + " " + twins).isEqualTo(LineState.MATCHED);
+                }
+                before = after;
+            }
+        }
+    }
+
+    /** F-1 and A-1: which line, and which payment, is shown. */
+    @Test
+    void theOtherLineIsNamed() {
+        Twin far = new Twin(new UUID(2, 5), OTHER_STATEMENT, DAY.minusDays(9), 4, null, false);
+        Twin close = new Twin(new UUID(2, 6), OTHER_STATEMENT, DAY.minusDays(1), 9, null, false);
+        Twin itself = new Twin(LINE, STATEMENT, DAY, 1, null, false);
+        KnownPayment ofFar = payment(1, B, "70.00", DAY.minusDays(9), "633700000001", CHOSEN, far.lineId());
+        MatchLine line = new MatchLine(LINE, STATEMENT, DAY, rupees("50"), LineTexts.of("MAINT A-1", "633700000001"), null, List.of(), null);
+        assertThat(LineMatcher.match(line, facts(List.of(), List.of(itself))).state()).isEqualTo(LineState.MATCHED);
+        assertThat(LineMatcher.match(line, facts(List.of(), List.of(itself, far, close))).known()).isEqualTo(new Known(null, Why.REFERENCE_ON_OTHER_LINE, close.lineId()));
+        assertThat(LineMatcher.match(line, facts(List.of(ofFar), List.of(itself, far, close))).known()).as("the line of the payment that is shown").isEqualTo(new Known(ofFar.id(), Why.REFERENCE_ON_OTHER_LINE, far.lineId()));
+    }
+
+    /** X-1, X-3 and X-4 at their borders. */
+    @Test
+    void labelsAtTheBorder() {
+        List<FlatFacts> flats = List.of(new FlatFacts(A, "A", "12", BigDecimal.ZERO, List.of(), null), new FlatFacts(B, "A", "12/B", BigDecimal.ZERO, List.of(), null), new FlatFacts(GONE, "TA", "7", BigDecimal.ZERO, List.of(), null));
+        MatchFacts facts = new MatchFacts(TODAY, flats, Map.of(), List.of(), Map.of(), Map.of(), Map.of());
+        for (String matched : List.of("A-12", "a-12", "A-12/MAINT", "A-12 & 99", "A-12 AND SONS", "A-12 ANDHERI 7", "A-12/B", "DEC A 12", "flat no. A 12", "RAVI-TA 7", "RAVI TA 7", "RAVI A12", "A-12 &", "RAVI A 12 A-12")) {
+            assertThat(LineMatcher.match(line(matched, "5"), facts).state()).as(matched).isEqualTo(LineState.MATCHED);
+        }
+        for (String asked : List.of("A-12 & 7", "A-12 & 99 & 7", "A-12 and 7", "A-12,12/B", "A-12/C", "A-12-X", "RAVI A 12", "9 A 12", "RAVI A 12 TA-7", "TA-7 FOR A-12-X", "A-12/B-9")) {
+            assertThat(LineMatcher.match(line(asked, "5"), facts).state()).as(asked).isEqualTo(LineState.CHECK);
         }
     }
 
@@ -150,7 +219,7 @@ class LineMatcherTest {
         for (int i = 0; i < 2000; i++) {
             flats.add(new FlatFacts(new UUID(9, i), "W" + (char) ('A' + i / 100), String.valueOf(100 + i % 100), rupees("3500.00"), List.of("Name Number" + i), null));
         }
-        MatchFacts facts = new MatchFacts(TODAY, flats, Map.of(), List.of(), Map.of(), Map.of());
+        MatchFacts facts = new MatchFacts(TODAY, flats, Map.of(), List.of(), Map.of(), Map.of(), Map.of());
         long start = System.nanoTime();
         for (int i = 0; i < 5000; i++) {
             LineMatcher.match(line("NEFT/6337000" + (10000 + i) + "/SOMEBODY ELSE/ABCD/FLAT " + (100 + i % 100) + "/" + "MAINT NOV AND DEC ".repeat(20), "3500"), facts);

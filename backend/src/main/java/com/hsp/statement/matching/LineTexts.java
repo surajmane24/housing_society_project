@@ -40,6 +40,10 @@ public record LineTexts(String reference, String upiId, String payerName, LineKi
     private static final Pattern DATE_NUMBERS = Pattern.compile(WORD_BEGIN + "[0-9]{1,2}([/.-])[0-9]{1,2}\\1(?:[0-9]{4}|[0-9]{2})" + WORD_END);
     /** Not behind a letter and {@code -} or {@code /}: in {@code C-5 DEC 2026} the 5 belongs to the flat. */
     private static final Pattern DATE_NAME = Pattern.compile("(?<!\\p{L}[-/])" + WORD_BEGIN + "[0-9]{1,2}([/ -])[A-Z]{3,9}\\1(?:[0-9]{4}|[0-9]{2})" + WORD_END, Pattern.CASE_INSENSITIVE);
+    private static final Pattern SHORT_FORM = Pattern.compile(WORD_BEGIN + "(?:" + String.join("|", StatementWords.ALL.shortForms().stream().map(Pattern::quote).toList()) + ")" + WORD_END,
+            Pattern.CASE_INSENSITIVE);
+    /** {@code 6.337E+11}: what a spreadsheet leaves of a long number. The same for many rows. */
+    private static final Pattern CUT_NUMBER = Pattern.compile("\\s*[0-9]+(?:[.,][0-9]+)?E[+-][0-9]{1,3}\\s*", Pattern.CASE_INSENSITIVE);
     private static final Pattern SEVEN_DIGITS = Pattern.compile("[0-9]{7}");
     private static final Pattern PAYER = Pattern.compile("[\\p{L}\\p{M} .]{2,60}");
 
@@ -62,13 +66,14 @@ public record LineTexts(String reference, String upiId, String payerName, LineKi
         left = IFSC.matcher(left).replaceAll(GONE);
         left = DATE_NUMBERS.matcher(left).replaceAll(GONE);
         left = DATE_NAME.matcher(left).replaceAll(m -> DayFirstDate.parse(m.group()).isPresent() ? "|" : Matcher.quoteReplacement(m.group()));
+        left = SHORT_FORM.matcher(left).replaceAll(GONE);
         left = WORD.matcher(left).replaceAll(m -> SEVEN_DIGITS.matcher(m.group()).find() ? "|" : Matcher.quoteReplacement(m.group()));
         return new LineTexts(reference, upiId, payer(left), kind, mode, Set.copyOf(cheques), left);
     }
 
-    /** Letters and digits only. Empty for a length F-005 does not take, and for a cell of zeros, which stands for "none". */
+    /** Letters and digits only. Empty for a length F-005 does not take, for a cell of zeros, which stands for "none", and for a number that a spreadsheet has cut. */
     private static Optional<String> clean(String cell) {
-        String r = cell == null ? "" : cell.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        String r = cell == null || CUT_NUMBER.matcher(cell).matches() ? "" : cell.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
         return r.length() < 6 || r.length() > 35 || r.chars().allMatch(c -> c == '0') ? Optional.empty() : Optional.of(r);
     }
 

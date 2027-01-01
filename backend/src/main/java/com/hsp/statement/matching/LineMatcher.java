@@ -1,9 +1,11 @@
 package com.hsp.statement.matching;
 
+import com.hsp.statement.entity.LineKind;
 import com.hsp.statement.entity.LineState;
 import com.hsp.statement.matching.MatchFacts.FlatFacts;
 import com.hsp.statement.matching.MatchFacts.KnownPayment;
 import com.hsp.statement.matching.MatchFacts.Remembered;
+import com.hsp.statement.matching.MatchFacts.Twin;
 import com.hsp.statement.matching.MatchLine.Part;
 import com.hsp.statement.matching.MatchResult.Known;
 import com.hsp.statement.matching.MatchResult.Suggestion;
@@ -14,6 +16,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,6 +35,8 @@ public final class LineMatcher {
     private static final int OLDEST_DAYS = 365;
     /** AC-4.5. */
     private static final int NEAR_DAYS = 3;
+    /** Design 13.5. */
+    private static final int CHEQUE_DAYS_BEFORE = 100;
     private static final int MOST_SUGGESTIONS = 3;
     /** D-9: in a society where a hundred flats owe the same, the amount names nobody. */
     private static final int MOST_WITH_SAME_DUES = 3;
@@ -39,27 +44,78 @@ public final class LineMatcher {
     private LineMatcher() {}
 
     public static MatchResult match(MatchLine line, MatchFacts facts) {
-        List<KnownPayment> sameReference = facts.withReference(line.reference()).stream().filter(p -> isOther(p, line)).sorted(BY_RECEIPT).toList();
-        boolean otherAmount = false;
-        if (!sameReference.isEmpty()) {
-            BigDecimal sum = sameReference.stream().map(KnownPayment::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
-            if (sum.compareTo(line.amount()) == 0) {
-                return new MatchResult(LineState.ALREADY_RECORDED, null, List.of(), List.of(), new Known(sameReference.getFirst().id(), Why.SAME_REFERENCE));
-            }
-            otherAmount = true;
-        } else {
-            KnownPayment cheque = line.texts().chequeNumbers().stream().flatMap(n -> facts.withCheque(n).stream()).filter(p -> isOther(p, line) && p.amount().compareTo(line.amount()) == 0)
-                    .min(BY_RECEIPT).orElse(null);
-            if (cheque != null) {
-                return new MatchResult(LineState.ALREADY_RECORDED, null, List.of(), List.of(), new Known(cheque.id(), Why.CHEQUE_NUMBER));
-            }
+        InTheBooks books = InTheBooks.of(line, facts);
+        if (books.certain() != null) {
+            return new MatchResult(LineState.ALREADY_RECORDED, null, List.of(), List.of(), books.certain());
         }
         LocalDate today = facts.today();
         if (line.date().isAfter(today) || line.date().isBefore(today.minusDays(OLDEST_DAYS))) {
             return new MatchResult(LineState.DATE_NOT_ALLOWED, null, List.of(), List.of(), null);
         }
-        MatchResult result = line.chosen().isEmpty() ? proposed(line, facts) : chosen(line, facts);
-        return otherAmount ? check(result, new Known(sameReference.getFirst().id(), Why.REFERENCE_OTHER_AMOUNT)) : result;
+        if (!line.chosen().isEmpty()) {
+            return chosen(line, facts, books);
+        }
+        MatchResult result = proposed(line, facts);
+        return books.question() == null ? result : check(result, books.question());
+    }
+
+    /**
+     * Step 1 (design 13.2, 13.5): is this money in the books already? One payment stands for one line. Only a payment that a person typed hides a line, and only when its day
+     * fits too; a second line with the reference of the first may be new money, so it asks.
+     *
+     * @param certain the line is "Already recorded", or null
+     * @param question a person has to look, or null
+     * @param reasons every payment that gives a reason to ask, with that reason
+     */
+    private record InTheBooks(Known certain, Known question, Map<KnownPayment, Why> reasons) {
+
+        static InTheBooks of(MatchLine line, MatchFacts facts) {
+            List<KnownPayment> same = facts.withReference(line.reference()).stream().filter(p -> isOther(p, line)).sorted(closest(line)).toList();
+            List<KnownPayment> byHand = same.stream().filter(p -> p.lineId() == null).toList();
+            List<KnownPayment> near = byHand.stream().filter(p -> days(line, p) <= NEAR_DAYS).toList();
+            List<Twin> twins = facts.twins(line.reference()).stream().filter(t -> !t.setAside() && !t.lineId().equals(line.id()))
+                    .sorted(Comparator.comparingLong((Twin t) -> days(line, t.date())).thenComparing(Twin::date).thenComparing(Twin::rowNumber).thenComparing(Twin::lineId)).toList();
+            boolean otherLine = !twins.isEmpty() || byHand.size() < same.size();
+            List<KnownPayment> cheques = line.texts().chequeNumbers().stream().flatMap(n -> facts.withCheque(n).stream()).filter(p -> isOther(p, line) && p.amount().compareTo(line.amount()) == 0)
+                    .distinct().sorted(closest(line)).toList();
+
+            Map<KnownPayment, Why> reasons = new LinkedHashMap<>();
+            Why byHandWhy = addUpTo(byHand, line) ? Why.REFERENCE_OTHER_DATE : Why.REFERENCE_OTHER_AMOUNT;
+            same.forEach(p -> reasons.put(p, p.lineId() == null ? byHandWhy : Why.REFERENCE_ON_OTHER_LINE));
+            cheques.forEach(p -> reasons.putIfAbsent(p, Why.CHEQUE_NUMBER));
+
+            Known certain = null;
+            if (!otherLine && addUpTo(near, line)) {
+                certain = new Known(near.getFirst(), Why.SAME_REFERENCE);
+            } else if (line.texts().kind() == LineKind.CHEQUE) {
+                certain = cheques.stream().filter(p -> isClearedBy(p, line)).findFirst().map(p -> new Known(p, Why.CHEQUE_NUMBER)).orElse(null);
+            }
+            Known question = null;
+            if (otherLine) {
+                question = onOtherLine(same.isEmpty() ? null : same.getFirst(), twins);
+            } else if (!byHand.isEmpty()) {
+                question = new Known(byHand.getFirst(), byHandWhy);
+            } else if (!cheques.isEmpty()) {
+                question = new Known(cheques.getFirst(), Why.CHEQUE_NUMBER);
+            }
+            return new InTheBooks(certain, question, reasons);
+        }
+
+        /** The line the payment came from, when it is one of them; else the closest one. */
+        private static Known onOtherLine(KnownPayment payment, List<Twin> twins) {
+            UUID from = payment == null ? null : payment.lineId();
+            UUID twin = twins.stream().map(Twin::lineId).filter(t -> t.equals(from)).findFirst().orElse(twins.isEmpty() ? null : twins.getFirst().lineId());
+            return new Known(payment == null ? null : payment.id(), Why.REFERENCE_ON_OTHER_LINE, twin);
+        }
+
+        private static boolean addUpTo(List<KnownPayment> payments, MatchLine line) {
+            return !payments.isEmpty() && payments.stream().map(KnownPayment::amount).reduce(BigDecimal.ZERO, BigDecimal::add).compareTo(line.amount()) == 0;
+        }
+
+        /** A cheque is paid in within three months of its date and clears some days later. */
+        private static boolean isClearedBy(KnownPayment cheque, MatchLine line) {
+            return !cheque.receivedOn().isBefore(line.date().minusDays(CHEQUE_DAYS_BEFORE)) && !cheque.receivedOn().isAfter(line.date().plusDays(NEAR_DAYS));
+        }
     }
 
     private static final Comparator<KnownPayment> BY_RECEIPT = Comparator.comparing(KnownPayment::receiptNumber).thenComparing(KnownPayment::id);
@@ -68,21 +124,33 @@ public final class LineMatcher {
         return p.lineId() == null || !p.lineId().equals(line.id());
     }
 
+    /** Recorded from another row of the same file: that is another entry of the bank, so it says nothing about this one (13.3). */
+    private static boolean isOfSameStatement(KnownPayment p, MatchLine line) {
+        return p.statementId() != null && p.statementId().equals(line.statementId());
+    }
+
     /** The same flats, but a person has to look. */
     private static MatchResult check(MatchResult r, Known known) {
         List<Suggestion> suggestions = r.flatId() == null || r.reasons().isEmpty() ? r.suggestions() : List.of(new Suggestion(r.flatId(), r.reasons()));
         return new MatchResult(LineState.CHECK, null, List.of(), suggestions, known);
     }
 
-    /** A choice stays (AC-5.8). A payment that looks the same is shown; only one that came after the choice asks again (step 4). */
-    private static MatchResult chosen(MatchLine line, MatchFacts facts) {
-        List<KnownPayment> near = line.chosen().stream().flatMap(part -> near(line, part, facts)).toList();
-        KnownPayment later = near.stream().filter(p -> p.recordedAt() != null && p.recordedAt().isAfter(line.chosenAt())).min(closest(line)).orElse(null);
+    /** A choice stays (AC-5.8) and answers every question of its moment; the hint is still shown. Only a payment that was recorded after it asks again (13.4). */
+    private static MatchResult chosen(MatchLine line, MatchFacts facts, InTheBooks books) {
+        Map<KnownPayment, Why> reasons = new LinkedHashMap<>(books.reasons());
+        line.chosen().stream().flatMap(part -> near(line, part, facts)).forEach(p -> reasons.putIfAbsent(p, Why.SAME_FLAT_AMOUNT_NEAR));
+        Known later = reasons.entrySet().stream().filter(e -> !isOfSameStatement(e.getKey(), line) && e.getKey().recordedAt() != null && e.getKey().recordedAt().isAfter(line.chosenAt()))
+                .min(Comparator.comparing((Map.Entry<KnownPayment, Why> e) -> e.getValue()).thenComparing(Map.Entry::getKey, closest(line))).map(e -> known(e.getKey(), e.getValue(), line, facts)).orElse(null);
         if (later != null) {
-            return new MatchResult(LineState.CHECK, null, List.of(), List.of(), new Known(later.id(), Why.SAME_FLAT_AMOUNT_NEAR));
+            return new MatchResult(LineState.CHECK, null, List.of(), List.of(), later);
         }
-        Known hint = near.stream().min(closest(line)).map(p -> new Known(p.id(), Why.SAME_FLAT_AMOUNT_NEAR)).orElse(null);
+        Known hint = books.question() != null ? books.question() : reasons.keySet().stream().min(closest(line)).map(p -> new Known(p, Why.SAME_FLAT_AMOUNT_NEAR)).orElse(null);
         return new MatchResult(LineState.MATCHED, line.chosen().size() == 1 ? line.chosen().getFirst().flatId() : null, List.of(), List.of(), hint);
+    }
+
+    private static Known known(KnownPayment p, Why why, MatchLine line, MatchFacts facts) {
+        boolean twin = why == Why.REFERENCE_ON_OTHER_LINE && facts.twins(line.reference()).stream().anyMatch(t -> t.lineId().equals(p.lineId()));
+        return new Known(p.id(), why, twin ? p.lineId() : null);
     }
 
     private static MatchResult proposed(MatchLine line, MatchFacts facts) {
@@ -97,7 +165,7 @@ public final class LineMatcher {
         }
         Stream<UUID> flats = result.flatId() != null ? Stream.of(result.flatId()) : result.suggestions().stream().map(Suggestion::flatId);
         KnownPayment near = flats.flatMap(f -> near(line, new Part(f, line.amount()), facts)).min(closest(line)).orElse(null);
-        return near == null ? result : check(result, new Known(near.id(), Why.SAME_FLAT_AMOUNT_NEAR));
+        return near == null ? result : check(result, new Known(near, Why.SAME_FLAT_AMOUNT_NEAR));
     }
 
     private static Map<UUID, Set<Sign>> sureSigns(MatchLine line, MatchFacts facts) {
@@ -111,9 +179,13 @@ public final class LineMatcher {
         }
         String text = withoutBills(line);
         facts.labels().standingAloneIn(text).forEach(f -> add(signs, f.id(), Sign.FLAT_LABEL));
+        facts.labels().addedTo(text, facts.numbers()).forEach(f -> add(signs, f.id(), Sign.FLAT_NUMBER)); // then more than one flat is named, and the line asks
         List<Remembered> payer = facts.rememberedUpiId(line.texts().upiId());
         if (payer.size() == 1 && !isOld(payer.getFirst(), facts) && facts.flat(payer.getFirst().flatId()) != null) {
             add(signs, payer.getFirst().flatId(), Sign.REMEMBERED_UPI);
+        }
+        if (!signs.isEmpty()) {
+            facts.labels().doubtfulIn(text).stream().filter(f -> !signs.containsKey(f.id())).forEach(f -> add(signs, f.id(), Sign.FLAT_NUMBER));
         }
         return signs;
     }
@@ -142,9 +214,10 @@ public final class LineMatcher {
         }
     }
 
+    /** AC-8.4. A change on the day of the last use counts: who left that day may pay for another flat now. */
     private static boolean isOld(Remembered r, MatchFacts facts) {
         FlatFacts flat = facts.flat(r.flatId());
-        return flat != null && flat.occupancyChanged() != null && flat.occupancyChanged().isAfter(r.lastUsedOn());
+        return flat != null && flat.occupancyChanged() != null && !flat.occupancyChanged().isBefore(r.lastUsedOn());
     }
 
     private static void add(Map<UUID, Set<Sign>> signs, UUID flat, Sign sign) {
@@ -164,11 +237,15 @@ public final class LineMatcher {
     }
 
     private static Stream<KnownPayment> near(MatchLine line, Part part, MatchFacts facts) {
-        return facts.ofFlat(part.flatId()).stream().filter(p -> isOther(p, line) && p.amount().compareTo(part.amount()) == 0 && days(line, p) <= NEAR_DAYS);
+        return facts.ofFlat(part.flatId()).stream().filter(p -> isOther(p, line) && !isOfSameStatement(p, line) && p.amount().compareTo(part.amount()) == 0 && days(line, p) <= NEAR_DAYS);
     }
 
     private static long days(MatchLine line, KnownPayment p) {
-        return Math.abs(ChronoUnit.DAYS.between(line.date(), p.receivedOn()));
+        return days(line, p.receivedOn());
+    }
+
+    private static long days(MatchLine line, LocalDate day) {
+        return Math.abs(ChronoUnit.DAYS.between(line.date(), day));
     }
 
     private static Comparator<KnownPayment> closest(MatchLine line) {

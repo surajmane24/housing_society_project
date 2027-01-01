@@ -13,9 +13,11 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * @param headings the words of a heading for each field, the best first; small letters, without dots
  * @param noPayerName words that are never the name of a payer
+ * @param beforeLabel words after which {@code B 302} is a flat and not the initial of a payer with a number behind it
+ * @param shortForms {@code A/C 101} is an account, not flat C-101
  */
 public record StatementWords(Map<Field, List<String>> headings, List<String> credit, List<String> debit, List<String> accountNumber, List<String> total, List<String> cheque,
-        List<String> cash, List<String> upi, List<String> noPayerName) {
+        List<String> cash, List<String> upi, List<String> noPayerName, List<String> beforeLabel, List<String> shortForms) {
 
     /** The fields of a statement. {@code AMOUNT} with {@code DR_CR} is for a file with one amount column. */
     public enum Field { date, text, moneyIn, moneyOut, reference, balance, amount, drCr }

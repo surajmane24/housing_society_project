@@ -37,9 +37,20 @@ public final class MatchFacts {
     /**
      * A live payment.
      *
-     * @param lineId the line of a statement it was recorded from, or null
+     * @param lineId the line of a statement it was recorded from, or null for a payment that a person typed
+     * @param statementId the statement of that line, or null
      */
-    public record KnownPayment(UUID id, UUID flatId, String receiptNumber, BigDecimal amount, LocalDate receivedOn, PaymentMode mode, String reference, String chequeNumber, Instant recordedAt, UUID lineId) {}
+    public record KnownPayment(UUID id, UUID flatId, String receiptNumber, BigDecimal amount, LocalDate receivedOn, PaymentMode mode, String reference, String chequeNumber, Instant recordedAt, UUID lineId,
+            UUID statementId) {}
+
+    /**
+     * A live line of the same bank account with this reference (the typed one first).
+     *
+     * @param rowNumber of its statement
+     * @param paymentId null when nothing was recorded from it
+     * @param setAside then it is no reason to ask
+     */
+    public record Twin(UUID lineId, UUID statementId, LocalDate date, int rowNumber, UUID paymentId, boolean setAside) {}
 
     /** "This payer pays for this flat" (US-8). */
     public record Remembered(UUID flatId, LocalDate lastUsedOn) {}
@@ -56,19 +67,23 @@ public final class MatchFacts {
     private final Map<UUID, List<KnownPayment>> byFlat;
     private final Map<String, List<Remembered>> upiIds;
     private final Map<String, List<Remembered>> payerNames;
+    private final Map<String, List<Twin>> twins;
 
     /**
      * @param liveBills number of a live bill, written {@code 2026-27/000123}, to its flat
      * @param payments live payments: with a reference or cheque number of the lines, and those of the flats near the dates of the lines
      * @param upiIds by the UPI ID in small letters, as {@link LineTexts#upiId}
      * @param payerNames by {@link #nameKey}
+     * @param twins by reference: every line of the bank account with the reference of a line, also that line itself
      */
-    public MatchFacts(LocalDate today, Collection<FlatFacts> flats, Map<String, UUID> liveBills, Collection<KnownPayment> payments, Map<String, List<Remembered>> upiIds, Map<String, List<Remembered>> payerNames) {
+    public MatchFacts(LocalDate today, Collection<FlatFacts> flats, Map<String, UUID> liveBills, Collection<KnownPayment> payments, Map<String, List<Remembered>> upiIds, Map<String, List<Remembered>> payerNames,
+            Map<String, List<Twin>> twins) {
         this.today = today;
         this.flats = flats.stream().collect(Collectors.toMap(FlatFacts::id, f -> f));
         this.liveBills = Map.copyOf(liveBills);
         this.upiIds = Map.copyOf(upiIds);
         this.payerNames = Map.copyOf(payerNames);
+        this.twins = Map.copyOf(twins);
         for (FlatFacts f : flats) {
             labelForms(f).forEach(form -> labels.add(form, f));
             numbers.add(f.number(), f);
@@ -131,6 +146,10 @@ public final class MatchFacts {
 
     List<KnownPayment> withReference(String reference) {
         return reference == null ? List.of() : byReference.getOrDefault(reference, List.of());
+    }
+
+    List<Twin> twins(String reference) {
+        return reference == null ? List.of() : twins.getOrDefault(reference, List.of());
     }
 
     List<KnownPayment> withCheque(String number) {

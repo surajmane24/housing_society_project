@@ -24,6 +24,8 @@ class MatchSetCoverageTest {
         Map<String, Long> kinds = MatchSet.cases().stream().flatMap(c -> MatchSet.list(c.path("kinds")).stream()).map(JsonNode::asString).collect(Collectors.groupingBy(k -> k, Collectors.counting()));
         assertThat(kinds).containsKeys("LABEL_DASH", "LABEL_NO_DASH", "BILL", "SAME_NUMBER_TWO_WINGS", "DIGITS_IN_REFERENCE", "DIGITS_IN_PHONE", "RELATIVE", "ONE_PAYER_TWO_FLATS", "PART", "OVER", "TYPED_BEFORE",
                 "EQUAL_LINES", "CHEQUE", "CASH", "INTEREST", "GATEWAY", "NEFT", "IMPS", "UPI");
+        assertThat(kinds).as("design section 13").containsKeys("REFERENCE_REPEATS", "REFERENCE_CUT", "BY_HAND_DATE", "CHOSEN", "OTHER_ROW", "CHEQUE_DAYS", "INITIAL", "SHORT_FORM", "JOINED_FLATS", "LETTER_BEHIND",
+                "LABEL_OR_DAY");
     }
 
     @Test
@@ -32,6 +34,7 @@ class MatchSetCoverageTest {
         assertThat(expected.stream().map(e -> e.path("state").asString())).contains("MATCHED", "CHECK", "NO_MATCH", "ALREADY_RECORDED", "DATE_NOT_ALLOWED");
         assertThat(expected.stream().flatMap(e -> MatchSet.list(e.path("signs")).stream()).flatMap(s -> MatchSet.list(s.path("signs")).stream()).map(JsonNode::asString)).contains("BILL_NUMBER", "FLAT_LABEL",
                 "REMEMBERED_UPI", "FLAT_NUMBER", "NAME", "AMOUNT", "REMEMBERED_NAME", "REMEMBERED_SEVERAL", "REMEMBERED_OLD");
-        assertThat(expected.stream().map(e -> e.path("known").path("why").asString(""))).contains("SAME_REFERENCE", "REFERENCE_OTHER_AMOUNT", "SAME_FLAT_AMOUNT_NEAR", "CHEQUE_NUMBER");
+        assertThat(expected.stream().map(e -> e.path("known").path("why").asString(""))).contains("SAME_REFERENCE", "REFERENCE_OTHER_AMOUNT", "SAME_FLAT_AMOUNT_NEAR", "CHEQUE_NUMBER", "REFERENCE_ON_OTHER_LINE",
+                "REFERENCE_OTHER_DATE");
     }
 }
