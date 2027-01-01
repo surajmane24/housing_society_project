@@ -7521,6 +7521,127 @@
     "kind": "TRANSFER",
     "reference": null
    }
+  },
+  {
+   "id": 259,
+   "group": "labels beside a date, written after the first commit of this set and still before the matcher ran",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000325",
+   "text": "C-5 DEC 2026",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-5",
+    "signs": [
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000325"
+   }
+  },
+  {
+   "id": 260,
+   "group": "labels beside a date, written after the first commit of this set and still before the matcher ran",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000326",
+   "text": "MAINT C-12-NOV-2026",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-12",
+    "signs": [
+     {
+      "flat": "C-12",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000326"
+   }
+  },
+  {
+   "id": 261,
+   "group": "labels beside a date, written after the first commit of this set and still before the matcher ran",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000327",
+   "text": "A-101 DEC 2026",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000327"
+   }
+  },
+  {
+   "id": 262,
+   "group": "labels beside a date, written after the first commit of this set and still before the matcher ran",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000328",
+   "text": "C 05-12-2026",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000328"
+   }
+  },
+  {
+   "id": 263,
+   "group": "labels beside a date, written after the first commit of this set and still before the matcher ran",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000329",
+   "text": "STAY 1-12 DEC 2026",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000329"
+   }
   }
  ]
 }

@@ -1,0 +1,156 @@
+package com.hsp.statement.matching;
+
+import com.hsp.billing.entity.PaymentMode;
+import com.hsp.common.paging.FlatLabelOrder;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Everything of the society that {@link LineMatcher} needs, read once for all lines of a statement and made ready to look up (5,000 lines, 2,000 flats).
+ */
+public final class MatchFacts {
+
+    /**
+     * A live flat.
+     *
+     * @param dues what it owes now; zero when it owes nothing
+     * @param names its current owners and tenants
+     * @param occupancyChanged the last day an owner or tenant started or ended, or null
+     */
+    public record FlatFacts(UUID id, String wing, String number, BigDecimal dues, List<String> names, LocalDate occupancyChanged) {
+        String label() {
+            return wing + "-" + number;
+        }
+    }
+
+    /**
+     * A live payment.
+     *
+     * @param lineId the line of a statement it was recorded from, or null
+     */
+    public record KnownPayment(UUID id, UUID flatId, String receiptNumber, BigDecimal amount, LocalDate receivedOn, PaymentMode mode, String reference, String chequeNumber, Instant recordedAt, UUID lineId) {}
+
+    /** "This payer pays for this flat" (US-8). */
+    public record Remembered(UUID flatId, LocalDate lastUsedOn) {}
+
+    private final LocalDate today;
+    private final Map<UUID, FlatFacts> flats;
+    private final FlatWords labels = new FlatWords();
+    private final FlatWords numbers = new FlatWords();
+    private final FlatWords names = new FlatWords();
+    private final Map<BigDecimal, List<FlatFacts>> dues = new HashMap<>();
+    private final Map<String, UUID> liveBills;
+    private final Map<String, List<KnownPayment>> byReference;
+    private final Map<String, List<KnownPayment>> byCheque;
+    private final Map<UUID, List<KnownPayment>> byFlat;
+    private final Map<String, List<Remembered>> upiIds;
+    private final Map<String, List<Remembered>> payerNames;
+
+    /**
+     * @param liveBills number of a live bill, written {@code 2026-27/000123}, to its flat
+     * @param payments live payments: with a reference or cheque number of the lines, and those of the flats near the dates of the lines
+     * @param upiIds by the UPI ID in small letters, as {@link LineTexts#upiId}
+     * @param payerNames by {@link #nameKey}
+     */
+    public MatchFacts(LocalDate today, Collection<FlatFacts> flats, Map<String, UUID> liveBills, Collection<KnownPayment> payments, Map<String, List<Remembered>> upiIds, Map<String, List<Remembered>> payerNames) {
+        this.today = today;
+        this.flats = flats.stream().collect(Collectors.toMap(FlatFacts::id, f -> f));
+        this.liveBills = Map.copyOf(liveBills);
+        this.upiIds = Map.copyOf(upiIds);
+        this.payerNames = Map.copyOf(payerNames);
+        for (FlatFacts f : flats) {
+            labelForms(f).forEach(form -> labels.add(form, f));
+            numbers.add(f.number(), f);
+            f.names().stream().map(MatchFacts::nameKey).filter(n -> !n.isEmpty()).distinct().forEach(n -> names.add(n, f));
+            if (f.dues().signum() > 0) {
+                dues.computeIfAbsent(f.dues().stripTrailingZeros(), k -> new ArrayList<>()).add(f);
+            }
+        }
+        byReference = payments.stream().filter(p -> p.reference() != null).collect(Collectors.groupingBy(KnownPayment::reference));
+        byCheque = payments.stream().filter(p -> p.mode() == PaymentMode.CHEQUE && p.chequeNumber() != null).collect(Collectors.groupingBy(KnownPayment::chequeNumber));
+        byFlat = payments.stream().collect(Collectors.groupingBy(KnownPayment::flatId));
+    }
+
+    /** D-8: {@code A-302} and {@code A/302}; {@code A302} and {@code A 302} only when a letter meets a digit, else {@code 1302} would be flat 302 of wing 1. */
+    private static Set<String> labelForms(FlatFacts f) {
+        String wing = lower(f.wing());
+        String number = lower(f.number());
+        boolean joint = Character.isDigit(wing.charAt(wing.length() - 1)) != Character.isDigit(number.charAt(0));
+        return joint ? Set.of(wing + "-" + number, wing + "/" + number, wing + number, wing + " " + number) : Set.of(wing + "-" + number, wing + "/" + number);
+    }
+
+    private static String lower(String s) {
+        return s.toLowerCase(Locale.ROOT);
+    }
+
+    /** How names are compared: small letters, single spaces, everything else as it is (E-14). */
+    public static String nameKey(String name) {
+        return lower(name.strip().replaceAll("\\s+", " "));
+    }
+
+    LocalDate today() {
+        return today;
+    }
+
+    FlatFacts flat(UUID id) {
+        return flats.get(id);
+    }
+
+    /** Every form of every label (D-8). */
+    FlatWords labels() {
+        return labels;
+    }
+
+    FlatWords numbers() {
+        return numbers;
+    }
+
+    /** The full names of owners and tenants. */
+    FlatWords names() {
+        return names;
+    }
+
+    List<FlatFacts> owing(BigDecimal amount) {
+        return dues.getOrDefault(amount.stripTrailingZeros(), List.of());
+    }
+
+    UUID flatOfLiveBill(String number) {
+        return liveBills.get(number);
+    }
+
+    List<KnownPayment> withReference(String reference) {
+        return reference == null ? List.of() : byReference.getOrDefault(reference, List.of());
+    }
+
+    List<KnownPayment> withCheque(String number) {
+        return byCheque.getOrDefault(number, List.of());
+    }
+
+    List<KnownPayment> ofFlat(UUID flatId) {
+        return byFlat.getOrDefault(flatId, List.of());
+    }
+
+    List<Remembered> rememberedUpiId(String upiId) {
+        return upiId == null ? List.of() : upiIds.getOrDefault(upiId, List.of());
+    }
+
+    List<Remembered> rememberedName(String payerName) {
+        return payerName == null ? List.of() : payerNames.getOrDefault(nameKey(payerName), List.of());
+    }
+
+    /** {@code A-2} before {@code A-10}. */
+    Comparator<UUID> byLabel() {
+        return Comparator.comparing(id -> flats.get(id).label(), FlatLabelOrder.NATURAL);
+    }
+}
