@@ -1,0 +1,931 @@
+{
+  "note": "Made-up lines of the tester (F-012.1), in the styles of several Indian banks. Each answer was written from the requirements before the matching was run. Nothing comes from a real statement. Answer: 'M <flat>' sure, 'ASK' Check or No match, 'A' already recorded, 'NOT_TICKED' already recorded, Check or No match, '?' not decided by the requirements. A case with 'defect' is not met today; the number is the one of 04-test-report.md.",
+  "today": "2026-12-15",
+  "societies": {
+    "court": {
+      "flats": [
+        {
+          "wing": "A",
+          "number": "101",
+          "names": [
+            "Anil Dev"
+          ],
+          "dues": "4500.00"
+        },
+        {
+          "wing": "A",
+          "number": "102",
+          "names": [
+            "Bela Roy"
+          ],
+          "dues": "4500.00"
+        },
+        {
+          "wing": "A",
+          "number": "302",
+          "names": [
+            "Sunil Rao"
+          ],
+          "dues": "4500.00"
+        },
+        {
+          "wing": "B",
+          "number": "101",
+          "names": [
+            "Dina Lal"
+          ],
+          "dues": "4500.00"
+        },
+        {
+          "wing": "B",
+          "number": "302",
+          "names": [
+            "Esha Puri"
+          ],
+          "dues": "5200.00"
+        },
+        {
+          "wing": "C",
+          "number": "5",
+          "names": [
+            "Farid Ali"
+          ],
+          "dues": "4500.00"
+        },
+        {
+          "wing": "C",
+          "number": "12",
+          "names": [
+            "Gopal Das"
+          ],
+          "dues": "4800.00"
+        },
+        {
+          "wing": "C",
+          "number": "101",
+          "names": [
+            "Hema Jain"
+          ],
+          "dues": "0.00"
+        },
+        {
+          "wing": "C",
+          "number": "302",
+          "names": [
+            "Indra Sen"
+          ],
+          "dues": "4500.00"
+        }
+      ],
+      "liveBills": {
+        "2026-27/000411": "A-101",
+        "2026-27/000412": "A-102"
+      },
+      "payments": [
+        {
+          "receipt": "R/2026-27/000201",
+          "flat": "A-302",
+          "amount": "4500.00",
+          "receivedOn": "2026-12-05",
+          "mode": "UPI",
+          "reference": "633700000501",
+          "chequeNumber": null
+        },
+        {
+          "receipt": "R/2026-27/000202",
+          "flat": "B-302",
+          "amount": "5200.00",
+          "receivedOn": "2026-11-28",
+          "mode": "CHEQUE",
+          "reference": null,
+          "chequeNumber": "004712"
+        }
+      ],
+      "rememberedPayers": [
+        {
+          "kind": "UPI_ID",
+          "payer": "sunita@bank",
+          "flats": {
+            "A-302": "2026-11-05"
+          }
+        }
+      ]
+    },
+    "numbers": {
+      "flats": [
+        {
+          "wing": "1",
+          "number": "5",
+          "names": [
+            "Jaya Nath"
+          ],
+          "dues": "1100.00"
+        },
+        {
+          "wing": "1",
+          "number": "12",
+          "names": [
+            "Kiran Nath"
+          ],
+          "dues": "1200.00"
+        },
+        {
+          "wing": "2",
+          "number": "3",
+          "names": [
+            "Lata Soni"
+          ],
+          "dues": "1300.00"
+        },
+        {
+          "wing": "11",
+          "number": "12",
+          "names": [
+            "Mohan Giri"
+          ],
+          "dues": "1400.00"
+        },
+        {
+          "wing": "1",
+          "number": "101",
+          "names": [
+            "Neha Kaur"
+          ],
+          "dues": "1500.00"
+        }
+      ],
+      "liveBills": {},
+      "payments": [],
+      "rememberedPayers": []
+    }
+  },
+  "cases": [
+    {
+      "id": 1,
+      "style": "HYPHENS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "4500.00",
+      "referenceColumn": "0000633700000601",
+      "text": "UPI-MEENA JOSHI-MEENA.J@BANK-ABCD0001234-633700000601-A 302 MAINT",
+      "answer": "M A-302"
+    },
+    {
+      "id": 2,
+      "style": "HYPHENS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "ABCDN52026120000512",
+      "text": "NEFT CR-ABCD0001234-MEENA JOSHI-GREEN CHS LTD-ABCDN52026120000512",
+      "answer": "ASK"
+    },
+    {
+      "id": 3,
+      "style": "HYPHENS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "50100000012345-TPT-MAINT A302-MEENA JOSHI",
+      "answer": "M A-302"
+    },
+    {
+      "id": 4,
+      "style": "HYPHENS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "0000633700000604",
+      "text": "IMPS-633700000604-MEENA JOSHI-ABCD-XXXXXXXX0302-B 101 DEC",
+      "answer": "M B-101"
+    },
+    {
+      "id": 5,
+      "style": "HYPHENS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000605",
+      "text": "UPI-MEENA JOSHI-B302@BANK-ABCD0001234-633700000605-MAINT",
+      "answer": "ASK"
+    },
+    {
+      "id": 6,
+      "style": "HYPHENS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000606",
+      "text": "UPI-MEENA JOSHI-MEENA@BANK-ABCD0001234-633700000606-FLAT 302",
+      "answer": "ASK"
+    },
+    {
+      "id": 7,
+      "style": "SLASHES",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000607",
+      "text": "UPI/633700000607/Maint dec C-12/meena@bank/ABCD Bank/ABCD0000000001",
+      "answer": "M C-12"
+    },
+    {
+      "id": 8,
+      "style": "SLASHES",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000608",
+      "text": "MMT/IMPS/633700000608/b302 maint/MEENA JOSHI/ABCD Bank",
+      "answer": "M B-302"
+    },
+    {
+      "id": 9,
+      "style": "SLASHES",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "BIL/INFT/DL00000001/ MAINT /MEENA JOSHI",
+      "answer": "ASK"
+    },
+    {
+      "id": 10,
+      "style": "SLASHES",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "NEFT-ABCDN52026120000516-MEENA JOSHI-BILL 2026-27 000411--ABCD0001234",
+      "answer": "M A-101"
+    },
+    {
+      "id": 11,
+      "style": "SLASHES",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "BIL/ONL/000000000517/GREEN CHS/2026-27/000412/",
+      "answer": "M A-102"
+    },
+    {
+      "id": 12,
+      "style": "SLASHES",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000612",
+      "text": "UPI/P2A/633700000612/MEENA JOSHI/ABCD BANK/MAINT B/302",
+      "answer": "M B-302"
+    },
+    {
+      "id": 13,
+      "style": "SLASHES",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000613",
+      "text": "MB:RECEIVED FROM MEENA JOSHI/SOCIETY/ C-101 NOV",
+      "answer": "M C-101"
+    },
+    {
+      "id": 14,
+      "style": "SLASHES",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "96000.00",
+      "referenceColumn": null,
+      "text": "RTGS ABCDR52026120000520 MEENA TRADERS OFFICE NO C 5",
+      "answer": "M C-5"
+    },
+    {
+      "id": 15,
+      "style": "BY_TRANSFER",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000615",
+      "text": "BY TRANSFER-UPI/CR/633700000615/MEENA J/ABCD/meena.j@bank/Flat A 101--",
+      "answer": "M A-101"
+    },
+    {
+      "id": 16,
+      "style": "BY_TRANSFER",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000616",
+      "text": "BY TRANSFER-INB Maintenance FLAT NO C 302--",
+      "answer": "M C-302"
+    },
+    {
+      "id": 17,
+      "style": "BY_TRANSFER",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "TRANSFER FROM 5550000302 MEENA",
+      "answer": "ASK"
+    },
+    {
+      "id": 18,
+      "style": "BY_TRANSFER",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000618",
+      "text": "CEMTEX DEP 0000-A/C 302 SALARY",
+      "answer": "ASK"
+    },
+    {
+      "id": 19,
+      "style": "BY_TRANSFER",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "SB A/C NO 5 INT CREDIT",
+      "answer": "ASK"
+    },
+    {
+      "id": 20,
+      "style": "BY_TRANSFER",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000620",
+      "text": "BY TRF A / C 302",
+      "answer": "ASK",
+      "defect": "BUG-5"
+    },
+    {
+      "id": 21,
+      "style": "BY_TRANSFER",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000621",
+      "text": "TRF FROM A/C NO 302",
+      "answer": "ASK"
+    },
+    {
+      "id": 22,
+      "style": "CHEQUE",
+      "society": "court",
+      "date": "2026-12-02",
+      "amount": "5200.00",
+      "referenceColumn": null,
+      "text": "CHQ DEP 004712 CTS CLG",
+      "answer": "A",
+      "kind": "CHEQUE"
+    },
+    {
+      "id": 23,
+      "style": "CHEQUE",
+      "society": "court",
+      "date": "2026-12-02",
+      "amount": "5200.00",
+      "referenceColumn": "0000000004712",
+      "text": "CHQ DEP - MICR 3 CLEARING - GREEN NAGAR",
+      "answer": "ASK",
+      "kind": "CHEQUE"
+    },
+    {
+      "id": 24,
+      "style": "CHEQUE",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "004998",
+      "text": "CLG/004998/ABCD BANK/A-101",
+      "answer": "M A-101",
+      "kind": "CHEQUE"
+    },
+    {
+      "id": 25,
+      "style": "CASH",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "CASH DEPOSIT BY - MEENA - GREEN NAGAR",
+      "answer": "ASK",
+      "kind": "CASH"
+    },
+    {
+      "id": 26,
+      "style": "CASH",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "CASH DEP CDM 0000 FLAT C 12",
+      "answer": "M C-12",
+      "kind": "CASH"
+    },
+    {
+      "id": 27,
+      "style": "CHARGES",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "CDM SERVICE CHARGES REV",
+      "answer": "ASK"
+    },
+    {
+      "id": 28,
+      "style": "CHARGES",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "SMS CHARGES REVERSED 11/2026 GST 18",
+      "answer": "ASK"
+    },
+    {
+      "id": 29,
+      "style": "INTEREST",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "12.00",
+      "referenceColumn": null,
+      "text": "CREDIT INTEREST--",
+      "answer": "ASK"
+    },
+    {
+      "id": 30,
+      "style": "INTEREST",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "000000012345:INT.PD:01-09-2026 TO 30-11-2026",
+      "answer": "ASK"
+    },
+    {
+      "id": 31,
+      "style": "REVERSAL",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000631",
+      "text": "UPI CHARGEBACK REVERSAL 633700000631",
+      "answer": "ASK"
+    },
+    {
+      "id": 32,
+      "style": "REVERSAL",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000632",
+      "text": "REV-UPI-633700000632-A-302 DEPOSIT REFUND",
+      "answer": "?",
+      "why": "money of the society itself that came back; the label names the flat it was sent to"
+    },
+    {
+      "id": 33,
+      "style": "REVERSAL",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": null,
+      "text": "NEFT RETURN ABCDN52026120000522 B-101 ACCOUNT CLOSED",
+      "answer": "?",
+      "why": "the same"
+    },
+    {
+      "id": 34,
+      "style": "UPI_ID_CUT",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000634",
+      "text": "UPI/CR/633700000634/MEENA/ABCD/b302@b/MAINT",
+      "answer": "ASK",
+      "defect": "BUG-1"
+    },
+    {
+      "id": 35,
+      "style": "UPI_ID_CUT",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000635",
+      "text": "UPI/CR/633700000635/MEENA/ABCD/b302@/MAINT",
+      "answer": "ASK",
+      "defect": "BUG-1"
+    },
+    {
+      "id": 36,
+      "style": "UPI_ID_CUT",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000636",
+      "text": "UPI/CR/633700000636/MEENA/ABCD/meena.b302 @bank/MAINT",
+      "answer": "ASK",
+      "defect": "BUG-1"
+    },
+    {
+      "id": 37,
+      "style": "UPI_ID_CUT",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000637",
+      "text": "UPI/CR/633700000637/MEENA/ABCD/b302@bank1/MAINT",
+      "answer": "ASK",
+      "defect": "BUG-1"
+    },
+    {
+      "id": 38,
+      "style": "UPI_ID",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000638",
+      "text": "UPI/CR/633700000638/MEENA/ABCD/c-5@bank/PAYMENT",
+      "answer": "ASK"
+    },
+    {
+      "id": 39,
+      "style": "TWO_FLATS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000639",
+      "text": "MAINT A-101 AND FLAT 102",
+      "answer": "ASK",
+      "defect": "BUG-2"
+    },
+    {
+      "id": 40,
+      "style": "TWO_FLATS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000640",
+      "text": "MAINT A-101 AND FLAT NO 102",
+      "answer": "ASK",
+      "defect": "BUG-2"
+    },
+    {
+      "id": 41,
+      "style": "TWO_FLATS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000641",
+      "text": "A-101 & A WING 102",
+      "answer": "ASK",
+      "defect": "BUG-2"
+    },
+    {
+      "id": 42,
+      "style": "TWO_FLATS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000642",
+      "text": "A-101 AND B-101 DEC",
+      "answer": "ASK"
+    },
+    {
+      "id": 43,
+      "style": "TWO_FLATS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000643",
+      "text": "FLAT 102 AND A-101",
+      "answer": "ASK"
+    },
+    {
+      "id": 44,
+      "style": "TWO_FLATS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000644",
+      "text": "C-5,12 MAINT",
+      "answer": "ASK"
+    },
+    {
+      "id": 45,
+      "style": "TWO_FLATS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000645",
+      "text": "BILL 2026-27/000411 AND 000412",
+      "answer": "ASK",
+      "defect": "BUG-2"
+    },
+    {
+      "id": 46,
+      "style": "TWO_FLATS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000646",
+      "text": "BILL 2026-27/000411 & 102",
+      "answer": "ASK",
+      "defect": "BUG-2"
+    },
+    {
+      "id": 47,
+      "style": "TWO_FLATS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000647",
+      "text": "MAINT FOR C-5 TO C-12",
+      "answer": "ASK"
+    },
+    {
+      "id": 48,
+      "style": "TWO_FLATS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000648",
+      "text": "FLAT A 302 EX B-101",
+      "answer": "ASK"
+    },
+    {
+      "id": 49,
+      "style": "TWO_FLATS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000649",
+      "text": "MAINT A-101 + PARKING 12",
+      "answer": "M A-101"
+    },
+    {
+      "id": 50,
+      "style": "WORDS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000650",
+      "text": "PLOT NO 302 SECTOR C 12 MEENA",
+      "answer": "ASK"
+    },
+    {
+      "id": 51,
+      "style": "WORDS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000651",
+      "text": "M/S C 5 STAR CATERERS",
+      "answer": "ASK"
+    },
+    {
+      "id": 52,
+      "style": "WORDS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000652",
+      "text": "MEENA KUMARI B 302",
+      "answer": "ASK"
+    },
+    {
+      "id": 53,
+      "style": "WORDS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000653",
+      "text": "REF N/A 302",
+      "answer": "ASK",
+      "defect": "BUG-5"
+    },
+    {
+      "id": 54,
+      "style": "WORDS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000654",
+      "text": "NEFT MEENA C JOSHI B WING FLAT 302",
+      "answer": "ASK"
+    },
+    {
+      "id": 55,
+      "style": "WORDS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000655",
+      "text": "FLAT-302-A",
+      "answer": "ASK"
+    },
+    {
+      "id": 56,
+      "style": "WORDS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000656",
+      "text": "C 5 DEC 2026",
+      "answer": "ASK"
+    },
+    {
+      "id": 57,
+      "style": "WORDS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000657",
+      "text": "FLAT NO 0302",
+      "answer": "ASK"
+    },
+    {
+      "id": 58,
+      "style": "WORDS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000658",
+      "text": "फ्लैट A-302 रखरखाव",
+      "answer": "M A-302"
+    },
+    {
+      "id": 59,
+      "style": "WORDS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000659",
+      "text": "फ्लॅट क्र. ३०२ ए देखभाल",
+      "answer": "ASK"
+    },
+    {
+      "id": 60,
+      "style": "WORDS",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000660",
+      "text": "UPI/CR/633700000660/MEENA/ABCD/meena@bank/CLEARING DUES B-101",
+      "answer": "M B-101",
+      "kind": "TRANSFER",
+      "defect": "BUG-4"
+    },
+    {
+      "id": 61,
+      "style": "REMEMBERED",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "4500.00",
+      "referenceColumn": "633700000661",
+      "text": "UPI/CR/633700000661/S RAO/ABCD/sunita@bank/DEC",
+      "answer": "M A-302"
+    },
+    {
+      "id": 62,
+      "style": "REMEMBERED",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000662",
+      "text": "UPI/CR/633700000662/S RAO/ABCD/sunita@bank/B-302",
+      "answer": "ASK"
+    },
+    {
+      "id": 63,
+      "style": "REMEMBERED",
+      "society": "court",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000663",
+      "text": "UPI/CR/633700000663/S RAO/ABCD/sunita@bank/302 B WING",
+      "answer": "?",
+      "why": "the remembered payer says A-302, the words say B-302, which is only a weak sign"
+    },
+    {
+      "id": 64,
+      "style": "BOOKS",
+      "society": "court",
+      "date": "2026-12-06",
+      "amount": "4500.00",
+      "referenceColumn": "633700000501",
+      "text": "UPI-MEENA-M@BANK-ABCD0001234-633700000501-MAINT",
+      "answer": "A"
+    },
+    {
+      "id": 65,
+      "style": "BOOKS_ZEROS",
+      "society": "court",
+      "date": "2026-12-06",
+      "amount": "4500.00",
+      "referenceColumn": "0000633700000501",
+      "text": "UPI-MEENA-M@BANK-ABCD0001234-633700000501-MAINT",
+      "answer": "NOT_TICKED"
+    },
+    {
+      "id": 66,
+      "style": "BOOKS_ZEROS",
+      "society": "court",
+      "date": "2026-12-06",
+      "amount": "4500.00",
+      "referenceColumn": "0000633700000501",
+      "text": "UPI-MEENA-M@BANK-ABCD0001234-633700000501-MAINT B-302",
+      "answer": "NOT_TICKED",
+      "defect": "BUG-3"
+    },
+    {
+      "id": 67,
+      "style": "BOOKS_ZEROS",
+      "society": "court",
+      "date": "2026-12-10",
+      "amount": "4500.00",
+      "referenceColumn": "0000633700000501",
+      "text": "UPI-MEENA-M@BANK-ABCD0001234-633700000501-A-302",
+      "answer": "NOT_TICKED",
+      "defect": "BUG-3"
+    },
+    {
+      "id": 68,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000668",
+      "text": "UPI/CR/633700000668/MEENA/ABCD/m@bank/MAINT NOV 1-101",
+      "answer": "M 1-101"
+    },
+    {
+      "id": 69,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000669",
+      "text": "MAINT FLAT 1-12",
+      "answer": "M 1-12"
+    },
+    {
+      "id": 70,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000670",
+      "text": "PAID ON 1-12",
+      "answer": "ASK",
+      "defect": "O-1"
+    },
+    {
+      "id": 71,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000671",
+      "text": "RENT FOR 11-12 2026",
+      "answer": "ASK",
+      "defect": "O-1"
+    },
+    {
+      "id": 72,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000672",
+      "text": "2-3 MONTHS MAINT",
+      "answer": "ASK",
+      "defect": "O-1"
+    },
+    {
+      "id": 73,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000673",
+      "text": "HALL BOOKING 11-12 AM",
+      "answer": "ASK",
+      "defect": "O-1"
+    },
+    {
+      "id": 74,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700000674",
+      "text": "DUES 1-12-26",
+      "answer": "ASK"
+    }
+  ]
+}

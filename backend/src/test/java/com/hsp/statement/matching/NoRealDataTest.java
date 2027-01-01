@@ -30,7 +30,7 @@ class NoRealDataTest {
         List<String> out = new ArrayList<>();
         LONG_NUMBER.matcher(text).results().map(MatchResult::group).filter(n -> !n.contains("0000") && !n.startsWith("555") && !n.contains("555000")).forEach(out::add);
         MOBILE.matcher(text).results().map(MatchResult::group).filter(n -> !n.contains("0000")).forEach(out::add);
-        UPI_HANDLE.matcher(text).results().map(m -> m.group(1).toLowerCase(java.util.Locale.ROOT)).filter(h -> !h.equals("bank") && !h.equals("bankx")).forEach(out::add);
+        UPI_HANDLE.matcher(text).results().map(m -> m.group(1).toLowerCase(java.util.Locale.ROOT)).filter(h -> !h.equals("bank") && !h.equals("bankx") && !h.equals("b") /* a handle that the bank has cut */).forEach(out::add);
         IFSC.matcher(text).results().map(m -> m.group(1)).filter(b -> !List.of("ABCD", "XABC", "SETL").contains(b)).forEach(out::add);
         return out;
     }

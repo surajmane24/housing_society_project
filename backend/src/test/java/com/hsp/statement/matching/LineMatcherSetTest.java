@@ -59,7 +59,7 @@ class LineMatcherSetTest {
     }
 
     /** @param raw the same facts, to add the twins of one case */
-    private record Society(MatchFacts facts, Map<UUID, String> names, Function<Map<String, List<Twin>>, MatchFacts> raw) {
+    record Society(MatchFacts facts, Map<UUID, String> names, Function<Map<String, List<Twin>>, MatchFacts> raw) {
 
         Society with(JsonNode c) {
             List<TwinCase> cases = MatchSet.twins(c);
@@ -77,7 +77,7 @@ class LineMatcherSetTest {
     }
 
     /** @param shuffle the order of flats and payments; the answer must not depend on it */
-    private static Society society(JsonNode s, LocalDate today, long shuffle) {
+    static Society society(JsonNode s, LocalDate today, long shuffle) {
         Map<UUID, String> names = new HashMap<>();
         List<FlatFacts> flats = new ArrayList<>();
         for (JsonNode f : s.path("flats")) {
@@ -114,7 +114,7 @@ class LineMatcherSetTest {
         return new Society(facts.apply(Map.of()), names, facts);
     }
 
-    private static MatchLine line(JsonNode c) {
+    static MatchLine line(JsonNode c) {
         return new MatchLine(id("case"), STATEMENT, LocalDate.parse(c.path("date").asString()), new BigDecimal(c.path("amount").asString()),
                 LineTexts.of(c.path("text").asString(), text(c.path("referenceColumn"))), null, MatchSet.chosen(c).stream().map(p -> new Part(id(p.flat()), p.amount())).toList(),
                 MatchSet.instant(c.path("chosenAt")));
