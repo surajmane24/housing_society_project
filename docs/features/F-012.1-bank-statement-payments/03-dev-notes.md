@@ -21,7 +21,8 @@ The design was approved by the product owner on 2027-01-01, with four choices: a
 - [x] T-10 recording (E20 to E23)
 - [x] T-11 remembered payers, reversals (E24, E25)
 - [x] T-12 clean-up job, log test, audit test
-- [ ] T-13 to T-18: part 2b. T-19 waits for Q12
+- [x] T-12a to T-15 (part 2b, first half), T-16 to T-18 (second half, sections 23 to 29)
+- [ ] T-19: waits for two anonymous statements (Q12)
 
 ## 2. The two tests that could hold up a merge
 
@@ -344,3 +345,118 @@ In Chromium against an own server with made-up data. A script opened every state
 | AC-11.9 | ✅ for the four screens; ⚠️ S-65 in T-16 | Key tests, section 20 |
 
 **Self-check list:** (1) Every viewer: no new address and no new field for a resident; the menu item needs `PAYMENTS_MANAGE`. (2) Trap list: answers of the test set before the rule; only the five places of 14.5 wait; no rule of the matching in the browser; the file is sent in the body, its name never in an address. (3) Deviations: section 19, none against the permission table. (4) Inputs: amounts and references through zod, hostile bank text in tests and in the browser. (5) Screens: section 20. (6) Nothing weakened: section 18. (7) Clean push: section 21.
+
+---
+
+# Part 2b, second half: T-16 to T-18
+
+## 23. What each task built
+
+| Task | Status | What | Where |
+|---|---|---|---|
+| T-16 | ✅ | S-65: account, period and sum, five tabs with counts, search, every action of a line (choose, divide, reference, name, tick, set aside, bring back, "It is this receipt"), and the recording in steps with its result. One flat in `FlatPicker`. The origin on the payment page. The payment form filled for a cheque. S-64 leads to S-65 after saving, a row of S-63 leads there too | `web/src/components/statements`, `bank-statements/[id]/page.tsx`, `CountTabs`, `FormDialog`, commit `cac982c8` |
+| T-17 | ✅ | The worked example in Chromium with an `.xlsx`, at 1280 and at 390 px; the whole way with the keyboard alone, with a Tab walk over every control of S-64 and S-65 | `web/e2e/bank-statements.spec.ts`, `statement-world.ts`, `xlsx.ts`, commit `34c7b5ea` |
+| T-18 | ⚠️ finding F-9 | Time and memory of the largest statement measured; three slow places repaired without a change of a rule; the README section "Bank statements" | `StatementSpeedIT`, `README.md` |
+
+**Repaired in T-18, the answers stay the same:**
+
+1. `ResidentAccessService.summaries` loaded each person with a query of its own. It is now one query for each 1,000 people. Bills, payments, expenses and flats use it too, so look at the names and numbers there.
+2. `MatchFacts` worked out for each line which flats owe its amount and sorted the flats by label. Both are now worked out once.
+3. `StatementLineRepository.findWithReference` and `findOpenWithReference` asked for the typed and the read reference in one "or". They are now two questions, one for each index. A typed reference still replaces the read one.
+
+## 24. Existing tests that changed, and why
+
+| Test | Change | Why |
+|---|---|---|
+| `UploadStatementScreen.test.tsx` | "The statement is saved" is now the way to `/bank-statements/[id]` | S-64 leads to S-65, as the design says |
+
+Nothing was deleted, switched off or loosened.
+
+## 25. Finding for the architect
+
+| # | Finding | For |
+|---|---|---|
+| F-9 | **R-12 is not met for the largest statement (5,000 lines, 2,000 flats).** Matching takes more than the 2 seconds of R-12, also after the repairs. When a receipt is reversed in that moment, the reversal holds the billing lock and waits for the lines; a payment pressed at the same moment can then be refused with "Billing is busy" after 3 seconds. Nothing is lost or counted twice, and the next press works. Without a reversal at that moment payments do not wait. The cure named in the design is a matching in steps of 500 lines; that changes how the lines are locked, so it was not built without the architect. A statement of 1,000 lines in the same society stayed inside both limits and nobody was refused. `StatementSpeedIT` therefore allows that refusal (409) and no other failure. When F-9 is repaired, it must allow 200 and 201 only, and no wait of 3 seconds | architect, then the developer |
+
+F-5 is still open for the product owner, with Q12.
+
+## 26. Deviations and points for the next stages
+
+| # | What | For |
+|---|---|---|
+| 34 | The link to the payment form of a cheque holds flat, amount, day, mode and cheque number in the address. The design asks for the filled form, but its rule also says that nothing of a line goes into an address. There is no name, bank text or UPI ID in it | architect, to confirm |
+| 35 | The cheque date stays empty on purpose (the statement does not know it), and the form has no way back to the statement | architect, to see |
+| 36 | "It is this receipt" is not offered when that receipt was reversed or has another amount | tester |
+| 37 | Dividing is offered only for a transfer, and no flat is chosen for cash, because HSP does not record these lines (AC-6.5) | tester |
+| 38 | After "changed by someone else" the dialog takes no second press; the line is read again. Every refused press and every change of money reads the statement again | tester |
+| 39 | The recording goes on only while the page is open. When it was left, "Record" goes on with what is open | architect, to see |
+| 40 | When earlier lines of the same statement already settle the dues of a flat, the line says "Earlier lines of this statement for the flat are counted in." | tester |
+| 41 | A file whose lines are all known still becomes a statement with no lines, and S-65 says so | architect, to see |
+| 42 | "They are still open" in the result follows AC-7.4, although a line that is refused because it is in the books turns to "Already recorded" at the next matching | tester |
+| 43 | The focus stays in the recording panel after each step; the walk with the keyboard showed that it was lost | – |
+| 44 | The texts of S-65 in Hindi and Marathi are drafts of the developer, like number 33 | product owner |
+
+## 27. Screens looked at
+
+In Chromium, against an own server with made-up data, at **1280 and 390 px**. In **en, hi and mr:** the tabs of S-65 and the states of the recording. In at least one language: the dialogs for flat, dividing (also with `1e2`), reference, name, name of a divided line, setting aside and recording; a divided and a reversed line; the recording while it goes on, busy, with a fault and a failed line, with a fault and no failed line, without a connection, finished with its three sentences; S-63; the columns of S-64; the filled cheque form; the origin on the payment page.
+
+**Repaired after looking:** the rows stand at the top, the buttons of a line are not grey on a phone, the link of a receipt does not break, and a statement without a new line has its own text.
+
+## 28. Test results
+
+| Where | What | Result |
+|---|---|---|
+| Local, T-16 and T-17 | full runs of web, shared and phone (487); lint, types, format | green |
+| Local, browser | `bank-statements` 3, `billing` 3 | green |
+| GitHub 53180332657 | T-16 and T-17 | ten of ten green |
+| Local, T-18 | all tests of `com.hsp.statement` and `com.hsp.people`, `GuardRailRulesTest`, `RequestListRulesTest`; then the tests of flats, bills, payments and expenses that use `summaries` | green |
+| GitHub, last commit | T-18 and these notes | see the report of this stage |
+
+**Not run:** the full backend suite locally (GitHub runs it); a real statement (Q12, T-19); a browser other than Chromium; a screen reader; a real phone; the measurements on a server like the real one.
+
+## 29. Self-verification of the whole feature
+
+"API" = on the server, "screen" = component test or browser test. `Screen` = `StatementScreen.test.tsx`, `Browser` = `bank-statements.spec.ts`.
+
+| ID | Status | Evidence |
+|---|---|---|
+| AC-1.1 to AC-1.3 | ✅ | `BankAccountIT`; `StatementLists.test.tsx` |
+| AC-1.4 | ✅ | `UploadStatementScreen.test.tsx` |
+| AC-2.1 to AC-2.7 | ✅ | `StatementPreviewIT`, `StatementKnownLinesIT`, `UploadStatementScreen.test.tsx`; Browser with an `.xlsx` |
+| AC-3.1 to AC-3.5 | ✅ | `StatementPreviewIT`; figures and balance warning on S-64 |
+| AC-3.6 | ✅ | `StatementMatchIT.otherPaymentsOfTheBooksAsk`, `LineRecorderIT.whatChangedMeanwhileIsNotRecorded` |
+| AC-4.1, AC-4.2 | ✅ | `StatementKnownLinesIT`; Screen "a file without a new line" |
+| AC-4.3 to AC-4.6 | ✅ | `StatementMatchIT`, `LineRecorderIT`; Screen "a line that is in the books already says so" |
+| AC-4.7 | ✅ | `StatementMatchIT`; Screen "matches the lines once before it reads them" |
+| AC-5.1 to AC-5.6 | ✅ | `StatementMatchIT.everyLineOfTheSampleIsWhatTheWorkedExampleSays`, `LineMatcherTest`, `LineMatcherSetTest`; Browser |
+| AC-5.7 | ✅ | Screen, two tests |
+| AC-5.8 | ✅ | `StatementMatchIT.openLinesFollowTheDataOfTheSociety` |
+| AC-6.1 to AC-6.4 | ✅ | `StatementLineChangeIT`, `StatementMatchIT`; Screen; Browser |
+| AC-6.5 | ✅ | `LineRecorderIT.chequeAndCashLinesAreNeverReady`; Screen; `RecordPaymentScreen.test.tsx` "opened for a cheque of a bank statement" |
+| AC-6.6 | ✅ | `StatementLineChangeIT`; Screen, set aside and bring back |
+| AC-6.7 | ✅ | `StatementLineChangeIT`: each choice is stored at once |
+| AC-6.8 | ✅ | `StatementLineChangeIT`; Screen (number 38) |
+| AC-7.1 to AC-7.3 | ✅ | `LineRecorderIT`; Screen, run tests; Browser |
+| AC-7.4 | ✅ | `LineRecorderIT`, `LineFaultIT`; Screen, three sentences |
+| AC-7.5, AC-7.8 | ✅ | `RecordOnceIT`; Screen, double press and lost connection |
+| AC-7.6 | ✅ while lines are recorded, ⚠️ while the largest statement is matched (F-9) | `RecordLockIT`, `BillingWaitIT`; `StatementSpeedIT` |
+| AC-7.7 | ✅ | `StatementMatchIT`; `PaymentScreen.test.tsx`; Browser |
+| AC-8.1 to AC-8.4, AC-8.6 | ✅ | `RememberedPayerIT` |
+| AC-8.5 | ✅ | `RememberedPayerIT`; S-67, `StatementLists.test.tsx` |
+| AC-8.7 | ✅ | `StatementSchemaIT.theCleanUpTakesTheTextsAndKeepsTheMoney` |
+| AC-9.1 to AC-9.3 | ✅ | `RememberedPayerIT`; Screen, reversed line; Browser |
+| AC-9.4 | ✅ | build rule `STATEMENT_STAYS_ALONE` |
+| AC-10.1 to AC-10.4 | ✅ | `StatementMatchIT.theListIsNewestFirstWithTheGaps`, `StatementGapsTest`, `StatementLineChangeIT.aStatementIsDeletedWithItsTexts`; `StatementLists.test.tsx` |
+| AC-11.1 | ✅ | `StatementPermissionMatrixIT`; `PaymentScreen.test.tsx`: the origin is not asked for without the right |
+| AC-11.2 | ✅ | `StatementPreviewIT`, `StatementKnownLinesIT` |
+| AC-11.3 | ✅ | `StatementLogIT.withoutItsTextsALineIsStillKnown`, `StatementSchemaIT` |
+| AC-11.4 | ✅ | `LineRecorderIT.residentsReadNoBankText` |
+| AC-11.5, AC-11.6 | ✅ | `StatementLogIT` |
+| AC-11.7 | ✅ | `StatementPreviewIT`; Screen, first line test |
+| AC-11.8 | ✅ | `StatementPreviewIT`, `StatementFileGateTest`; the memory was measured and fits (README) |
+| AC-11.9 | ✅, texts are drafts (33, 44) | key tests of the texts; sections 20 and 27 |
+| AC-12.1, AC-12.2 | ⚠️ **made-up lines only** | `LineMatcherSetTest`; real lines with T-19 |
+| AC-12.3, AC-12.4 | ✅ | `MatchSetCoverageTest`, `NoRealDataTest` |
+| AC-12.5 | ✅ on a laptop; on GitHub with the run of the last commit | `StatementSpeedIT` |
+
+**Self-check list:** (1) Every viewer: no new address for a resident; the origin of a payment is asked for and shown only to who may record payments. (2) Trap list: after `LINE_FAULT` the run is read again and nothing is asked by itself; failed, changed and taken-over lines are three sentences; a divided line shows no single owner; the hint of Q28 stands before typing; no rule of the matching in the browser. (3) Deviations: section 26, none against the permission table; number 34 needs the word of the architect. (4) Inputs: `1e2`, wrong sums and hostile bank text in the component tests. (5) Screens: section 27. (6) Nothing weakened: section 24; the new `StatementSpeedIT` allows one refusal that the design does not want (F-9). (7) Clean push: see `HANDOFF.md`.

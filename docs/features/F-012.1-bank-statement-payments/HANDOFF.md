@@ -447,3 +447,63 @@
 > 4. Your task: T-16 (S-65 with all actions and the run, `CountTabs`, one flat in `FlatPicker`, the origin on the payment page, the filled cheque form, the links from S-63 and S-64), T-17 (browser test of the worked example), T-18 (measurements, README). One commit per task, each pushed. T-19 waits for Q12.
 > 5. Watch out: after `LINE_FAULT` the screen does not ask again by itself and does not claim that a recorded line failed. A divided line never shows one owner's name for every receipt. Texts in en, hi and mr; every screen at 390 and 1280 px; bank text is plain text everywhere; no rule of the matching in the browser; no real bank statement in the repository.
 > 6. Finish with `plan-check`, `handoff` (→ tester) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2027-01-02 — Developer → Tester (part 2b, second half: T-16 to T-18, the feature is complete except T-19)
+
+**Status: Dev done.** Plan check: F-012.1 in scope ✅, dependencies Done ✅, branch `feature/F-012.1-bank-statement-payments` ✅.
+
+### What was done
+
+- T-16 `cac982c8`: the screen of a statement (S-65) with every action and the recording, the origin on the payment page, the filled payment form of a cheque, the links from S-63 and S-64.
+- T-17 `34c7b5ea`: browser test of the worked example with an `.xlsx`, at both widths, and the whole way with the keyboard alone.
+- T-18 `fc234d8a`: the largest statement measured, three slow places repaired without a change of a rule, README section "Bank statements".
+- GitHub run 53180332657 (T-16, T-17) is green in all ten jobs. Check the run of the last commit before you start.
+
+### How to run it
+
+- Backend tests: `./mvnw -o verify -DskipUnitTests=true -Dit.test='com.hsp.statement.**'` in `backend`. `StatementSpeedIT` takes a few minutes.
+- Browser: `pnpm --filter @hsp/web e2e bank-statements` with the `E2E_*` settings of `web/README.md`. `web/e2e/statement-world.ts` makes the society, flats and dues and cleans up after itself.
+- The sample: `packages/shared/test-fixtures/bank-statement/` (`.xlsx`, `.csv`, `expected.json`). All of it is made up.
+
+### What the tester must look at
+
+1. **F-004 and F-006 changed behaviour and need a regression check.** Cancelling a bill, a month or a charge, the billing settings and the charge heads now wait up to 3 seconds for the billing lock instead of refusing at once. A manual bill run still refuses at once.
+2. **The screens of T-0 (B-129, B-131, B-133) have not been looked at by anybody since their repair:** my dues, the account of a flat, bills, my bills and bill runs at 390 and 1280 px, and a list that a limit refuses.
+3. **Read `match-cases.json` independently:** the developer wrote both the lines and their answers. Ask for each line which flat a person would choose, before you look at the answer.
+4. **Names and numbers of people on bills, payments, expenses and flats:** their query changed in T-18 (`summaries`). The mobile number must be masked for the same people as before.
+5. The same reference typed by hand on one line and read on another: its query changed in T-18 too.
+6. The deviations 34 to 44 in section 26 of the notes, above all 36 to 38, 40 and 42.
+7. AC-12.1 and AC-12.2 are proven with **made-up lines only**. The test report must say so until T-19.
+
+**Least sure about:** how S-65 feels on a real phone; the Hindi and Marathi texts; two people who work on one statement at the same time, which was tested on the server but not with two browsers.
+
+### Open questions / blockers
+
+- **F-9 → architect** (section 25 of the notes): with the largest statement, a payment can be refused once with "Billing is busy". It does not stop the tester. It should be decided before the sign-off.
+- Deviation 34 → architect: the link to the payment form of a cheque holds its amount, day and cheque number.
+- Q12 → product owner: two real statements, made anonymous (T-19). Somebody who speaks Hindi and Marathi should read the texts (33, 44).
+- F-4: `NoticeTimingIT` was red once; its cause is not known → manager.
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, as soon as the GitHub run of the last commit is green. F-9 can go to the architect at the same time |
+| **Command** | `/next-step F-012.1` (→ tester) |
+| **Waiting on you** | Nothing blocks. Q12: two real statements, made anonymous, for T-19. Q1 to Q29 are used as defaults |
+
+**Copy-paste prompt:**
+
+> Use the **tester** agent for **F-012.1 Bank statement upload and payment matching** (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md`, sections 7, 10, 13 and 14 → `03-dev-notes.md`, sections 23 to 29 → the last note in `HANDOFF.md`.
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. Merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
+> 3. Check before starting: the last GitHub run of the branch is green and the working tree is clean. If not, stop and report.
+> 4. Your task: test every acceptance criterion, and the seven points under "What the tester must look at": the regression of F-004 and F-006, the screens of T-0, and your own reading of `match-cases.json` come first.
+> 5. Do not put real bank data into the repository, and say in the report that the matching is proven with made-up lines only.
+> 6. Write `04-test-report.md`, then finish with `plan-check`, `handoff` (→ security tester, or developer when there are defects) and your own ▶ START NEXT AGENT block.
