@@ -63,7 +63,7 @@ public class BillingSettingsService {
 
     @Transactional
     public BillingSettingsView save(CurrentUser caller, BillingSettingsUpdate request) {
-        lock.acquire();
+        lock.acquireWaiting();
         callers.requireStillAllowed(caller, Permission.BILLING_MANAGE);
         Optional<BillingSettings> existing = settings.findFirstBy();
         if (existing.isPresent() != (request.version() != null)) {

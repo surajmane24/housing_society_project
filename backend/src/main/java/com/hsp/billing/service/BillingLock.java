@@ -32,7 +32,7 @@ public class BillingLock {
         return "billing:" + SocietyContext.require();
     }
 
-    /** Takes the lock or answers {@code BILLING_BUSY}. Needs a running transaction (trap 5). */
+    /** For a manual bill run only: takes the lock or answers {@code BILLING_BUSY} at once, because a run never queues behind another one. Needs a running transaction (trap 5). */
     public void acquire() {
         if (!tryAcquire()) {
             throw new HspException(ErrorCode.BILLING_BUSY, "Billing lock of the society is held");
@@ -40,8 +40,9 @@ public class BillingLock {
     }
 
     /**
-     * F-005 (D-2, trap 12): for payments, reversals and opening balances. Tries every 100 ms for at most 3 seconds, then answers
-     * {@code BILLING_BUSY}. It never uses the blocking {@code pg_advisory_xact_lock}: a waiting request would hold a connection
+     * For every other billing write: payments, reversals, waivers, charges and opening balances (F-005 D-2, trap 12), and since F-012.1 (ADR-013, remark of 2027-01-01)
+     * also cancellations, the settings and the charge heads, so that a record run that takes the lock line by line lets them in. Tries every 100 ms for at most 3 seconds,
+     * then answers {@code BILLING_BUSY}. It never uses the blocking {@code pg_advisory_xact_lock}: a waiting request would hold a connection
      * and could not be given up. B-120: only a few requests of a society wait, the next one gets the answer at once.
      */
     public void acquireWaiting() {

@@ -60,7 +60,7 @@ public class BillCancelService {
 
     @Transactional
     public BillDetails cancel(CurrentUser caller, UUID id, String reason, Long version) {
-        lock.acquire();
+        lock.acquireWaiting();
         callers.requireStillAllowed(caller, Permission.BILLING_MANAGE);
         Bill b = bills.findWithLinesById(id).orElseThrow(() -> new NotFoundException("Bill not found"));
         b.requireVersion(version);
@@ -78,7 +78,7 @@ public class BillCancelService {
         if (!month.equals(confirm)) {
             throw new HspException(ErrorCode.VALIDATION_FAILED, "1 field(s) are invalid", List.of(new FieldViolation("confirmMonth", "validation.confirmMonth")), 1);
         }
-        lock.acquire();
+        lock.acquireWaiting();
         callers.requireStillAllowed(caller, Permission.BILLING_MANAGE);
         LocalDate first = BillingCalendar.toDate(month);
         List<Bill> live = bills.findByBillingMonthAndStatusAndKind(first, BillStatus.ISSUED, BillKind.MONTHLY);
@@ -92,7 +92,7 @@ public class BillCancelService {
      */
     @Transactional
     public void cancelCharge(CurrentUser caller, UUID chargeId, String reason, int confirmLiveBills) {
-        lock.acquire();
+        lock.acquireWaiting();
         callers.requireStillAllowed(caller, Permission.BILLING_MANAGE);
         OneTimeCharge charge = charges.findById(chargeId).orElseThrow(() -> new NotFoundException("Charge not found"));
         List<Bill> live = bills.findByOneTimeChargeIdAndStatus(chargeId, BillStatus.ISSUED);

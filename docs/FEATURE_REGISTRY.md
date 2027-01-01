@@ -319,7 +319,7 @@
 | Item | What it is for | Where | Added by |
 |---|---|---|---|
 | `ChargeService.issue` | The only writer of bills and bill numbers (gapless per financial year, needs the billing lock); any planner (monthly, later penalties and one-time charges) hands it `BillDraft`s | `com.hsp.billing.service` | F-004 T-12 (ADR-013) |
-| `BillingLock` | Per-society billing lock (`AdvisoryLock`, `BILLING_BUSY`), first call of every billing write | `com.hsp.billing.service` | F-004 T-5 |
+| `BillingLock` | Per-society billing lock (`AdvisoryLock`, `BILLING_BUSY`), first call of every billing write. `acquire()` refuses at once and is only for a bill run that a person starts; everything else a person waits for takes `acquireWaiting()` (F-012.1 T-12b) | `com.hsp.billing.service` | F-004 T-5 |
 | `BillingPlanner`, `ChargeCalculator` | Pure-reads planner for a month and the half-up money rule | `com.hsp.billing.service` | F-004 T-11 |
 | `BillCancellationPolicy` | Extension point: a bean may refuse a cancel (`BILL_HAS_PAYMENT`), F-005 adds "has a payment" | `com.hsp.billing.service` | F-004 T-14 |
 | `FlatBillingFacts` | Billing's only door to flats, owners, occupancy and who may see which bills | `com.hsp.flat.service` | F-004 T-6 |

@@ -63,16 +63,14 @@ class OpeningBalanceTimingIT extends AbstractIntegrationTest {
         try {
             Future<Saved> running = one.submit(() -> save(admin, change));
             int busy = 0;
-            for (int i = 0; busy != 409 && !running.isDone(); i++) {
-                // not before some lock is held: a society has at most 30 charge heads, and a fast machine makes them all before the save comes to its lock
+            while (busy != 409 && !running.isDone()) {
+                // not before some lock is held; a manual bill run is the one billing write that does not wait for it (ADR-013, remark of 2027-01-01)
                 while (count("select count(*) from pg_locks where locktype = 'advisory' and granted") == 0 && !running.isDone()) {
                     Thread.sleep(5);
                 }
-                MockHttpServletResponse r = head(api, admin, "Before " + i, i + 1);
-                busy = r.getStatus();
-                if (busy == 409) {
-                    assertThat(r.getContentAsString()).contains("BILLING_BUSY");
-                }
+                MockHttpServletResponse r = api.post(admin, "/api/v1/bill-runs", "{\"month\":\"2025-01\"}").andReturn().getResponse();
+                assertThat(r.getContentAsString()).as("before the save has the lock the run only misses its settings").containsAnyOf("BILLING_BUSY", "BILLING_NOT_READY");
+                busy = r.getContentAsString().contains("BILLING_BUSY") ? r.getStatus() : 0;
             }
             assertThat(busy).as("another billing write of the same society during the save").isEqualTo(409);
             Saved elsewhere = save(other, otherChange);
@@ -138,7 +136,7 @@ class OpeningBalanceTimingIT extends AbstractIntegrationTest {
         return new Saved(r.getStatus(), (System.nanoTime() - t) / 1_000_000, r.getContentAsString());
     }
 
-    /** Any other billing write: it takes the lock at once or answers "busy", it never waits. */
+    /** Another billing write. */
     private static MockHttpServletResponse head(PaymentsApi api, LoggedIn admin, String name, int order) throws Exception {
         return api.createHead(admin, name, "PER_SQFT", "ALL_FLATS", order, "2.75", null, null).andReturn().getResponse();
     }

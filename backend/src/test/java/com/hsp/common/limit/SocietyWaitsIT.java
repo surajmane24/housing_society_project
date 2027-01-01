@@ -213,6 +213,11 @@ class SocietyWaitsIT extends AbstractIntegrationTest {
             MockHttpServletResponse busy = bills(admin);
             assertThat(busy.getStatus()).isEqualTo(409);
             assertThat((String) JsonPath.read(busy.getContentAsString(), "$.code")).isEqualTo("BILLING_BUSY");
+            long from = System.nanoTime();
+            MockHttpServletResponse setup = send(admin, put("/api/v1/billing-settings")
+                    .content("{\"autoBilling\":false,\"firstBillingMonth\":null,\"billDay\":1,\"dueDays\":15,\"billNote\":null,\"version\":null}"));
+            assertThat((String) JsonPath.read(setup.getContentAsString(), "$.code")).as("a change of the billing set-up waits in the same places (F-012.1 T-12b)").isEqualTo("BILLING_BUSY");
+            assertThat((System.nanoTime() - from) / 1_000_000).as("ms; refused at once").isLessThan(2_000);
             assertThat(change(admin, Change.PEOPLE_AND_FLATS, "A").getStatus()).as("its lock is free").isEqualTo(201);
             assertThat(waits.waiting(society)).isEqualTo(3);
             held.rollback();

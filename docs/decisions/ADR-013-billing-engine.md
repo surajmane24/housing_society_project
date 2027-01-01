@@ -53,7 +53,7 @@ Design: `docs/features/F-006-extra-charges/02-design.md` (D-1 to D-4, sections 4
 | Title, category and description only on the charge | Every resident read would need the charge row, which also holds the totals of all flats |
 
 ## Amended 2027-01-01 (F-012.1 design, architect)
-Design: `docs/features/F-012.1-bank-statement-payments/02-design.md` section 14.5 (decision A-7). Designed, not built; task T-12b of F-012.1.
+Design: `docs/features/F-012.1-bank-statement-payments/02-design.md` section 14.5 (decision A-7). Built with task T-12b of F-012.1; proved by `BillingWaitIT`, `RecordLockIT` and `SocietyWaitsIT`.
 - **Lock: cancellations and set-up changes wait.** Cancelling a bill, a month or a one-time charge, saving the billing settings and every change of the charge heads (heads, rates, selected flats) use `BillingLock.acquireWaiting()`: up to 3 seconds, then `BILLING_BUSY`. This replaces "busy = 409 at once" of point 3 for these writes, and the sentences "set-up, runs and cancellations still refuse at once" (2026-12-20) and "cancelling a charge refuses at once, like every cancellation" (2026-12-23).
 - **Runs do not wait.** A manual bill run still refuses at once, and the automatic run still skips and tries again at its next check: a run is long, and a second one must never queue behind the first.
 - **Why:** since F-012.1 a holder of the lock can be a record run that takes and frees the lock once for each line, for a minute or longer. A request that does not wait is refused whenever the lock is held in the moment of the press, and the run cannot pause for somebody it does not see. A request that waits gets the lock after one line (AC-7.6 of F-012.1).

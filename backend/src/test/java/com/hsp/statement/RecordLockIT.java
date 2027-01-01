@@ -50,7 +50,6 @@ class RecordLockIT extends AbstractIntegrationTest {
         ChargesApi charges = new ChargesApi(mvc);
         String form = ChargesApi.fixed("Lift repair", "250.00", LocalDate.of(2026, 12, 31), flat);
         String token = charges.token(colleague, form);
-        int refused = 0;
         List<Long> waits = new ArrayList<>();
         long began = System.nanoTime();
         try (ExecutorService pool = Executors.newSingleThreadExecutor()) {
@@ -67,14 +66,15 @@ class RecordLockIT extends AbstractIntegrationTest {
                 waits.add(timed(() -> w.api.pay(colleague, StatementsApi.form(w.flats.get("A-301"), "5000." + (10 + n), "UPI", LocalDate.of(2026, 12, 10), "TYPED000" + (10 + n), null, null, null, "Somebody", null)), 201));
             }
             waits.add(timed(() -> charges.issue(colleague, UUID.randomUUID().toString(), form, token), 201));
-            // cancelling a bill does not wait for the lock: F-004 (its D-2) answers "billing is busy" at once, as it always did. So the colleague presses again
+            // the changes of bills wait as well (T-12b): each one works at the first press
             String bill = w.owner.queryForObject("select id::text from bill where flat_id = ?::uuid", String.class, flat);
             String cancel = "{\"reason\":\"Wrong amount\",\"version\":" + body(w.api.get(colleague, "/api/v1/bills/" + bill)).get("version") + "}";
-            while (w.api.post(colleague, "/api/v1/bills/" + bill + "/cancel", cancel).andReturn().getResponse().getStatus() != 200) {
-                refused++;
-                assertThat(refused).as("presses").isLessThan(40);
-                Thread.sleep(100);
-            }
+            long cancelled = timed(() -> w.api.post(colleague, "/api/v1/bills/" + bill + "/cancel", cancel), 200);
+            long saved = timed(() -> w.api.put(colleague, "/api/v1/billing-settings",
+                    "{\"autoBilling\":false,\"firstBillingMonth\":\"2026-12\",\"billDay\":2,\"dueDays\":15,\"billNote\":null,\"version\":0}"), 200);
+            long head = timed(() -> w.api.createHead(colleague, "Sinking fund", "FIXED_PER_FLAT", "ALL_FLATS", 2, "10.00", "10.00", null), 201);
+            waits.addAll(List.of(cancelled, saved, head));
+            System.out.println("F-012.1 beside a run: a bill cancelled in " + cancelled + " ms, the settings saved in " + saved + " ms, a charge head made in " + head + " ms, each at the first press");
             assertThat(record.isDone()).as("the run was still going on, or the test shows nothing").isFalse();
             JsonNode end = record.get();
             assertThat(end.get("recordedLines").asInt()).isEqualTo(LINE_COUNT);
@@ -82,7 +82,7 @@ class RecordLockIT extends AbstractIntegrationTest {
         }
         w.booksAreRight();
         long longest = waits.stream().mapToLong(Long::longValue).max().orElseThrow();
-        System.out.println("F-012.1 500 lines in " + (System.nanoTime() - began) / 1_000_000 + " ms; 50 payments and a charge beside it, the longest took " + longest + " ms; a bill was cancelled after " + refused + " refusals");
+        System.out.println("F-012.1 500 lines in " + (System.nanoTime() - began) / 1_000_000 + " ms; 50 payments, a charge and three changes of bills beside it, the longest took " + longest + " ms");
         assertThat(longest).isLessThan(3000);
     }
 

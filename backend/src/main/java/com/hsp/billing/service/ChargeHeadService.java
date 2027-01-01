@@ -321,7 +321,7 @@ public class ChargeHeadService {
     // ------------------------------------------------------------------------------------------------------ helpers
 
     private void enter(CurrentUser caller) {
-        lock.acquire();
+        lock.acquireWaiting();
         callers.requireStillAllowed(caller, Permission.BILLING_MANAGE);
     }
 
