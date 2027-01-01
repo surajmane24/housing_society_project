@@ -32,6 +32,8 @@ export const MENU: readonly MenuItem[] = [
   { labelKey: 'menu.flats', path: '/flats', permission: 'FLATS_VIEW' },
   { labelKey: 'menu.wings', path: '/wings', permission: 'FLATS_VIEW' },
   { labelKey: 'menu.billing', path: '/bills', permission: 'BILLS_VIEW' },
+  // beside billing with its payments (F-012.1); the web shows the number of open lines with it
+  { labelKey: 'menu.bankStatements', path: '/bank-statements', permission: 'PAYMENTS_MANAGE', webOnly: true },
   { labelKey: 'menu.expenses', path: '/expenses', permission: 'EXPENSES_VIEW' },
   { labelKey: 'menu.reports', path: '/reports', permission: ['DUES_VIEW', 'COMPLAINTS_MANAGE'], webOnly: true },
   { labelKey: 'menu.importFlats', path: '/flats/import', permission: 'FLATS_IMPORT', webOnly: true },

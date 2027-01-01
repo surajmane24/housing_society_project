@@ -21,6 +21,7 @@ export function ListPage<T>({
   columns = [],
   rowKey = () => '',
   renderRows,
+  noteBelow,
   data,
   isPending,
   isFetching,
@@ -45,6 +46,8 @@ export function ListPage<T>({
   rowKey?: (row: T) => string;
   /** Another look than a table, e.g. the cards of a feed; everything else of the page stays the same. */
   renderRows?: (rows: T[]) => ReactNode;
+  /** See `DataTable`. */
+  noteBelow?: (row: T) => ReactNode;
   data: { items: T[]; totalItems: number } | undefined;
   isPending: boolean;
   isFetching?: boolean;
@@ -100,6 +103,7 @@ export function ListPage<T>({
                 sort={sort}
                 {...(onSort ? { onSort } : {})}
                 busy={Boolean(isFetching)}
+                noteBelow={noteBelow}
               />
             )}
             <Pagination page={page} size={size} totalItems={data.totalItems} onPage={onPage} />

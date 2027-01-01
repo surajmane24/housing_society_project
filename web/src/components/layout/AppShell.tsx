@@ -1,7 +1,8 @@
 'use client';
 
-import { useMe } from '@hsp/shared/api';
+import { useMe, useOpenStatementLines } from '@hsp/shared/api';
 import { visibleMenu } from '@hsp/shared/auth';
+import { formatUnreadCount } from '@hsp/shared/format';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -45,6 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     )}
                   >
                     {t(item.labelKey)}
+                    {item.path === '/bank-statements' && <OpenStatementLines />}
                   </Link>
                 );
               })}
@@ -53,5 +55,24 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto max-w-4xl px-4 py-6">{children}</main>
     </div>
+  );
+}
+
+/** AC-10.4: how many lines of all statements nobody has dealt with yet; nothing when there are none or the number is not known. */
+function OpenStatementLines() {
+  const { t } = useTranslation();
+  const count = useOpenStatementLines(useHspClient(), true).data ?? 0;
+  if (count === 0) return null;
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="bg-primary text-primary-foreground ml-1 rounded-full px-1.5 text-xs font-semibold"
+        data-testid="open-lines"
+      >
+        {formatUnreadCount(count)}
+      </span>{' '}
+      <span className="sr-only">({t('statements.menuOpen', { count })})</span>
+    </>
   );
 }

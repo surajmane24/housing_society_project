@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
@@ -42,6 +42,7 @@ export function DataTable<T>({
   onSort,
   busy,
   total,
+  noteBelow,
 }: {
   columns: Column<T>[];
   rows: T[];
@@ -51,6 +52,8 @@ export function DataTable<T>({
   busy?: boolean;
   /** A last row in bold with the totals the server sent; nothing is added up here. */
   total?: T;
+  /** A note over the whole width between this row and the next one, such as days that no statement covers; null: none. */
+  noteBelow?: ((row: T) => ReactNode) | undefined;
 }) {
   const { t } = useTranslation();
   const hiddenOnSmall = (c: Column<T>) => Boolean(c.hideOnSmall || c.stackOnSmall);
@@ -92,45 +95,51 @@ export function DataTable<T>({
         </TableHeader>
         <TableBody>
           {(total === undefined ? rows : [...rows, total]).map((row) => (
-            <TableRow
-              key={rowKey(row)}
-              {...(row === total ? { className: 'font-semibold', 'data-testid': 'total-row' } : {})}
-            >
-              {columns.map((c, index) => (
-                <TableCell
-                  key={c.key}
-                  // long unbroken text (a name of 100 characters) wraps inside the cell instead of widening the page (BUG-6)
-                  className={cn(
-                    c.wrap === 'nowrap' && 'whitespace-nowrap',
-                    c.wrap === 'words' && 'whitespace-normal',
-                    (c.wrap ?? 'anywhere') === 'anywhere' && 'min-w-0 [overflow-wrap:anywhere]',
-                    hiddenOnSmall(c) && 'hidden sm:table-cell',
-                    c.align === 'right' && 'text-right',
-                  )}
-                >
-                  {c.cell(row)}
-                  {index === 0 &&
-                    stacked.map((s) => {
-                      const value = s.cell(row);
-                      if (value === null) return null;
-                      // a stacked line always wraps, also inside a first cell that keeps its own value in one piece (F-010/BUG-4)
-                      return (
-                        <div
-                          key={s.key}
-                          className={cn(
-                            'text-muted-foreground mt-1 text-xs whitespace-normal sm:hidden',
-                            s.wrap !== 'words' && '[overflow-wrap:anywhere]',
-                          )}
-                          data-stacked={s.key}
-                        >
-                          {s.stackLabel && <span>{s.header}: </span>}
-                          {s.wrap === 'nowrap' ? <span className="whitespace-nowrap">{value}</span> : value}
-                        </div>
-                      );
-                    })}
-                </TableCell>
-              ))}
-            </TableRow>
+            <Fragment key={rowKey(row)}>
+              <TableRow {...(row === total ? { className: 'font-semibold', 'data-testid': 'total-row' } : {})}>
+                {columns.map((c, index) => (
+                  <TableCell
+                    key={c.key}
+                    // long unbroken text (a name of 100 characters) wraps inside the cell instead of widening the page (BUG-6)
+                    className={cn(
+                      c.wrap === 'nowrap' && 'whitespace-nowrap',
+                      c.wrap === 'words' && 'whitespace-normal',
+                      (c.wrap ?? 'anywhere') === 'anywhere' && 'min-w-0 [overflow-wrap:anywhere]',
+                      hiddenOnSmall(c) && 'hidden sm:table-cell',
+                      c.align === 'right' && 'text-right',
+                    )}
+                  >
+                    {c.cell(row)}
+                    {index === 0 &&
+                      stacked.map((s) => {
+                        const value = s.cell(row);
+                        if (value === null) return null;
+                        // a stacked line always wraps, also inside a first cell that keeps its own value in one piece (F-010/BUG-4)
+                        return (
+                          <div
+                            key={s.key}
+                            className={cn(
+                              'text-muted-foreground mt-1 text-xs whitespace-normal sm:hidden',
+                              s.wrap !== 'words' && '[overflow-wrap:anywhere]',
+                            )}
+                            data-stacked={s.key}
+                          >
+                            {s.stackLabel && <span>{s.header}: </span>}
+                            {s.wrap === 'nowrap' ? <span className="whitespace-nowrap">{value}</span> : value}
+                          </div>
+                        );
+                      })}
+                  </TableCell>
+                ))}
+              </TableRow>
+              {noteBelow && row !== total && noteBelow(row) && (
+                <TableRow data-testid="note-row">
+                  <TableCell colSpan={columns.length} className="bg-secondary/50 whitespace-normal">
+                    {noteBelow(row)}
+                  </TableCell>
+                </TableRow>
+              )}
+            </Fragment>
           ))}
         </TableBody>
       </Table>

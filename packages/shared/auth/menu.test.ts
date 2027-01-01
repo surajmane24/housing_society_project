@@ -60,6 +60,19 @@ describe('billing entries (F-004 AC-4.7, AC-13.5)', () => {
   });
 });
 
+describe('bank statements (F-012.1)', () => {
+  it('needs PAYMENTS_MANAGE, stands beside billing, and is never on the phone', () => {
+    const paths = visibleMenu(['BILLS_VIEW', 'PAYMENTS_MANAGE'], { platform: 'web' }).map((i) => i.path);
+    expect(paths.slice(paths.indexOf('/bills'), paths.indexOf('/bills') + 2)).toEqual(['/bills', '/bank-statements']);
+    expect(visibleMenu(['PAYMENTS_MANAGE'], { platform: 'mobile' }).map((i) => i.path)).not.toContain(
+      '/bank-statements',
+    );
+    expect(visibleMenu(['BILLS_VIEW', 'DUES_VIEW', 'BILLING_MANAGE']).map((i) => i.path)).not.toContain(
+      '/bank-statements',
+    );
+  });
+});
+
 describe('menu options: webOnly and requiresFlat (F-003 AC-11.12, AC-9.5)', () => {
   const menu: MenuItem[] = [
     { labelKey: 'menu.home', path: '/' },
