@@ -549,11 +549,25 @@
 
 | Component | What it does | Location | Added in |
 |---|---|---|---|
-| `made-up-statement.xlsx` / `.csv`, `expected.json`, `match-cases.json` | The made-up statement and 307 made-up lines, each with its right answer. `NoRealDataTest` refuses forms of real data. **Never add a real statement: the repository is public** | `packages/shared/test-fixtures/bank-statement/` | F-012.1 T-3, T-5 |
+| `made-up-statement.xlsx` / `.csv`, `expected.json`, `match-cases.json` | The made-up statement and 327 made-up lines, each with its right answer. `NoRealDataTest` refuses forms of real data. **Never add a real statement: the repository is public** | `packages/shared/test-fixtures/bank-statement/` | F-012.1 T-3, T-5 |
 | `StatementTestData` | Rows of all six tables for integration tests | `src/test/java/com/hsp/statement` | F-012.1 T-1 |
 | `StatementsApi`, `StatementWorld` | The calls of the statement tests, and the made-up society of the sample (3 flats with owners and a bill of 3,500.00 on 15-Dec-2026). `booksAreRight()` is the check for every test that records: no payment without its line, no line that says something else than its payments | `src/test/java/com/hsp/statement` | F-012.1 T-7, T-8 |
 | `wholeApp.ts` | Loads every page of the phone app before the first test starts; import it in a test that draws the router | `mobile/src/test` | F-012.1 (B-146) |
 | `tablesCutOff` | Browser check: no table is cut at this width | `web/e2e/support.ts` | F-012.1 T-0 (B-129) |
+
+### F-012.1, part 2b (T-12a to T-15)
+
+| Component | What it is for | Where | Since |
+|---|---|---|---|
+| `RunStop`, `LineFailure.SERVER_FAULT` | Why a step of a record run ended before its time. A fault at one line stops the step there; the next step goes on with the next line | `com.hsp.statement` | F-012.1 T-12c |
+| `RememberedPayers.forget` | Forget the payer of a reversed receipt; without the texts of the line, every payer of that flat | `com.hsp.statement.service` | F-012.1 T-12d |
+| `api/statements.ts`, `api/hooks/statements.ts` | Every address of the bank statements. A file goes in the body, never into an address. Changing a line reads the tab and the counts again | `packages/shared/api` | F-012.1 T-13 |
+| `validation/statements.ts` | Account, columns, reference, "received from", parts of a split | `packages/shared/validation` | F-012.1 T-13 |
+| `PAYMENT_REFERENCE`, `paise` | The form of a payment reference, and an amount as whole paise for adding up without rounding. Taken out of the payment form | `packages/shared/validation/payments.ts` | F-012.1 T-13 |
+| `noteBelow` of `DataTable` and `ListPage` | A note over the full width below a row, for example "No lines between ... and ..." | `web/src/components/list` | F-012.1 T-14 |
+| `WholeDates` | Our own text with dates in it: no line ends inside a date | `web/src/components/text/PlainText.tsx` | F-012.1 T-14 |
+| `StepsCard` | One numbered step of a screen that goes on in steps. Taken out of the import of flats | `web/src/components/form/StepsCard.tsx` | F-012.1 T-15 |
+| `SampleLines`, `ReadFigures`, `ColumnsEditor`, `HeadingRowChooser` | The parts of the upload screen S-64 | `web/src/components/statements` | F-012.1 T-15 |
 
 ### Front-end, changed in T-0 of F-012.1
 

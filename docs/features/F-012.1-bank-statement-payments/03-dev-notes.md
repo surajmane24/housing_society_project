@@ -254,3 +254,93 @@ Numbers 17, 19, 20, 22 and 23 touch money or privacy. Each goes to the careful s
 | AC-12.5 | ⚠️ seen once on a laptop, measured in T-18 | `RecordLockIT` |
 
 **Self-check list:** (1) Every viewer: no address of this feature is open to a resident; what he reads of such a payment holds no bank text (`residentsReadNoBankText`); the receipts of a split carry the owner of their own flat (number 17). (2) Trap list of the design: money only through `PaymentService.record` (build rule); the form is validated by the recorder; the billing lock is the first statement of the transaction of a line; `next` refuses to run inside a transaction; the pause is outside; the reason of a refusal is stored in a second transaction; V43 is untouched; a reversal without a line works as before. (3) Deviations: section 13. (4) Inputs: amounts with three decimals, zero, negative, empty, too large; references and names with control and direction characters, line breaks, HTML, other digits (`StatementLineChangeIT`). (5) Screens: none yet. (6) Nothing weakened: section 11. (7) Clean push: see `HANDOFF.md`.
+
+---
+
+# Part 2b, first half: T-12a to T-15
+
+## 17. What each task built
+
+| Task | Status | What | Where |
+|---|---|---|---|
+| T-12a | ✅ | 20 made-up lines of design 14.4 with their answers (308 to 327), **committed before the rule**; then the rule: a short form glued to letters asks, an initial or a dot before a label asks, a number before a label makes it money for two flats, a flat with a sure sign is suggested first | `match-cases.json`, `LineTexts`, `LineMatcher` |
+| T-12b | ✅ | Cancelling a bill, a month or a charge, the billing settings and the charge heads wait up to 3 seconds for the billing lock. A manual bill run still refuses at once | `BillCancelService`, `BillingSettingsService`, `ChargeHeadService`, `BillingLock` (text), `ARCHITECTURE.md`, ADR-013 (word "Built") |
+| T-12c | ✅ | A fault of the server at one line: the line is failed with `SERVER_FAULT`, the step ends with `LINE_FAULT`, the next step goes on. The log names the classes of the exceptions and the place, never a value | `RunStop`, `LineFailure`, `RecordRunService`, `LineRecorder` |
+| T-12d | ✅ | A receipt is reversed as a mistake after the texts are gone: every remembered payer of that flat is forgotten | `RememberedPayers.forget` |
+| T-12e | ✅ | `RecordRun.changedLines`; `failedLines` counts only lines with a reason. The contract says which fields of the 26 answer records are always there (no change of an answer) | `RecordRun`, `StatementLineRepository.outcomes`, `statement/dto` |
+| T-13 | ✅ | All addresses in the client with hooks, zod rules, the texts in en, hi and mr. They include the texts for T-16, the six of 13.8 and the six of 14.7 | `packages/shared/api/statements.ts`, `api/hooks/statements.ts`, `validation/statements.ts`, `i18n/locales` |
+| T-14 | ✅ except `CountTabs` | Menu item with the number of open lines; S-63, S-66, S-67 | `web/src/components/statements`, `AppShell`, `DataTable.noteBelow` |
+| T-15 | ✅ | `StepsCard` taken out of S-17; S-64 in three steps | `web/src/components/form/StepsCard.tsx`, `UploadStatementScreen` and its parts |
+
+**Reused:** `ListPage`, `DataTable`, `FilterBar`, `useListState`, `useSearchText`, `ConfirmDialog`, `FileUpload`, `TickField`, `FormField`, `FormAlert`, `Loaded`, `PlainText`, `describeError`, `describeFailedRead`, `newRequestKey`. **New reusable:** `StepsCard`, `noteBelow`, `WholeDates`, `RunStop` (registry updated: yes).
+
+## 18. Existing tests that changed, and why
+
+| Test | Feature | Change | Why |
+|---|---|---|---|
+| `OpeningBalanceTimingIT` | F-004 | The probe "another billing write is refused at once" is now a manual bill run, no longer a new charge head | A charge head waits since T-12b; the bill run is the one that still refuses |
+| `SocietyWaitsIT` | F-004/F-006 | Added: with three people waiting, a fourth who saves the billing settings is refused at once | The limit of waiting people now covers the new places too |
+| `RecordLockIT` | F-012.1 | Added: cancel, settings and charge head beside a run of 500 lines | F-6 |
+| `LineRecorderIT` | F-012.1 | 7 failed is now 6 failed and 1 changed | T-12e, design 14.6 |
+| `StatementLogIT` (the new test of T-12c) | F-012.1 | Expects the classes of the exceptions, no longer the SQL state as well | The log lost the SQL state, because its class is allowed only in an approved list. The checks that no text, reference, name or amount is logged are unchanged |
+
+Nothing was deleted, switched off or loosened. `OneTimeCancelIT.busyRefused` is unchanged and green; it takes about 6 seconds, because it now really waits.
+
+## 19. Deviations and points for the next stages
+
+| # | What | For |
+|---|---|---|
+| 26 | A fault **after** the commit ends the step with `LINE_FAULT` too, although the line is recorded (design 14.6 wants it not marked). Then no result of the step is failed. S-65 must not say "could not be recorded" in that case, but read the run again | T-16 |
+| 27 | S-64 ends with "The statement is saved" and a link to the list, because S-65 does not exist yet. A row of S-63 has no link to its statement for the same reason | T-16 |
+| 28 | `CountTabs` is not built: only S-65 uses it | T-16 |
+| 29 | The same press of "Continue" after a broken connection keeps its idempotency key, so a statement is not stored twice; another look at the file makes a new key. The design does not say this | architect, to see |
+| 30 | The menu item stands in the main menu after "Billing" and only on the web | architect, to see |
+| 31 | The texts of refusals come from the server in the language of the person; they are not repeated in the front-end | – |
+| 32 | `S/O: B 302` (with a colon) is unchanged; `D-101, A-102` asks | T-19, real statements |
+| 33 | The Hindi and Marathi texts are drafts of the developer. Nobody who speaks them as a first language has read them | product owner |
+
+## 20. Screens looked at
+
+In Chromium against an own server with made-up data. A script opened every state at **1280 and 390 px** and checked each for texts without a translation and for cut tables. The developer looked at the pictures: every state at both widths in at least one language, and most of them in all three. Opened in **en, hi and mr:** S-63 empty and filled with a gap; S-64 without an account, with the columns, with remembered columns, with "choose the row"; S-66 with the form and its errors, and the list; S-67 empty and filled; S-17 after `StepsCard` (its first two steps). **In English only:** S-64 with errors at the columns, another account with the tick, the figures, after saving, a chosen heading row, a refused PDF, "Change columns"; S-63 refused by a limit; S-67 with nothing found; the two questions (delete, switch off; 1280 px only). Bank texts with HTML, a formula, a web address and a very long word are plain text and stay inside the page. The account form was sent with Enter. A whole walk with the Tab key was not done in the browser (T-17).
+
+**Repaired after looking:**
+- A date broke after its hyphen on S-63 at 390 px, in the period and in the gap note: `WholeDates`.
+- The longest choice of "How the amounts stand in the file" was cut at 390 px: shorter texts in three languages.
+- "1 (rows 23)" now says "1 (row 23)".
+- Too much room above "Read this row" at 390 px.
+
+## 21. Test results
+
+| Where | What | Result |
+|---|---|---|
+| Matching | 327 made-up lines, 115 with a sure sign for one flat | **115 Matched, 0 to a wrong flat**; no answer of the 307 older lines changed |
+| Local, T-12b | 14 classes of F-004, F-005, F-006 and F-012.1 | 79 green. Beside a run of 500 lines: cancel 43 ms, settings 25 ms, charge head 31 ms, longest 170 ms |
+| Local, `com.hsp.statement` and the contract | all integration tests, after the last change | 90 green (`com.hsp.statement` 89, contract 1); the generated contract did not change |
+| Local, build rules | `GuardRailRulesTest` was red after T-12c (a SQL class outside the approved list) and is repaired; `RequestListRulesTest`, `ArchitectureRulesTest`, `ResourceRulesTest` | green |
+| Local, front-end, full run | shared 1,353, phone 487, web 783; format, lint, types | green |
+| GitHub | 53162984383 (T-12a), 53164436428 (T-12b) | ten of ten green |
+| GitHub | 53165981273 (T-12d) | **red** in two jobs: the SQL class, and the contract of T-12c that was generated only with T-12e. Both repaired |
+| GitHub | 53167890362 (T-12e) | **red** in one test: `StatementLogIT` still expected the SQL state. Repaired, see section 18 |
+| GitHub, last commit | | see the report of this stage |
+
+**Not run:** the full backend suite locally (GitHub runs it); a real statement (Q12, T-19); time and memory of the largest file (T-18); S-64 with an `.xlsx` in the browser (`.csv` only; both are covered by `StatementPreviewIT`); any other browser than Chromium.
+
+## 22. Self-verification, first half of part 2b
+
+| ID | Status | Evidence |
+|---|---|---|
+| AC-1.1 to AC-1.3 | ✅ | `StatementLists.test.tsx`, S-66 |
+| AC-1.4 | ✅ | `UploadStatementScreen.test.tsx` "has the only account in use chosen already" |
+| AC-2.1 to AC-2.7 | ✅ | `UploadStatementScreen.test.tsx`, one test for each |
+| AC-3.1, AC-3.4 | ✅ | S-64, step 3: figures and the warning about the balance |
+| AC-7.4, AC-7.5 | ✅ API, ⚠️ screen in T-16 | `LineFaultIT`, `LineRecorderIT` |
+| AC-7.6 | ✅ (F-6 closed), ⚠️ largest statement in T-18 | `BillingWaitIT`, `RecordLockIT` |
+| AC-8.5 | ✅ | S-67, `StatementLists.test.tsx` |
+| AC-8.6 | ✅ (F-7 closed) | `RememberedPayerIT` |
+| AC-10.1 to AC-10.4 | ✅ | S-63 and the menu, `StatementLists.test.tsx`; the text of a gap is the one of N-11 |
+| AC-11.1 | ✅ | Unchanged on the server; without `PAYMENTS_MANAGE` neither the menu item nor its request |
+| AC-11.5 | ✅ | `StatementLogIT`, also for a fault of the database |
+| AC-11.7 | ✅ for S-63, S-64, S-67; ⚠️ S-65 in T-16 | Component test and browser |
+| AC-11.9 | ✅ for the four screens; ⚠️ S-65 in T-16 | Key tests, section 20 |
+
+**Self-check list:** (1) Every viewer: no new address and no new field for a resident; the menu item needs `PAYMENTS_MANAGE`. (2) Trap list: answers of the test set before the rule; only the five places of 14.5 wait; no rule of the matching in the browser; the file is sent in the body, its name never in an address. (3) Deviations: section 19, none against the permission table. (4) Inputs: amounts and references through zod, hostile bank text in tests and in the browser. (5) Screens: section 20. (6) Nothing weakened: section 18. (7) Clean push: section 21.

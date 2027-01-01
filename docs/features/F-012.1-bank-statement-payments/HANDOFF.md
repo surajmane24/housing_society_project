@@ -390,3 +390,60 @@
 > 4. Your task: **T-12a to T-12e first** (section 14.8; T-12a in two commits pushed together: the new answers of `match-cases.json`, then the rule), then T-13 to T-18 in that order with the additions of sections 13.9 and 14.8, one commit per task, each pushed. T-19 waits for Q12.
 > 5. Watch out: an answer of the test set is written before the code and never bent to it; a case that the rule of section 14.4 cannot meet goes back to the architect. T-12b changes F-004 and F-006, which are Done: only the five places of section 14.5 wait, a manual bill run still refuses at once, and every test of those features that changes is named in the notes. After `LINE_FAULT` the screen does not ask again by itself. A divided line never shows one owner's name as if it stood on every receipt. Texts in en, hi and mr in the same commit; every screen at 390 and 1280 px in three languages; bank text is plain text everywhere; no rule of the matching in the browser; no real bank statement in the repository.
 > 6. Finish with `plan-check`, `handoff` (→ tester) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2027-01-01 — developer (part 2b, first half) → developer (part 2b, second half)
+
+**Feature:** F-012.1 Bank statement upload and payment matching  **Stage result:** DONE (T-12a to T-15 of part 2b)
+**Plan status set to:** In development (unchanged)
+**Branch:** `feature/F-012.1-bank-statement-payments`  **Pushed:** yes
+
+### What I did
+
+- T-12a to T-12e on the server, T-13 texts and client, T-14 menu with the count and S-63, S-66, S-67, T-15 `StepsCard` and S-64. One commit each, T-12a and T-12c in two.
+- `03-dev-notes.md`, new sections 17 to 22: what was built, changed tests of F-004 and F-006, deviations 26 to 33, screens looked at, results.
+- F-6, F-7 and F-8 are closed.
+
+### Self-verification
+
+- Table in `03-dev-notes.md` section 22. Partial: everything that needs S-65 (T-16), the time and memory of T-18, real statements (T-19).
+
+### What the second half must know
+
+1. **The client is complete.** All hooks for S-65 are in `packages/shared/api/hooks/statements.ts` (`useMatchStatement`, `useStatementLines`, `useLineAction`, `useRecordSummary`, `useStartRecordRun`, `useNextRecordStep`, `useAfterRecordRun`, `usePaymentOrigin` with 404 = nothing), the rules in `validation/statements.ts` (`restToPlace`, `checkParts`, `lineReferenceSchema`, `lineReceivedFromSchema`), and all texts of S-65 in three languages under `statements.*`, with the texts of 13.8 and 14.7. Look there before writing a new one. They were not seen on a screen yet.
+2. **Two places to finish:** S-64 ends with a message and a link to the list; send the person to `/bank-statements/[id]` instead. A row of S-63 has no link to its statement yet.
+3. `CountTabs` is not built; only S-65 needs it.
+4. `LINE_FAULT`: the run does not go on by itself, "Continue" is the next step. After a fault **behind** the commit the line is recorded although the step ended with `LINE_FAULT`, and no result is failed: do not say that the line could not be recorded, read the run again (deviation 26).
+5. `failedLines` are lines with a reason, `changedLines` were changed by somebody meanwhile, `otherLines` were recorded or taken over by somebody else. Three different sentences.
+6. A divided line with the source `OWNER` shows no single name beside "received from" (14.2).
+7. The list "What the screens need to know" of the developer, part 2a (two notes above), still holds.
+8. The direct use of SQL classes is allowed only in an approved list (`GuardRailRulesTest`); new lists of a request need a limit (`RequestListRulesTest`). Run both before a push. After a change of an answer record run `OpenApiSpecExportIT` and `gen:api` and put both files into the same commit.
+9. For T-17: `tablesCutOff`, `checkScreen`, `setLanguage` and `inEveryLanguage` are in `web/e2e/support.ts`; flats and bills in `web/e2e/seed-billing.sql`. A walk with the Tab key through S-64 and S-65 belongs there.
+
+### Open questions / blockers
+
+- None blocks. To look at: deviations 29 (the same press keeps its key) and 30 (place in the menu) → architect. 33: nobody who speaks Hindi or Marathi as a first language has read the texts → product owner.
+- Q12: two real statements, made anonymous → product owner.
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `developer` (part 2b, second half) |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: T-12a to T-15 are built and pushed. Check first that the GitHub run of the last commit is green |
+| **Command** | `/next-step F-012.1` (→ developer) |
+| **Waiting on you** | Nothing blocks. Q12: two real statements, made anonymous, for T-19. Q1 to Q29 are used as defaults |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, part 2b, second half (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `02-design.md`, sections 14, 13, 7 and 10 → `01-requirements.md`, US-5 to US-9 and section 13 → `03-dev-notes.md` sections 17 to 22 → the last three notes in `HANDOFF.md` → `docs/FEATURE_REGISTRY.md` (section F-012.1).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
+> 3. Check before starting: the last GitHub run of the branch is green and the working tree is clean. If not, stop and report.
+> 4. Your task: T-16 (S-65 with all actions and the run, `CountTabs`, one flat in `FlatPicker`, the origin on the payment page, the filled cheque form, the links from S-63 and S-64), T-17 (browser test of the worked example), T-18 (measurements, README). One commit per task, each pushed. T-19 waits for Q12.
+> 5. Watch out: after `LINE_FAULT` the screen does not ask again by itself and does not claim that a recorded line failed. A divided line never shows one owner's name for every receipt. Texts in en, hi and mr; every screen at 390 and 1280 px; bank text is plain text everywhere; no rule of the matching in the browser; no real bank statement in the repository.
+> 6. Finish with `plan-check`, `handoff` (→ tester) and your own ▶ START NEXT AGENT block.
