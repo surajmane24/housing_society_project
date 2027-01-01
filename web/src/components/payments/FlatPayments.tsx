@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { type Column, DataTable } from '@/components/list/DataTable';
+import { LoadFailed } from '@/components/list/Loaded';
 import { Pagination } from '@/components/list/Pagination';
 
 type Row = NonNullable<PaymentPage['items']>[number];
@@ -71,6 +72,8 @@ export function FlatPayments({ flatId }: { flatId: string }) {
       <h2 className="text-lg font-semibold">{t('payments.account.paymentsTitle')}</h2>
       {payments.isPending ? (
         <p className="text-muted-foreground text-sm">{t('common.loading')}</p>
+      ) : payments.isError && !payments.data ? (
+        <LoadFailed error={payments.error} text={t('payments.loadFailed')} onRetry={() => void payments.refetch()} />
       ) : items.length === 0 ? (
         <p className="text-muted-foreground">{t('payments.account.noPayments')}</p>
       ) : (

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { createI18n } from '../i18n';
 import { ApiError } from './errors';
-import { readRetryDelay, requestDefaults, retryWhenRefusedForAMoment } from './retry';
+import { describeFailedRead, readRetryDelay, requestDefaults, retryWhenRefusedForAMoment } from './retry';
 
 const error = (status: number, code: string, details: Record<string, unknown> = {}) =>
   new ApiError({ status, code, message: 'x', details });
@@ -47,4 +48,24 @@ describe('asking again (AC-B120.9)', () => {
     expect(readRetryDelay(0, refused('requests-at-a-time', 999))).toBe(10_000);
     expect(readRetryDelay(0, refused('requests-at-a-time', 'soon'))).toBe(2000);
   });
+});
+
+describe('what a screen says when it could not be loaded (B-131)', () => {
+  const t = createI18n('en').t;
+  const text = (e: unknown) => describeFailedRead(e, t, 'The list could not be loaded.');
+
+  it('a refusal by any limit says how long to wait', () => {
+    expect(text(refused('reads', 600))).toBe('Too many requests. Please try again in 10 minutes.');
+    expect(text(refused('reads-society', 30))).toBe('Too many requests. Please try again in 30 seconds.');
+    expect(text(refused('requests-at-a-time'))).toMatch(/at the same time/);
+  });
+
+  it.each([
+    [
+      'a limit without a name: its text would speak of a login code',
+      error(429, 'RATE_LIMITED', { retryAfterSeconds: 2 }),
+    ],
+    ['a failure of the server', error(500, 'INTERNAL_ERROR')],
+    ['something unknown', new Error('x')],
+  ])('%s: the text of the screen', (_, e) => expect(text(e)).toBe('The list could not be loaded.'));
 });

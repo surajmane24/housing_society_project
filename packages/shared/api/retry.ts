@@ -12,9 +12,11 @@ export const isRefusedForAMoment = (error: unknown): boolean =>
   typeof error.details.limit === 'string' &&
   FOR_A_MOMENT.includes(error.details.limit);
 
-/** For a screen with a text of its own when it could not be loaded: refused for a moment is said in the words of the refusal. */
+/** For a screen with a text of its own when it could not be loaded: a refusal by any limit is said in its own words, with the time to wait (B-131). */
 export const describeFailedRead = (error: unknown, t: Parameters<typeof describeError>[1], text: string): string =>
-  isRefusedForAMoment(error) ? describeError(error, t) : text;
+  error instanceof ApiError && error.code === 'RATE_LIMITED' && typeof error.details.limit === 'string'
+    ? describeError(error, t)
+    : text;
 
 /** For a read that is not asked again after any other error (`retry`). */
 export const retryWhenRefusedForAMoment = (failures: number, error: Error): boolean =>

@@ -69,6 +69,13 @@ describe('people list on the phone (AC-6.1, 3.2)', () => {
     expect(mockPush).toHaveBeenCalledWith('/people/00000000-0000-4000-8000-000000000101');
   });
 
+  it('a list that is refused by a limit says how long to wait (B-131)', async () => {
+    const s = server(() => problem(429, 'RATE_LIMITED', { limit: 'reads', retryAfterSeconds: 120 }));
+    await renderApp(<PeopleScreen />, { fetch: s.fetch });
+    expect(await screen.findByText('Too many requests. Please try again in 2 minutes.')).toBeTruthy();
+    expect(screen.getByTestId('list-retry')).toBeTruthy();
+  });
+
   it('offers "Invite person" only to somebody who may invite', async () => {
     const s = server(() => json(page([row(1)])));
     const first = await renderApp(<PeopleScreen />, { fetch: s.fetch });

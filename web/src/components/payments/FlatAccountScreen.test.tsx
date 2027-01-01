@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeServer, json, ME, renderApp } from '@/test/renderApp';
+import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
 import { account } from './paymentTestData';
 import { FlatAccountScreen } from './FlatAccountScreen';
 
@@ -130,6 +130,18 @@ describe('the payments of the flat on its account (AC-9.4)', () => {
       page: '0',
       size: '10',
     });
+  });
+
+  it('never says "no payment" when they could not be loaded, and names the time to wait (B-131)', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/flat-accounts/f1': () => json(account()),
+      'GET /api/v1/payments': () => problem(429, 'RATE_LIMITED', { limit: 'reads', retryAfterSeconds: 120 }),
+    });
+    renderApp(<FlatAccountScreen flatId="f1" />, { fetch: s.fetch });
+    const box = await screen.findByTestId('flat-payments');
+    expect(await within(box).findByText('Too many requests. Please try again in 2 minutes.')).toBeInTheDocument();
+    expect(within(box).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it('says so when the flat has no payment, and shows more than ten payments on pages', async () => {

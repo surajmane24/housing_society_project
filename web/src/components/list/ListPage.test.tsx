@@ -1,3 +1,4 @@
+import { ApiError } from '@hsp/shared/api';
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
@@ -26,6 +27,16 @@ describe('ListPage load failure text (BUG-6)', () => {
     });
     expect(screen.getByText('The flats could not be loaded.')).toBeInTheDocument();
     expect(screen.queryByText(/people/i)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('a list that is refused by a limit says how long to wait (B-131)', () => {
+    const details = { limit: 'reads', retryAfterSeconds: 600 };
+    const error = new ApiError({ status: 429, code: 'RATE_LIMITED', message: 'x', details });
+    renderApp(<ListPage {...base} error={error} loadFailedText="The flats could not be loaded." />, {
+      fetch: (() => Promise.reject(new Error('no network'))) as unknown as typeof fetch,
+    });
+    expect(screen.getByText('Too many requests. Please try again in 10 minutes.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });
