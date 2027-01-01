@@ -17,3 +17,4 @@ export * from './notices';
 export * from './complaints';
 export * from './emailConfirmation';
 export * from './notificationSettings';
+export * from './statements';

@@ -22,8 +22,11 @@ export interface PaymentFormValues {
   remark: string;
 }
 
+/** A UPI or bank reference, in upper case. */
+export const PAYMENT_REFERENCE = /^[0-9A-Z]{6,35}$/;
+
 /** Paise from a decimal string with at most two decimals; null when it is not one. */
-function paise(value: string): bigint | null {
+export function paise(value: string): bigint | null {
   const m = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(value.trim());
   if (!m) return null;
   return BigInt(m[1]!) * 100n + BigInt((m[2] ?? '').padEnd(2, '0') || '0');
@@ -74,7 +77,7 @@ export function checkPayment(v: PaymentFormValues, today: string): Record<string
   const reference = v.reference.trim().toUpperCase();
   if (v.mode === 'UPI' || v.mode === 'BANK_TRANSFER') {
     if (reference === '') e.reference = 'validation.required';
-    else if (!/^[0-9A-Z]{6,35}$/.test(reference)) e.reference = 'validation.reference';
+    else if (!PAYMENT_REFERENCE.test(reference)) e.reference = 'validation.reference';
   } else if (reference !== '') e.reference = 'validation.fieldNotForMode';
 
   if (v.mode === 'CHEQUE') {

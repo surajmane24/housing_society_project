@@ -99,7 +99,8 @@
     "myComplaints": "My complaints",
     "allComplaints": "All complaints",
     "dashboard": "Dashboard",
-    "reports": "Reports"
+    "reports": "Reports",
+    "bankStatements": "Bank statements"
   },
   "profile": {
     "title": "My profile",
@@ -239,7 +240,12 @@
     },
     "exportFormat": "Choose a file format that is offered here",
     "emailShareLimit": "This e-mail address is already used by the most people allowed. Use another one.",
-    "emailCommitteeShared": "A person with a committee role cannot share an e-mail address. Use another one."
+    "emailCommitteeShared": "A person with a committee role cannot share an e-mail address. Use another one.",
+    "last4": "Enter exactly the last 4 digits of the account number",
+    "column": "Choose a column of the file",
+    "columnTwice": "This column is chosen twice",
+    "flatTwice": "This flat is already in the list",
+    "partsSum": "The amounts together must be {{open}}"
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -2590,5 +2596,268 @@
     "saving": "Saving…",
     "own": "You change your own e-mail address in \"My profile\".",
     "ownLink": "Change my e-mail address"
+  },
+  "statements": {
+    "title": "Bank statements",
+    "menuOpen": "{{count}} lines still open",
+    "menuOpen_one": "{{count}} line still open",
+    "empty": "No statement uploaded yet. Upload the first one to find the payments of the residents in it.",
+    "noMatch": "No statement of this bank account.",
+    "loadFailed": "The bank statements could not be loaded.",
+    "filterAccount": "Bank account",
+    "accountName": "{{name}} ··{{last4}}",
+    "period": "{{from}} to {{to}}",
+    "gap": "No lines between {{from}} and {{to}}. Check that no statement is missing.",
+    "list": {
+      "statement": "Statement",
+      "file": "File",
+      "uploaded": "Uploaded",
+      "lines": "Lines",
+      "sum": "Sum",
+      "recorded": "Recorded",
+      "alreadyRecorded": "Already recorded",
+      "setAside": "Set aside",
+      "open": "Still open",
+      "actions": "Actions"
+    },
+    "delete": {
+      "button": "Delete",
+      "title": "Delete this statement?",
+      "text": "The statement of {{account}} for {{period}} is deleted with its {{count}} lines. No payment is changed. This cannot be undone.",
+      "confirm": "Delete statement"
+    },
+    "accounts": {
+      "title": "Bank accounts",
+      "add": "Add bank account",
+      "empty": "No bank account yet. Add the account whose statements you want to upload.",
+      "loadFailed": "The bank accounts could not be loaded.",
+      "name": "Short name",
+      "nameHint": "2 to 40 characters, for example Saraswat current",
+      "last4": "Last 4 digits of the account number",
+      "last4Hint": "HSP never needs the full number.",
+      "last4Column": "Last 4 digits",
+      "statements": "Statements",
+      "status": "Status",
+      "actions": "Actions",
+      "on": "In use",
+      "off": "Switched off",
+      "edit": "Edit",
+      "switchOff": "Switch off",
+      "switchOn": "Switch on",
+      "delete": "Delete",
+      "addTitle": "Add bank account",
+      "editTitle": "Edit bank account",
+      "saving": "Saving…",
+      "switchOffTitle": "Switch off {{name}}?",
+      "switchOffText": "It is no longer offered for a new upload. Its statements stay, and you can switch it on again.",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteText": "The bank account is removed from HSP. This cannot be undone.",
+      "deleteConfirm": "Delete bank account"
+    },
+    "payers": {
+      "title": "Remembered payers",
+      "intro": "HSP learns from each recorded line who pays for which flat. A sure payer matches the next line by itself; any other is only a hint.",
+      "empty": "No payer is remembered yet. They appear when lines of a statement are recorded.",
+      "noMatch": "No payer found.",
+      "loadFailed": "The remembered payers could not be loaded.",
+      "searchLabel": "Search",
+      "searchPlaceholder": "Payer or flat",
+      "payer": "Payer",
+      "flat": "Flat",
+      "lastUsed": "Last used",
+      "certainty": "How sure",
+      "sure": "Sure",
+      "hint": "Only a hint",
+      "actions": "Actions",
+      "delete": "Delete",
+      "deleteTitle": "Forget this payer?",
+      "deleteText": "HSP no longer uses this payer for {{flat}} until the next recorded line.",
+      "deleteConfirm": "Forget payer"
+    },
+    "flatDeleted": "Deleted flat",
+    "upload": {
+      "button": "Upload statement",
+      "title": "Upload statement",
+      "nothingRecorded": "Nothing is recorded yet. First check how HSP read the file.",
+      "step1": "1. Bank account and file",
+      "account": "Bank account",
+      "chooseAccount": "Choose a bank account",
+      "noAccount": "There is no bank account in use. Add one first.",
+      "accountFirst": "Choose the bank account first, then the file.",
+      "file": "Statement from the bank (.xlsx or .csv, at most 5 MB and 5,000 rows)",
+      "fileHint": "Use the file as the bank gives it. HSP reads it and does not keep it.",
+      "chosen": "Chosen file: {{name}}",
+      "empty": "The file is empty. Download the statement again.",
+      "tooLarge": "The file is larger than 5 MB. Download the statement for a shorter period.",
+      "reading": "HSP is reading the file…",
+      "step2": "2. Columns",
+      "columnsRemembered": "The columns are the same as last time.",
+      "columnsGiven": "The columns are as you chose them.",
+      "changeColumns": "Change columns",
+      "checkColumns": "Check that each column is the right one. The lines below change at once.",
+      "chooseRow": "HSP could not find the row with the headings. Choose the row that says date, details and amount.",
+      "otherRow": "Choose another row",
+      "headingRow": "Row with the headings",
+      "headingRowHint": "A number from 1 to 40, as in Excel",
+      "readRow": "Read this row",
+      "chooseThisRow": "Choose row {{row}}",
+      "amountForm": "How the amounts stand in the file",
+      "form": {
+        "TWO_COLUMNS": "Two columns: money in, money out",
+        "ONE_COLUMN_DRCR_COLUMN": "Amount, and a column with Dr or Cr",
+        "ONE_COLUMN_CR_SUFFIX": "Amount with Dr or Cr behind it"
+      },
+      "noColumn": "Not in this file",
+      "pickColumn": "Choose a column",
+      "columnOption": "{{letter}}: {{heading}}",
+      "sample": "The first lines, as HSP reads them",
+      "sampleFailed": "The lines could not be read with these columns.",
+      "noSample": "There is no line below the headings.",
+      "useColumns": "Use these columns",
+      "step3": "3. Check",
+      "columnsFirst": "Confirm the columns first. Then the figures are shown here.",
+      "sameAccount": "The file belongs to {{account}}.",
+      "continue": "Continue",
+      "continueHint": "HSP keeps the lines with money in and looks for the flat of each. No payment is recorded yet.",
+      "saving": "The lines are being saved. Please do not close this page.",
+      "done": "The statement is saved.",
+      "toList": "Go to the bank statements",
+      "fixColumns": "The lines are shown when the columns are complete.",
+      "row": "Row {{row}}"
+    },
+    "columns": {
+      "row": "Row",
+      "date": "Date",
+      "text": "Bank text",
+      "moneyIn": "Money in",
+      "moneyOut": "Money out",
+      "reference": "Reference",
+      "balance": "Balance",
+      "amount": "Amount",
+      "drCr": "Dr or Cr",
+      "problem": "Not read because"
+    },
+    "problem": {
+      "NO_DATE": "No date",
+      "TOTAL_ROW": "Total row",
+      "NO_AMOUNT": "No amount",
+      "NOT_READABLE": "Not readable",
+      "FORMULA": "Formula, not readable"
+    },
+    "counts": {
+      "rowsRead": "Rows read",
+      "moneyIn": "Money in",
+      "moneyOut": "Money out (not kept)",
+      "withSum": "{{count}} lines, {{sum}}",
+      "withSum_one": "{{count}} line, {{sum}}",
+      "skipped": "Skipped: {{reason}}",
+      "skippedRows": "{{count}} (rows {{rows}})",
+      "skippedRowsMore": "{{count}} (rows {{rows}} and more)",
+      "period": "Period",
+      "newLines": "New lines",
+      "known": "{{count}} lines were already known and are not added again.",
+      "known_one": "{{count}} line was already known and is not added again.",
+      "skippedRows_one": "{{count}} (row {{rows}})"
+    },
+    "warning": {
+      "ACCOUNT_DIGITS": "The file seems to be of another account, not of the one ending in {{expected}}.",
+      "BALANCE_BREAK": "The balance does not add up at row {{row}}. Rows may be missing.",
+      "OTHER_SHEETS_IGNORED": "The file has more than one sheet. HSP read only one of them.",
+      "NO_MONEY_IN": "HSP found no line with money in. Check the columns.",
+      "LAYOUT_CHANGED": "The headings are not those of last time. Check the columns.",
+      "REFERENCE_REPEATS": "{{count}} lines share their reference with another line. HSP will ask about each of them. If the reference column is not the right one, choose another one or none."
+    },
+    "state": {
+      "MATCHED": "Matched",
+      "CHECK": "Check",
+      "NO_MATCH": "No match",
+      "ALREADY_RECORDED": "Already recorded",
+      "RECORDED": "Recorded",
+      "SET_ASIDE": "Set aside",
+      "DATE_NOT_ALLOWED": "Date not allowed"
+    },
+    "tab": {
+      "MATCHED": "Matched",
+      "CHECK": "Check",
+      "NO_MATCH": "No match",
+      "DONE": "Done",
+      "SET_ASIDE": "Set aside"
+    },
+    "sign": {
+      "FLAT_LABEL": "Flat {{flat}} in the bank text",
+      "BILL_NUMBER": "Bill {{bill}} in the bank text",
+      "REMEMBERED_UPI": "Remembered payer",
+      "FLAT_NUMBER": "Flat number {{number}} without its wing",
+      "NAME": "Name of an owner or tenant",
+      "AMOUNT": "Amount equals the dues",
+      "REMEMBERED_NAME": "Name of a remembered payer",
+      "REMEMBERED_SEVERAL": "Remembered payer of more than one flat",
+      "REMEMBERED_OLD": "Remembered payer, but the owner or tenant has changed since"
+    },
+    "effect": {
+      "SETTLES": "settles all dues",
+      "LEAVES_OPEN": "leaves {{amount}} open",
+      "ADVANCE": "{{amount}} becomes advance"
+    },
+    "known": {
+      "SAME_REFERENCE": "Already recorded: receipt {{receipt}}",
+      "REFERENCE_ON_OTHER_LINE": "The same reference stands on another line ({{date}}, row {{row}}). Two payments, or the same row twice?",
+      "REFERENCE_OTHER_DATE": "Same reference and amount as receipt {{receipt}} of {{date}}. Maybe already recorded.",
+      "REFERENCE_OTHER_AMOUNT": "Same reference as receipt {{receipt}} of {{date}}, but that one is for {{amount}}.",
+      "CHEQUE_NUMBER": "Cheque number and amount as receipt {{receipt}} of {{date}}. Maybe already recorded.",
+      "SAME_FLAT_AMOUNT_NEAR": "Maybe already recorded: receipt {{receipt}}",
+      "RECEIPT_REVERSED": "Receipt {{receipt}} was reversed",
+      "itIsThis": "It is this receipt"
+    },
+    "needs": {
+      "FLAT": "Choose the flat",
+      "REFERENCE": "Type the reference before this line can be recorded",
+      "RECEIVED_FROM": "Type the name of the payer before this line can be recorded"
+    },
+    "setAside": {
+      "INTEREST": "Interest",
+      "CASH_OR_CHEQUE_RECORDED": "Cash or cheque recorded by hand",
+      "PAYMENT_GATEWAY": "Payment gateway",
+      "OTHER_INCOME": "Other income",
+      "ALREADY_RECORDED": "Already recorded",
+      "OTHER": "Other"
+    },
+    "receivedFrom": {
+      "label": "Received from",
+      "splitOwners": "Each receipt carries the main owner of its own flat.",
+      "splitTyped": "This name is printed on the receipt of every flat of this line."
+    },
+    "chosenBy": "Chosen by {{name}}",
+    "textsRemoved": "Text deleted after 12 months",
+    "origin": "From bank statement {{account}}, line of {{date}}",
+    "record": {
+      "button": "Record",
+      "confirm": "Record {{payments}} payments of {{total}} for {{flats}} flats? The residents get a message for each payment.",
+      "progress": "{{done}} of {{all}} recorded",
+      "result": "{{recorded}} payments recorded, {{failed}} lines not recorded",
+      "busy": "Billing is busy, try again"
+    },
+    "run": {
+      "continue": "Continue",
+      "stopped": {
+        "BILLING_BUSY": "Billing is busy, so the recording stopped. Nothing is lost. Press \"Continue\" to go on.",
+        "LINE_FAULT": "Stopped at a line that could not be recorded. The other lines are untouched. Press \"Continue\" to go on."
+      },
+      "changedLines": "{{count}} lines were changed during the run and were not recorded. Look at them and record again.",
+      "otherLines": "{{count}} lines were recorded or taken over by somebody else."
+    },
+    "failure": {
+      "FLAT_GONE": "The flat was deleted. Choose another flat.",
+      "REFERENCE_USED": "The reference is already used by another payment or line. Check it.",
+      "ALREADY_RECORDED": "This payment is already recorded.",
+      "MAYBE_RECORDED": "This payment may already be recorded. Check it.",
+      "DATE_NOT_ALLOWED": "A payment with this date is not allowed.",
+      "NEEDS_REFERENCE": "The reference is missing.",
+      "NEEDS_RECEIVED_FROM": "The name of the payer is missing.",
+      "CHANGED_MEANWHILE": "The line changed in the meantime. Look at it and record again.",
+      "PAYMENT_RULE": "The payment was refused by a rule for payments.",
+      "RECEIPT_NUMBER_LIMIT": "There is no receipt number left for this year.",
+      "SERVER_FAULT": "HSP could not record this line. Nothing was recorded for it. Try again; if it fails again, record the payment by hand."
+    }
   }
 }
