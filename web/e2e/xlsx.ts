@@ -1,4 +1,4 @@
-import { inflateRawSync } from 'node:zlib';
+import { crc32, inflateRawSync } from 'node:zlib';
 
 /** The files inside a zip file, by name. Enough for a file that HSP made; the project has no zip library in the front end. */
 function unzip(zip: Buffer): Map<string, string> {
@@ -45,4 +45,36 @@ export function sheetRows(file: Buffer): (string | number)[][] {
     }
     return cells;
   });
+}
+
+/** The same Excel file with every text cell of every part changed by `change`; for a sample whose dates have to be of this month. */
+export function changeWorkbook(file: Buffer, change: (xml: string) => string): Buffer {
+  const parts: Buffer[] = [];
+  const list: Buffer[] = [];
+  let offset = 0;
+  for (const [name, before] of unzip(file)) {
+    const path = Buffer.from(name, 'utf8');
+    const data = Buffer.from(name.startsWith('xl/worksheets/') ? change(before) : before, 'utf8');
+    // both headers say the same: version, flags, stored without packing, no time, checksum, sizes, length of the name
+    const about = Buffer.alloc(26);
+    about.writeUInt16LE(20, 0);
+    about.writeUInt16LE(0x21, 8);
+    about.writeUInt32LE(crc32(data), 10);
+    about.writeUInt32LE(data.length, 14);
+    about.writeUInt32LE(data.length, 18);
+    about.writeUInt16LE(path.length, 22);
+    const end = Buffer.alloc(14);
+    end.writeUInt32LE(offset, 10);
+    parts.push(Buffer.from('PK\x03\x04', 'latin1'), about, path, data);
+    list.push(Buffer.from('PK\x01\x02\x14\x00', 'latin1'), about, end, path);
+    offset += 30 + path.length + data.length;
+  }
+  const count = list.length / 4;
+  const directory = Buffer.concat(list);
+  const end = Buffer.alloc(18);
+  end.writeUInt16LE(count, 4);
+  end.writeUInt16LE(count, 6);
+  end.writeUInt32LE(directory.length, 8);
+  end.writeUInt32LE(offset, 12);
+  return Buffer.concat([...parts, directory, Buffer.from('PK\x05\x06', 'latin1'), end]);
 }
