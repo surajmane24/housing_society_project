@@ -356,7 +356,7 @@ In Chromium against an own server with made-up data. A script opened every state
 |---|---|---|---|
 | T-16 | ✅ | S-65: account, period and sum, five tabs with counts, search, every action of a line (choose, divide, reference, name, tick, set aside, bring back, "It is this receipt"), and the recording in steps with its result. One flat in `FlatPicker`. The origin on the payment page. The payment form filled for a cheque. S-64 leads to S-65 after saving, a row of S-63 leads there too | `web/src/components/statements`, `bank-statements/[id]/page.tsx`, `CountTabs`, `FormDialog`, commit `cac982c8` |
 | T-17 | ✅ | The worked example in Chromium with an `.xlsx`, at 1280 and at 390 px; the whole way with the keyboard alone, with a Tab walk over every control of S-64 and S-65 | `web/e2e/bank-statements.spec.ts`, `statement-world.ts`, `xlsx.ts`, commit `34c7b5ea` |
-| T-18 | ⚠️ finding F-9 | Time and memory of the largest statement measured; three slow places repaired without a change of a rule; the README section "Bank statements" | `StatementSpeedIT`, `README.md` |
+| T-18 | ✅, finding F-9 closed by T-20 | Time and memory of the largest statement measured; three slow places repaired without a change of a rule; the README section "Bank statements" | `StatementSpeedIT`, `README.md` |
 
 **Repaired in T-18, the answers stay the same:**
 
@@ -376,7 +376,7 @@ Nothing was deleted, switched off or loosened.
 
 | # | Finding | For |
 |---|---|---|
-| F-9 | **R-12 is not met for the largest statement (5,000 lines, 2,000 flats).** Matching takes more than the 2 seconds of R-12, also after the repairs. When a receipt is reversed in that moment, the reversal holds the billing lock and waits for the lines; a payment pressed at the same moment can then be refused with "Billing is busy" after 3 seconds. Nothing is lost or counted twice, and the next press works. Without a reversal at that moment payments do not wait. The cure named in the design is a matching in steps of 500 lines; that changes how the lines are locked, so it was not built without the architect. A statement of 1,000 lines in the same society stayed inside both limits and nobody was refused. `StatementSpeedIT` therefore allows that refusal (409) and no other failure. When F-9 is repaired, it must allow 200 and 201 only, and no wait of 3 seconds | architect, then the developer |
+| F-9 | **CLOSED with T-20 (section 30).** It was: **R-12 is not met for the largest statement (5,000 lines, 2,000 flats).** Matching takes more than the 2 seconds of R-12, also after the repairs. When a receipt is reversed in that moment, the reversal holds the billing lock and waits for the lines; a payment pressed at the same moment can then be refused with "Billing is busy" after 3 seconds. Nothing is lost or counted twice, and the next press works. Without a reversal at that moment payments do not wait. The cure named in the design is a matching in steps of 500 lines; that changes how the lines are locked, so it was not built without the architect. A statement of 1,000 lines in the same society stayed inside both limits and nobody was refused. `StatementSpeedIT` therefore allows that refusal (409) and no other failure. When F-9 is repaired, it must allow 200 and 201 only, and no wait of 3 seconds | architect, then the developer |
 
 F-5 is still open for the product owner, with Q12.
 
@@ -384,7 +384,7 @@ F-5 is still open for the product owner, with Q12.
 
 | # | What | For |
 |---|---|---|
-| 34 | The link to the payment form of a cheque holds flat, amount, day, mode and cheque number in the address. The design asks for the filled form, but its rule also says that nothing of a line goes into an address. There is no name, bank text or UPI ID in it | architect, to confirm |
+| 34 | **Corrected with T-21 (section 30).** It was: the link to the payment form of a cheque holds flat, amount, day, mode and cheque number in the address. The design asks for the filled form, but its rule also says that nothing of a line goes into an address. There is no name, bank text or UPI ID in it | architect, to confirm |
 | 35 | The cheque date stays empty on purpose (the statement does not know it), and the form has no way back to the statement | architect, to see |
 | 36 | "It is this receipt" is not offered when that receipt was reversed or has another amount | tester |
 | 37 | Dividing is offered only for a transfer, and no flat is chosen for cash, because HSP does not record these lines (AC-6.5) | tester |
@@ -439,7 +439,7 @@ In Chromium, against an own server with made-up data, at **1280 and 390 px**. In
 | AC-7.1 to AC-7.3 | ✅ | `LineRecorderIT`; Screen, run tests; Browser |
 | AC-7.4 | ✅ | `LineRecorderIT`, `LineFaultIT`; Screen, three sentences |
 | AC-7.5, AC-7.8 | ✅ | `RecordOnceIT`; Screen, double press and lost connection |
-| AC-7.6 | ✅ while lines are recorded, ⚠️ while the largest statement is matched (F-9) | `RecordLockIT`, `BillingWaitIT`; `StatementSpeedIT` |
+| AC-7.6 | ✅ while lines are recorded, and since T-20 while the largest statement is matched or saved | `RecordLockIT`, `BillingWaitIT`; `ReversalLockIT`, `StatementSpeedIT` |
 | AC-7.7 | ✅ | `StatementMatchIT`; `PaymentScreen.test.tsx`; Browser |
 | AC-8.1 to AC-8.4, AC-8.6 | ✅ | `RememberedPayerIT` |
 | AC-8.5 | ✅ | `RememberedPayerIT`; S-67, `StatementLists.test.tsx` |
@@ -459,4 +459,102 @@ In Chromium, against an own server with made-up data, at **1280 and 390 px**. In
 | AC-12.3, AC-12.4 | ✅ | `MatchSetCoverageTest`, `NoRealDataTest` |
 | AC-12.5 | ✅ on a laptop; on GitHub with the run of the last commit | `StatementSpeedIT` |
 
-**Self-check list:** (1) Every viewer: no new address for a resident; the origin of a payment is asked for and shown only to who may record payments. (2) Trap list: after `LINE_FAULT` the run is read again and nothing is asked by itself; failed, changed and taken-over lines are three sentences; a divided line shows no single owner; the hint of Q28 stands before typing; no rule of the matching in the browser. (3) Deviations: section 26, none against the permission table; number 34 needs the word of the architect. (4) Inputs: `1e2`, wrong sums and hostile bank text in the component tests. (5) Screens: section 27. (6) Nothing weakened: section 24; the new `StatementSpeedIT` allows one refusal that the design does not want (F-9). (7) Clean push: see `HANDOFF.md`.
+**Self-check list:** (1) Every viewer: no new address for a resident; the origin of a payment is asked for and shown only to who may record payments. (2) Trap list: after `LINE_FAULT` the run is read again and nothing is asked by itself; failed, changed and taken-over lines are three sentences; a divided line shows no single owner; the hint of Q28 stands before typing; no rule of the matching in the browser. (3) Deviations: section 26, none against the permission table; number 34 needs the word of the architect. (4) Inputs: `1e2`, wrong sums and hostile bank text in the component tests. (5) Screens: section 27. (6) Nothing weakened: section 24; the refusal that `StatementSpeedIT` allowed (F-9) is no longer allowed since T-20. (7) Clean push: see `HANDOFF.md`.
+
+---
+
+# Third round: T-20 and T-21 (2027-01-02)
+
+Design: `02-design.md` section 15. Two commits (T-20 `5024bf65`, T-21 `02abf365`), each with its tests. The tests were written first and seen red.
+
+- [x] T-20 a reversal takes the lock of the statement lines before the billing lock (A-11)
+- [x] T-21 the cheque form is filled inside the tab, no address fills it (A-12); the sentence "keep this page open"
+- [ ] T-19 waits for two anonymous statements (Q12)
+
+## 30. What each task built
+
+| Task | What | Where |
+|---|---|---|
+| T-20 | `PaymentService.reverse` publishes `PaymentReversalStarts` as its first statement. `PaymentReversedListener` takes the lock of the lines there with `LineChanges.lock`, so a waiting reversal has one of the few waiting places and can be refused by that limit before anything is changed. Then comes the billing lock. The listener of `PaymentReversed` keeps its call as a second guard. Matching, saving and recording are not touched | `com.hsp.billing.event`, `PaymentService`, `PaymentReversedListener`; comments of `LineChanges`, `BillingLock`, `PaymentReversed` |
+| T-21 | "Record cheque" leads to `/dues/{flatId}/pay` and leaves flat, amount, day, mode and number in the `sessionStorage` of the tab. The form takes them once, removes them, and uses only what passes the checks of before. The page reads nothing from the address; `linkFilters.recordPayment` and the property `filled` are gone. New text of `statements.run.keepOpen` in en, hi, mr | `web/src/lib/paymentHandOver.ts`, `RecordPaymentScreen`, page of S-29, `LineCells`, `lineParts` |
+
+**F-9 is closed and AC-7.6 is met** for the matching and the saving at every size: a payment never waits behind a reversal that waits for the lines.
+
+## 31. Three things checked for T-20
+
+| Question | Answer |
+|---|---|
+| Does the listener run in the same thread and the same transaction? | Yes. The events are handed over directly: the product has no asynchronous listener and no event publisher of its own. `AdvisoryLock` refuses to work without a running transaction. `ReversalLockIT` shows the lock held while the reversal tries for the billing lock, and free after its end |
+| Does the reversal see what the matching committed while it waited? | Yes. The transaction has the usual level of PostgreSQL ("read committed"), so each question sees what is committed when it is asked; only the export uses another level. Before the lock nothing is read: the event is empty, no session of the database layer is open before the transaction, and the right of the person is asked again after both locks. I-2 is the proof |
+| Does anything else reverse a payment, or ask for the lock of the lines while it holds the billing lock? | No. `Payment.reverse` and `DuesLedger.reversePayment` are called only by `PaymentService.reverse`, and that only by its address. The lock of the lines is asked for by the matching, the saving, the start of a run, the changes of a line, the deletion of a statement, and the reversal. Only the reversal and `LineRecorder` take the billing lock in this module, and the recorder never asks for the lock of the lines |
+
+## 32. Tests, red before and green after
+
+| Test | Before | After |
+|---|---|---|
+| I-1 `ReversalLockIT.paymentsDoNotWaitBehindAReversalThatWaitsForTheLines` | red: `BILLING_BUSY` | green |
+| I-2 `ReversalLockIT.whatAMatchingHidWhileTheReversalWaitedIsOpenAgain` | green, as the design says: it is the guard of today. Red when both calls for the lock are taken out (tried, not committed) | green |
+| I-3 `aReversalHasTheLinesBeforeItTriesForTheBills` | red: the reversal did not have the lines | green |
+| I-3 `aReversalThatGivesUpLeavesTheLinesFree` | green: it guards against a lock that is left behind | green |
+| I-4 `SocietyWaitsIT.aReversalThatFindsThreeWaitingIsRefusedAtOnce` | red: no answer | green |
+| I-5 `ReversalLockIT.everythingAtOnce` | red, but only because the first version of the test asked one person's matching too often (see number 47); so **not** seen red for the old order | green |
+| `StatementSpeedIT`, only 200 and 201 | red: payments refused with 409 | green |
+| `RecordPaymentScreen.test.tsx`, block "opened for a cheque" (19 cases) | 19 red | green |
+| `StatementScreen.test.tsx`, the cheque and the running recording | 2 red | green |
+| `translations.test.ts`, the sentence names the button (3 languages) | 3 red | green |
+| `bank-statements.spec.ts`, "a cheque fills the payment form inside the tab" | written with the change, not seen red | green |
+
+## 33. Existing tests that changed, and why
+
+| Test | Change | Why |
+|---|---|---|
+| `StatementSpeedIT` | Only 200 and 201 are allowed, each payment has to answer inside 3 seconds. The matching has the lines first, then the reversal waits, then the payments are pressed | F-9 is closed. Without the fixed order the reversal often came before the matching, and the test showed nothing |
+| `SocietyWaitsIT` | Its helper that holds a lock moved to `OwnerJdbc.holding`; one test added | Used by three classes now |
+| `RecordPaymentScreen.test.tsx` | The test with the property `filled` became the block for the hand-over | The property is gone (A-12) |
+| `StatementScreen.test.tsx` | The address of "Record cheque" holds no value; the new sentence | A-12, 15.8 |
+| `linkFilters.test.ts` | The cases of `recordPayment` are gone | The function is gone; its cases are in `RecordPaymentScreen.test.tsx` now |
+
+**No test of F-005 was changed.** Nothing was switched off or loosened.
+
+## 34. Deviations and points for the next stages
+
+| # | What | For |
+|---|---|---|
+| 45 | "Record cheque" pressed with Ctrl, Shift, Alt or Cmd hands nothing over. Otherwise the entry would stay in this tab, and the form of that flat would be filled later without a reason. The form in the new tab is empty, as Q31 says | architect, to see |
+| 46 | The word "all" was let through by `linkFilters.recordPayment`, because it empties a filter of a list. For the hand-over it is no value and is left out | – |
+| 47 | One person may open a statement only some times in a minute. I-5 changes the person, the limit is not touched | – |
+| 48 | A test in the browser for the cheque was added, although 15.9 asks for it only "if the spec walks the cheque": only there the real address and the history of calls can be seen | tester |
+| 49 | The first half of AC-12.5 (from the file to the matched list) has little room on a small computer: `StatementSpeedIT` went over its limit once while other programs of the developer ran beside it, and is green alone and on GitHub. T-20 does not touch this part | tester, Manager |
+| 50 | "Record cheque" can be pressed while a recording runs, as before; it leaves the page, so the recording stops. The new sentence says what that means | architect, to see |
+
+**Finding F-10 (Manager, Minor):** the test "zod without eval" of the shared package went over its time once, in the full local run with all files side by side; it loads the whole validation package inside its own time. It is green alone, in the full run with one package after the other, and on GitHub. The same kind as B-146, not caused by T-21, and not changed here.
+
+## 35. Screens looked at
+
+In Chrome, own server, made-up data, **1280 and 390 px, in en, hi and mr:** the filled form of a cheque, and S-65 while it records with the new sentence. Nothing is cut and nothing is wider than the window. In the browser test also: the form loaded again and the form opened with values in its address, both empty. The Hindi and Marathi sentences are drafts.
+
+## 36. Test results
+
+| Where | What | Result |
+|---|---|---|
+| Local | `ReversalLockIT` 5, `SocietyWaitsIT` 7, `StatementSpeedIT` 1 | green |
+| Local | all integration tests of `com.hsp.statement` (without `StatementSpeedIT`, above), payments, reversals, waiting for locks, one-time charges, late fees, opening balances, `SocietyWaitsIT`: 329 in 56 classes | green |
+| Local | `GuardRailRulesTest` 43 with its example tests 78, `RequestListRulesTest` 2 | green |
+| Local, front-end | shared 1,356, web 849, phone 487; lint, types, format | green, after one red as told in F-10 |
+| Local, browser | `bank-statements` 4 of 4 | green |
+| GitHub | the run of the last commit | see the report of this stage |
+
+**Not run:** the full backend suite locally (GitHub runs it); the other browser tests locally (GitHub); I-5 against the old order of the locks with the corrected test; the saving of the largest file beside a reversal (I-1 stands for it, because it holds the same lock); a real statement (Q12, T-19); another browser, a screen reader, a real phone.
+
+## 37. Self-verification of T-20 and T-21
+
+| ID | Status | Evidence |
+|---|---|---|
+| T-20, 15.3 points 1 to 5 | ✅ | sections 30 to 32 |
+| AC-7.6 | ✅ | `ReversalLockIT`, `StatementSpeedIT`, `RecordLockIT`, `BillingWaitIT` |
+| AC-9.1 to AC-9.3 | ✅ | `RememberedPayerIT` unchanged and green; I-2, I-5 |
+| T-21, 15.5 and 15.8 | ✅ | `RecordPaymentScreen.test.tsx`, `StatementScreen.test.tsx`, `translations.test.ts`, `bank-statements.spec.ts` |
+| AC-6.5, the rule of section 7, AC-7.2 | ✅ | the same |
+| The other criteria | unchanged | section 29 |
+
+**Self-check list:** (1) Every viewer: no address, no right and no field changed; the right is asked again after both locks. (2) Trap list: order of the locks (section 31), the second call stays, one read of the entry also when React runs an effect twice. (3) Deviations 45 to 50: none against the permission table. (4) Inputs: `1e2`, negative, too many decimals, empty, HTML, a number instead of a text, "all". (5) Screens: section 35. (6) Nothing weakened: section 33. (7) Clean push: see the report of this stage.

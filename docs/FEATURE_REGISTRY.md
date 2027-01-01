@@ -319,7 +319,7 @@
 | Item | What it is for | Where | Added by |
 |---|---|---|---|
 | `ChargeService.issue` | The only writer of bills and bill numbers (gapless per financial year, needs the billing lock); any planner (monthly, later penalties and one-time charges) hands it `BillDraft`s | `com.hsp.billing.service` | F-004 T-12 (ADR-013) |
-| `BillingLock` | Per-society billing lock (`AdvisoryLock`, `BILLING_BUSY`), first call of every billing write. `acquire()` refuses at once and is only for a bill run that a person starts; everything else a person waits for takes `acquireWaiting()` (F-012.1 T-12b) | `com.hsp.billing.service` | F-004 T-5 |
+| `BillingLock` | Per-society billing lock (`AdvisoryLock`, `BILLING_BUSY`), first call of every billing write (a reversal takes the lock of the statement lines before it, see `LineChanges`). `acquire()` refuses at once and is only for a bill run that a person starts; everything else a person waits for takes `acquireWaiting()` (F-012.1 T-12b) | `com.hsp.billing.service` | F-004 T-5 |
 | `BillingPlanner`, `ChargeCalculator` | Pure-reads planner for a month and the half-up money rule | `com.hsp.billing.service` | F-004 T-11 |
 | `BillCancellationPolicy` | Extension point: a bean may refuse a cancel (`BILL_HAS_PAYMENT`), F-005 adds "has a payment" | `com.hsp.billing.service` | F-004 T-14 |
 | `FlatBillingFacts` | Billing's only door to flats, owners, occupancy and who may see which bills | `com.hsp.flat.service` | F-004 T-6 |
@@ -537,11 +537,11 @@
 | `StatementFileGate` | One file at a time on this server; the next one waits, then 429. Only for statements; take it out of the module when a second feature reads large files | `com.hsp.statement.service` | F-012.1 T-7 |
 | `StatementUploadService` | Look at a file, other columns, save it (E5 to E7). Every line once per bank account | `com.hsp.statement.service` | F-012.1 T-7 |
 | `MatchFactsLoader`, `StatementMatchService` | The data of the society for `LineMatcher`, and the matching of stored lines. `rematchWithTwins` after every change of a line: what a line is depends on the lines with the same reference | `com.hsp.statement.service` | F-012.1 T-8 |
-| `LineChanges` | Every transaction that changes more than one line: one after the other in a society, three tries after a version conflict. The billing lock comes before it, never after it | `com.hsp.statement.service` | F-012.1 T-8 |
+| `LineChanges` | Every transaction that changes more than one line: one after the other in a society, three tries after a version conflict. Whoever needs the billing lock too takes **this lock first**; nobody asks for it while he holds the billing lock. Only a reversal needs both (`PaymentReversalStarts`, ADR-013 remark of 2027-01-02) | `com.hsp.statement.service` | F-012.1 T-8 |
 | `PaymentQueryService.byIds` | Payments by id, also reversed ones | `com.hsp.billing.service` | F-012.1 T-8 |
 | `RecordRunService`, `LineRecorder` | A long job in steps that the screen moves forward, without a transaction around it and with room for the others between two lines. The pattern for any later job that needs the billing lock many times | `com.hsp.statement.service` | F-012.1 T-10 |
 | `RememberedPayers` | Who paid for which flat: learn, forget, list, delete. Whether it is sure is decided by `LineMatcher.isSure` | `com.hsp.statement.service` | F-012.1 T-11 |
-| `PaymentReversedListener` | The example for a listener to `PaymentReversed`: in the transaction of the reversal, never a throw when nothing is found | `com.hsp.statement.service` | F-012.1 T-11 |
+| `PaymentReversedListener` | The example for a listener to `PaymentReversed`: in the transaction of the reversal, never a throw when nothing is found. Its own lock it takes at `PaymentReversalStarts`, before the reversal has the billing lock | `com.hsp.statement.service` | F-012.1 T-11 |
 | `StatementCleanupJob` | 04:15 IST: bank texts after 12 months, payers after 24 | `com.hsp.statement.service` | F-012.1 T-12 |
 | Column `statement_line.known_payment_id` | The payment that hides a line, so that its reversal finds the line | `V44__statement_known_payment.sql` | F-012.1 T-7 |
 
@@ -576,11 +576,12 @@
 | `CountTabs` | The parts of one list with the number of entries in each ("Matched 71", "Check 14"); plain buttons, one is pressed | `web/src/components/list/CountTabs.tsx` | F-012.1 T-16 |
 | `FormDialog` | A small form in a dialog that the screen opens itself: stays open after a refusal, keeps what was typed, gives the focus back. For a dialog without fields keep `ConfirmDialog` | `web/src/components/form/FormDialog.tsx` | F-012.1 T-16 |
 | `FlatPicker` with `single` | One flat instead of several, in the same list | `web/src/components/form/FlatPicker.tsx` | F-012.1 T-16 |
-| `linkFilters.recordPayment`, `RecordPaymentScreen filled` | The payment form filled from a link (amount, day, mode, cheque number). Never a name or a bank text in an address | `packages/shared/list`, `web/src/components/payments` | F-012.1 T-16 |
+| `handOverPayment`, `takeHandedOverPayment` | The payment form (S-29) filled from another page of the same tab: amount, day, mode, cheque number. Through `sessionStorage`, read once, every value checked; **never through the address** (A-12) | `web/src/lib/paymentHandOver.ts` | F-012.1 T-21 |
 | `useRecording`, `RecordPanel` | The screen side of a job in steps: confirm, start with one key, go on step by step, stop at a refusal and wait for a person | `web/src/components/statements/RecordPanel.tsx` | F-012.1 T-16 |
 | `useAfterMoneyChange` | Now also reads the bank statements again, because a reversed payment opens its line | `packages/shared/api/hooks/payments.ts` | F-012.1 T-16 |
 | `effectCountsOthers` | Says when the "effect" of a line counts earlier lines of the same statement | `web/src/components/statements/lineParts.ts` | F-012.1 T-16 |
 | `statement-world.ts`, `changeWorkbook` | Browser tests: a society with flats, dues and a bank account for a statement, with its clean-up; an `.xlsx` with other dates or texts made from the sample | `web/e2e/statement-world.ts`, `web/e2e/xlsx.ts` | F-012.1 T-17 |
+| `OwnerJdbc.holding`, `lockOn`, `waitingFor`, `isHeld` | TEST ONLY: a transaction of somebody else that holds a lock until the test lets go, and who waits for the lock on a key. For every test of an order of locks, without depending on the speed of the computer | `backend/src/test/java/com/hsp/common/testsupport` | F-012.1 T-20 |
 | `StatementSpeedIT` | The largest statement (5,000 lines, 2,000 flats) with the time limits of AC-12.5. `HSP_TEST_FIGURES=1` prints the measured times; do not commit them | `backend/src/test/java/com/hsp/statement` | F-012.1 T-18 |
 | `ResidentAccessService.summaries` | Takes any number of people now, one query for each 1,000 (`ValuesPerCall.MOST`) | `com.hsp.people.service` | F-003, changed in F-012.1 T-18 |
 

@@ -576,3 +576,71 @@
 > 4. Your task: **T-20** (a reversal takes the lock of the statement lines before the billing lock) and **T-21** (the cheque form is filled inside the tab, not through the address; the sentence "keep this page open"), one commit each, **the tests of section 15.9 first and red, then the change**.
 > 5. Watch out: nobody asks for the lock of the lines while he holds the billing lock; the matching, the saving and the recording of a line are not touched; the listener of `PaymentReversed` keeps its call for the lock; `StatementSpeedIT` allows only 200 and 201 afterwards; a case that the order of section 15.3 cannot meet goes back to the architect. No address may fill the payment form. No measured time, no local path and no real bank data in the repository.
 > 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md` (`LineChanges`, `BillingLock`), finish with `plan-check`, `handoff` (→ tester, with the five points "for the tester" of section 15.9) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2027-01-02 — Developer → Tester (third round: T-20 and T-21; the feature is complete except T-19)
+
+**Status: Dev done.** Plan check: F-012.1 in scope ✅, dependencies Done ✅, branch `feature/F-012.1-bank-statement-payments` ✅.
+
+### What was done
+
+- **T-20** (`5024bf65`): a reversal takes the lock of the statement lines before the billing lock (A-11). **F-9 is closed, AC-7.6 is met** also while the largest statement is matched. `StatementSpeedIT` allows only 200 and 201.
+- **T-21** (`02abf365`): the payment form of a cheque is filled inside the tab; no address holds or fills its values (A-12). "Keep this page open" says now that leaving stops the recording and loses nothing.
+- Notes: `03-dev-notes.md` sections 30 to 37.
+
+### How to run it
+
+- The locks: `./mvnw -o verify -DskipUnitTests=true -Dit.test='ReversalLockIT,SocietyWaitsIT'` in `backend`; `StatementSpeedIT` takes some minutes, let it run alone.
+- Browser: `pnpm --filter @hsp/web e2e bank-statements` with the `E2E_*` settings of `web/README.md`.
+- The sample: `packages/shared/test-fixtures/bank-statement/`. All of it is made up.
+
+### What the tester must look at
+
+**New, from section 15.9 of the design**
+
+1. One direct test of `ResidentAccessService.summaries` (15.7): a membership of another society and a deleted one are absent, the number is masked without the right and whole with it, 1,001 ids give 1,001 answers.
+2. Record a cheque from a line, go back: the line asks "maybe recorded" and offers "It is this receipt" (number 35).
+3. Leave S-65 during a recording and come back: nothing is recorded twice, the rest is ready, the figures are true (39).
+4. Save a file whose lines are all known and read both texts (41).
+5. After T-21, look into the history of the browser: no address of HSP holds an amount, a day or a cheque number of a line.
+
+**From the notes before, still open**
+
+6. Regression of **F-004, F-005 and F-006:** changes of bills, months, charges, settings and charge heads wait up to 3 seconds for the billing lock; a manual bill run refuses at once. **F-005 is new here:** a reversal has a new first step. It can be refused with "Other changes of your society are being saved right now" when three requests of the society wait already; then nothing was changed.
+7. The screens of T-0 (B-129, B-131, B-133) at 390 and 1280 px: my dues, the account of a flat, bills, my bills, bill runs, and a list that a limit refuses.
+8. Read `match-cases.json` independently: ask for each line which flat a person would choose, before you look at the answer.
+9. Names and masked mobile numbers of people on bills, payments, expenses and flats, because the query behind `summaries` changed.
+10. The same reference typed by hand on one line and read on another.
+11. The deviations 35 to 42 and 45 to 50 in the notes.
+12. AC-12.1 and AC-12.2 are proven with **made-up lines only**. The report must say so until T-19.
+
+**Least sure about:** two people who work on one statement at the same time in two browsers; S-65 on a real phone; the Hindi and Marathi texts; the time of the largest upload on a small computer (number 49).
+
+### Open questions / blockers
+
+- Nothing blocks.
+- Product owner: Q12 (two real statements, made anonymous, for T-19); somebody who speaks Hindi and Marathi reads the texts (33, 44 and the new sentence); Q21 to Q33 are defaults to review.
+- Manager: the backlog item "match and save a very large statement in steps" (15.4), R-16 (T-20 changes a reversal of F-005), number 49, F-10 (a test of the shared package that can go over its time on a busy computer), F-4 (`NoticeTimingIT` was red once).
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, as soon as the GitHub run of the last commit is green in all ten jobs |
+| **Command** | `/next-step F-012.1` (→ tester) |
+| **Waiting on you** | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q21 to Q33 |
+
+**Copy-paste prompt:**
+
+> Use the **tester** agent for **F-012.1 Bank statement upload and payment matching** (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md`, sections 7, 10 and 13 to 15 → `03-dev-notes.md`, sections 23 to 37 → the last note in `HANDOFF.md`.
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. Merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
+> 3. Check before starting: the last GitHub run of the branch is green and the working tree is clean. If not, stop and report.
+> 4. Your task: test every acceptance criterion and the twelve points under "What the tester must look at". Begin with the regression of F-004, F-005 and F-006, the screens of T-0, your own reading of `match-cases.json`, and the names and masked numbers after the change of `summaries`.
+> 5. Do not put real bank data, measured times or local paths into the repository (it is public), and say in the report that the matching is proven with made-up lines only.
+> 6. Write `04-test-report.md`, then finish with `plan-check`, `handoff` (→ security tester, or developer when there are defects) and your own ▶ START NEXT AGENT block.
