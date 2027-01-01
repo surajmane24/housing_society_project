@@ -26,6 +26,8 @@ public record ConstraintErrors(ErrorCode code, String field, String messageKey) 
             Map.entry("ck_person_has_member", new ConstraintErrors(ErrorCode.CONFLICT, null)),
             Map.entry("ux_wing_code", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "code")),
             Map.entry("ux_flat_number", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "number")),
+            // F-012.1 (AC-1.2)
+            Map.entry("ux_bank_account_name", new ConstraintErrors(ErrorCode.BANK_ACCOUNT_NAME_USED, "name")),
             // F-003 slice B: a race between two admins on the same household or flat
             Map.entry("ux_flat_link_current", new ConstraintErrors(ErrorCode.ALREADY_LINKED, null)),
             Map.entry("ux_flat_link_primary", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),

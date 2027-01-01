@@ -70,6 +70,12 @@ public enum ErrorCode {
     PAYMENT_ALREADY_SAVED(HttpStatus.CONFLICT),
     PAYMENT_ALREADY_REVERSED(HttpStatus.CONFLICT),
     RECEIPT_NUMBER_LIMIT(HttpStatus.CONFLICT),
+    /** F-012.1: another bank account of the society has this short name, ignoring capitals; the field error is on {@code name}. */
+    BANK_ACCOUNT_NAME_USED(HttpStatus.CONFLICT),
+    /** F-012.1: property {@code most}. */
+    BANK_ACCOUNT_LIMIT(HttpStatus.CONFLICT),
+    /** F-012.1: it can only be switched off (AC-1.3). */
+    BANK_ACCOUNT_HAS_STATEMENTS(HttpStatus.CONFLICT),
     NO_LATE_FEE(HttpStatus.CONFLICT),
     LATE_FEE_ALREADY_WAIVED(HttpStatus.CONFLICT),
     /** F-005: a flat with a bill, payment or opening balance cannot be deleted. */
