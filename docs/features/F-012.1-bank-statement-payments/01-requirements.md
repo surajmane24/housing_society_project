@@ -369,6 +369,17 @@ The reasons, the alternatives and the exact rules are in `02-design.md` section 
 | N-22 | BR-4 (b), AC-4.4, AC-6.2 | `B 302` behind a name is an initial and a number; `A/C 101` is an account; `A-101 & 102` is money for two flats; `A-101-B` may be another flat. And a line with a hint about its reference could never be made ready by a choice | These four forms are no sure sign; the line is "Check". A choice by hand makes every "Check" line ready (AC-6.2), the hint stays visible; only a payment recorded after the choice asks again |
 | N-23 | AC-4.7, US-9 | A line that was "Already recorded" because of a payment typed by hand stayed so after that payment was reversed | "Already recorded" is checked again like an open line, and the line is "Check" at once when its payment is reversed |
 
+### 13.2 Notes of 2027-01-01 (architect), second round: what the second half of the build showed
+
+The reasons and the exact rules are in `02-design.md` section 14. **Default applied, product owner to review** (questions Q26 to Q29 there, section 14.9); none blocks.
+
+| Note | Where | What is different now | Smallest correction |
+|---|---|---|---|
+| N-24 | AC-7.6 | Cancelling a bill and changing the billing set-up did not wait for the billing lock (F-004), so during a long recording they were refused at the press | "A bill change" is a cancellation or a change of the billing set-up. These wait up to 3 seconds, as payments do. Starting a bill run is not a bill change: it still answers "Billing is busy" at once |
+| N-25 | AC-9.1 | After "Entered by mistake" the next matching would tick the line for the same flat again | The line stays "Check" until a person chooses. The flat HSP would propose is shown as a suggestion only |
+| N-26 | AC-8.6 | More than 12 months after the upload the texts of the line are deleted (AC-11.3), so the payer of the reversed payment cannot be named any more | Then every remembered payer of that flat is forgotten. They are learnt again with their next recorded line |
+| N-27 | BR-4 (b), AC-7.4 | `A/C101` and `S/B302` are accounts, `M. B 302` may be two initials, `101 & A-102` is money for two flats. And a fault of the server at one line stopped a run for good | These forms are no sure sign; the line is "Check". A line with such a fault is marked "could not be recorded" and skipped, and the run stops there until the Treasurer presses "Continue" |
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|

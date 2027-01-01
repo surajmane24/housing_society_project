@@ -12,6 +12,8 @@
 
 **Answers of 2027-01-01 (section 13):** the developer's findings F-1, F-2 and F-5, his twelve deviations and the test set of the matching were judged after part 1. Section 13 goes before sections 5.3 to 5.5 where they differ; the places are marked **[13.n]**. It adds task T-6a, a second migration and the questions Q21 to Q25; ADR-020 is unchanged.
 
+**Answers of 2027-01-01, second round (section 14):** the deviations 13 to 25 of part 2a, the points of T-6a and the findings F-6 to F-8 were judged before the screens are built. Section 14 goes before sections 4, 5.3 to 5.5 and 13 where they differ; the places are marked **[14.n]**. It adds the tasks T-12a to T-12e, the questions Q26 to Q29 and a remark in ADR-013 (bill changes wait for the billing lock); no migration, ADR-020 is unchanged.
+
 ## 0. What is different from the requirements (they are older than F-025 and the fix round)
 
 Each point has the smallest correction. The same points are in `01-requirements.md` as dated notes. Nothing else of the scope is changed.
@@ -169,6 +171,8 @@ A line under the tab `NO_MATCH` includes the state "Date not allowed"; `DONE` = 
 
 `RecordRun`: `id, statementId, lines, payments, total, recordedLines, recordedPayments, recordedTotal, failedLines, remaining, stopped?` (`BILLING_BUSY`), `finished`. `outcome`: `RECORDED`, `ALREADY_DONE` (somebody else recorded it meanwhile; not a failure), `FAILED` with `reason`: `FLAT_GONE`, `REFERENCE_USED`, `ALREADY_RECORDED`, `MAYBE_RECORDED`, `DATE_NOT_ALLOWED`, `NEEDS_REFERENCE`, `NEEDS_RECEIVED_FROM`, `CHANGED_MEANWHILE`, `PAYMENT_RULE` (with the code of F-005), `RECEIPT_NUMBER_LIMIT`.
 
+**[14.7]** `RecordRun` also has `otherLines` and `changedLines`; `stopped` may be `LINE_FAULT`; the eleventh reason is `SERVER_FAULT`.
+
 A step takes at most 25 lines. When the billing lock is busy for 3 s the step ends at once with `stopped`, and the screen offers "Continue" (E-6). The screen calls E22 one after the other, never two at once, and does not ask again by itself after a refusal (the rule of B-120 for changes); asking again is always safe.
 
 ### 4.5 Remembered payers (US-8)
@@ -239,7 +243,7 @@ Changes outside the module, all small: `billing`: event `PaymentReversed(payment
 
 ### 5.3 What is taken out of a bank text (`LineTexts`)
 
-**[13.6, 13.7]** Read with the deviations 6, 7, 9 and 10 that section 13.6 accepts, and with X-2 and X-5 of section 13.7.
+**[13.6, 13.7]** Read with the deviations 6, 7, 9 and 10 that section 13.6 accepts, and with X-2 and X-5 of section 13.7. **[14.4]** A short form also counts when a digit stands directly behind it (Y-1).
 
 In this order, on the text in capitals:
 
@@ -255,7 +259,7 @@ The word lists are data in one resource file. They are a guess until real statem
 
 Input: one line (date, amount, the result of 5.3, a flat chosen by hand or not) and `MatchFacts`. Output: state, flat, reasons, up to 3 suggestions, the known payment. Pure, total, the same answer for the same input.
 
-**[13.2 to 13.5] From 2027-01-01:** the table of step 1 below is replaced by the table of section 13.2 (A-1, A-6); step 4 does not look at a payment from another line of the same statement (A-2); the row "The Treasurer chose the flat" of step 3 and the last sentence of step 4 are replaced by A-3; a line "Already recorded" is worked out again (A-4); sure signs are read with X-1, X-3, X-4 and X-6 of section 13.7.
+**[13.2 to 13.5] From 2027-01-01:** the table of step 1 below is replaced by the table of section 13.2 (A-1, A-6); step 4 does not look at a payment from another line of the same statement (A-2); the row "The Treasurer chose the flat" of step 3 and the last sentence of step 4 are replaced by A-3; a line "Already recorded" is worked out again (A-4); sure signs are read with X-1, X-3, X-4 and X-6 of section 13.7. **[14.4]** Sure signs are also read with Y-1 to Y-3, and the suggestions are ordered with Y-4. **[14.1]** After a receipt of the line was reversed as a mistake, HSP's own answer only suggests (deviation 23).
 
 **Step 1, already in the books (US-4), before everything else:**
 
@@ -349,6 +353,8 @@ Why "at most once" holds (AC-7.5, AC-7.8, BR-10):
 **The lock and other people (AC-7.6):** the lock is held from step 1 to the commit of one line (one to ten payments). After each line, outside any transaction and without a connection: when `SocietyWaits.waiting(society) > 0`, or after every fifth line, the thread sleeps `hsp.statements.record-pause` (120 ms), longer than the 100 ms between two tries of a waiting request. So a request on the same server gets the lock after one line, one on another server after five at most. The run itself waits like everybody (step 1) and holds one waiting place at most.
 
 **Lock order, the same everywhere:** billing lock, then line row. A reversal holds the billing lock when the listener takes the line row. Changes of a line (E14 to E18) take only the line row. Nobody takes the billing lock while holding a line row.
+
+**[14.1, 14.5, 14.6]** As built, a change of a line also takes one lock of the society for lines, after the billing lock and never before it (deviation 21). Cancellations and set-up changes of billing wait for the billing lock like payments (A-7). A fault of the server at one line marks the line and ends the step (A-8).
 
 ### 5.6 Read methods added to other modules
 
@@ -530,6 +536,7 @@ In this order; each task ends with its tests green and its own commit `F-012.1: 
 | T-10 | **[+ 13.9]** `RecordRunService`, `LineRecorder`: E20 to E23, the pause rule, the tests of "at most once" and of the lock; what happens to mails above the share of a society (C-17)                                                                                                                                                                                  | AC-7.1 to AC-7.8, BR-3, BR-7, BR-8, BR-10, BR-11                 | 3.5  |
 | T-11 | **[+ 13.9]** `RememberedPayers`, `PaymentReversedListener`: E24, E25, learn, sure and weak, forget                                                                                                                                                                                                                                                                   | AC-8.1 to AC-8.7, AC-9.1 to AC-9.4                               | 2    |
 | T-12 | `StatementCleanupJob` and the function with its tests; the log test; the audit rows                                                                                                                                                                                                                                                                     | AC-8.7, AC-11.3, AC-11.5, AC-11.6                                | 1    |
+| T-12a to T-12e | **New, 2027-01-01, the first tasks of part 2b (section 14.8).** T-12a: the new answers of `match-cases.json`, then Y-1 to Y-4. T-12b: bill changes wait for the billing lock (A-7, ADR-013). T-12c: a faulty line is marked and the step stops (A-8). T-12d: payers of a flat forgotten when the texts are gone (A-9). T-12e: `changedLines` (A-10) | AC-5.2, AC-5.3, AC-7.4, AC-7.6, AC-8.6, AC-12.1 | 3 |
 | T-13 | **[+ 13.9]** Shared: API client and hooks, zod, all texts in three languages, generated contract                                                                                                                                                                                                                                                                     | AC-11.9                                                          | 1.5  |
 | T-14 | Web: menu with the count, S-63, S-66, S-67; `CountTabs`                                                                                                                                                                                                                                                                                                 | US-1, US-8, US-10                                                | 2    |
 | T-15 | **[+ 13.9]** Web: `StepsCard` out of S-17, S-64                                                                                                                                                                                                                                                                                                                      | US-2, US-3                                                       | 2    |
@@ -933,24 +940,208 @@ Defaults applied, product owner to review; **none blocks and none needs his deci
 | R-10 | Changing the reference column of a layout makes the rows of an overlapping period new lines                                                                                                 | They are asked by step 4 or 1d when their first form was recorded; "0 lines were already known" on the preview is the sign. README (T-18)           |
 | R-11 | This section was checked by reading and one small run, not by the 34 new cases                                                                                                              | T-6a writes the cases first; a case that the rule of this section cannot meet is reported to the architect, not bent                               |
 
+## 14. Answers of 2027-01-01 (architect), second round: the deviations 13 to 25, the points of T-6a, F-6, F-7 and F-8
+
+Asked by the developer after part 2a (`03-dev-notes.md` sections 13 and 14). This section goes before sections 4, 5.3 to 5.5 and 13 wherever they differ; the places are marked **[14.n]** there. Everything here is designed, not built.
+
+**What was run for it:** nothing. The code was read at commit `15a5d8c4` (`LineMatcher`, `FlatWords`, `LineTexts`, the word file, `LineRecorder`, `RecordRunService`, `StatementLineService`, `StatementMatchService`, `PaymentReversedListener`, `RememberedPayers`, `LineChanges`, `BillingLock` and its callers, the receipt and the message of a payment). Where this section says "(read)", the answer of the code is what the code says when it is read, not what a test showed. No real statement was seen (Q12).
+
+**The line that decides every answer** is the one of section 13: where HSP cannot know, it asks; a wrong flat is worse than one question more. The four choices of the product owner are untouched.
+
+**Changes the screens must know** carry the mark **[screen]**. They are collected in 14.7.
+
+### 14.1 The deviations 13 to 25
+
+| #   | Verdict | Checked against | What the Treasurer notices |
+| --- | ------- | --------------- | -------------------------- |
+| 13  | Accepted | V44 extends the CHECK, V43 is not edited | Nothing |
+| 14  | Accepted | The same key with another file or other figures is another press and is checked like a new one; the same key with the same content is the same answer | Nothing |
+| 15  | Accepted | `rows: [{cells: [...]}]` is the contract of E6 from now on (4.2 is read so). The build rule of B-051 stays whole | Nothing **[screen]** |
+| 16  | Accepted | `openAmount`, and the other line in `known` | After one payment of a split was reversed he sees the open part, not the whole line |
+| 17  | **Accepted, with two texts (14.2)** | The receipt, the payment as a resident reads it, the message | See 14.2 **[screen]** |
+| 18  | Accepted, and extended by A-10 (14.6) | | He is told in words that a colleague recorded or took over lines **[screen]** |
+| 19  | **Accepted** | Two people at once, a run left behind (14.3) | See 14.3 **[screen]** |
+| 20  | **Accepted**, with A-10 (14.6) | A changed line (14.3) | A line that he or a colleague changes during a run is not recorded by that run **[screen]** |
+| 21  | Accepted, with one measurement (R-12) | The order is: billing lock, then the lock of the lines, then a line row; nobody takes the billing lock while holding one of the other two. A reversal waits for the lock of the lines while it holds the billing lock, so a long matching makes every payment of the society wait | Nothing, unless R-12 shows a long wait |
+| 22  | **Accepted** | Two payments by hand with one reference add up to a line and the line stores only the nearest: without the reference the reversal of the other one would leave the line hidden. A line that is opened without need is "Already recorded" again at the next matching when another payment still hides it. The money cannot be counted twice by it: the reversed payment is no longer live | A line under "Done" comes back under "Check" with "Receipt … was reversed", and the number in the menu goes up |
+| 23  | **Accepted; stricter than AC-9.1 on purpose** (note N-25 in the requirements) | A choice by hand ends it; "forget my choice" (E15) makes it ask again; a payment typed by hand for the right flat (same reference, near) makes it "Already recorded". HSP's own answer is what was wrong before, so it must not tick the line again | After "Entered by mistake" the line shows the old flat only as a suggestion, and he chooses **[screen]** |
+| 24  | Accepted | A deleted flat takes HSP's answer and the choice back; the next matching looks again | The line is "No match" or "Check" again and says that the flat is gone |
+| 25  | Accepted | The digits that were found are not stored, so no text may promise them | The warning names only the account he chose (new words in 14.7) **[screen]** |
+
+### 14.2 Deviation 17: "received from" of a split
+
+**What the resident of each flat sees (read).** The receipt (PDF) and the payment in his account print "Received from" and the reference. The message of a recorded payment holds the amount, the flat and the receipt number; no name and no reference.
+
+| Case | Receipt of flat 1 | Receipt of flat 2 | Verdict |
+| ---- | ----------------- | ----------------- | ------- |
+| Nobody typed a name, both flats have a main owner | its own main owner | its own main owner | Right: the choice of the product owner (D-11) holds for each flat, and no family reads the name of another |
+| One flat has no main owner | – | – | The line is not ticked and asks for a name before the run (`StatementMatchService.apply` (read)); it does not fail in the run by surprise |
+| The Treasurer typed a name, or took the name of the bank text with one press | that name | **the same name** | Accepted: one bank line has one payer, and a person decided to print his name. But the Treasurer must know it before he types (below) |
+
+**Two texts beside the field, when the line is a split [screen]:** with the source `OWNER` the field shows "Each receipt carries the main owner of its own flat." in the place of one name (`receivedFrom` of the line is the owner of the first flat and must not be shown as if it stood on every receipt). As soon as a name is typed or taken from the bank text: "This name is printed on the receipt of every flat of this line." No change of the server. Whether a name per flat is wanted is question Q28; the default is what is built.
+
+### 14.3 Deviations 19 and 20: two people, a run left behind, a changed line
+
+| Case | What happens (read in the code; the tests of `03-dev-notes.md` section 12 name the proof) | Verdict |
+| ---- | ------------------------------------------------------------------------------------------ | ------- |
+| Two people confirm the same statement | The first run raises the version of its lines. If the second person saw his figures before that, they no longer fit: 409 `STATEMENT_SELECTION_CHANGED` with the new figures, and he confirms again. His run then takes over the lines that still wait in the first one | Right. He confirmed exactly what his run records |
+| A run takes a line over while the other run is recording it | The recorder holds the row; the take-over fails on the version and reads again: the line is recorded and no longer ready. The other way round the recorder reads the row under its lock, finds the line in another run and leaves it | One payment. The row lock and the version are the guard, not the lock of the lines |
+| The first person goes on pressing | His steps find nothing that waits; his run ends with `otherLines` | Right |
+| A run was left behind (browser closed) | Its lines stay ready; the next run of anybody takes them over. The old run can still be moved on by the person who started it, also days later | Accepted: each line is judged again under the lock at that moment (still ticked, the rule with the payments of that moment, the flats live), and a line that was changed meanwhile has left the run. "Received from" is the main owner of the moment of recording |
+| A person changes a line that waits in a run (E14 to E18) | The line leaves the run in the same transaction. If the recorder has the row at that moment, the change waits, then fails on the version he saw (409) | Right: only what was confirmed is recorded |
+| A matching changes state or flat of a waiting line | The line leaves the run. A changed hint alone does not; the recorder asks the rule again anyway | Right |
+| A reversal opens a line that waits in a run | The line is "Check", the recorder finds it not ticked and fails it with `CHANGED_MEANWHILE` | Right |
+
+No second payment and no payment that nobody confirmed was found by reading. **Not accepted as it is:** a line that left a run counts under "failed" without a reason and appears in no result of a step; that is A-10 in 14.6.
+
+### 14.4 The points of T-6a
+
+**(a) A doubtful label beside a sure sign for another flat keeps the line "Check": accepted.** `… RAO B 302` from a UPI ID remembered for A-302 may be Mr Rao with the initial B, or Mr Rao paying for B-302 this time. HSP cannot know. Cost: a payer whose initial is the letter of another wing is asked every month until he writes his flat in another way (Q26).
+
+**(b) A number added to a label asks, also in a chain: accepted.** It is X-3.
+
+**(c) The same risk of a wrong flat exists in two of the four forms, and in a third one the whole amount goes to one of two flats.** All four are "Matched" today (read), and none is in the test set.
+
+| #   | Made-up text | Today (read) | Why it is wrong | Rule from now on |
+| --- | ------------ | ------------ | --------------- | ---------------- |
+| Y-1 | `TRF FROM A/C101`, `BY TRANSFER S/B302` | Matched C-101, B-302 | The same as X-2: `A/C` is an account and `S/B` a savings account; the bank only left the space out. A short form was removed only when a space or a sign followed | A short form of the list `shortForms` also counts when a **digit** stands directly behind it. The short form is removed, the number stays and counts as a flat number without its wing. And a label in the form with a space (`B 302`) directly behind a removed short form is doubtful as in X-1 (`A/C B 302`, `S/O B 302`): a short form announces an account or a person, not a flat. A label written with `-` or `/`, or glued, of its own stays sure (`A/C 55 C-101`, `C/O A-101`) |
+| Y-2 | `… RAO M. B 302 MAINT`, `SUNIL M.B 302`, `TRF A.C 101` | Matched B-302, B-302, C-101 | The same as X-1: a dot is how an initial is written (`M. B. PATIL`), and X-1 took every sign other than a space as "no initial" | A dot in front of the letter is no such sign. The word in front of the dot is looked at as if the dot were a space: `M. B 302`, `M.B 302`, `SUNIL. B 302`, `A.C 101` are doubtful; `FLAT NO. B 302` and `MAINT. B 302` stay sure, because `NO` and `MAINT` are on the list `beforeLabel` |
+| Y-3 | `101 & A-102`, `101, A-102`, `101 AND A-102`, `101 + A-102` | Matched A-102 | The mirror of X-3: the money is for two flats and the whole amount would go to the second | A label that stands behind the number of a live flat and `&`, `+`, `,` or the word `AND` is no sure sign. The number must stand alone: it is not the number of another label (`B-102, B-102` and `C-12, B-101` are two labels) and was not removed by 5.3. Check with the flat of the label (`FLAT_LABEL`) and the flats of that number (`FLAT_NUMBER`). A number that no live flat has changes nothing |
+| Y-4 | `C-102 & 101` in a society with A-101, B-101 and C-101 | Check: A-101, B-101, C-101; the flat of the label is cut off (read) | Four flats are named and three are shown in the order of their labels | Among the suggestions a flat with a sure sign comes before a flat with weak signs only; then the order of today |
+| –   | `A-101 102` | Matched A-101 | Not changed, **a known limit**: nothing in the text says "and", and a bare number behind a label is more often a month, a year or a part of an amount than a second flat. The flat of the label is right in any case. One case pins the answer; T-19 looks at real texts | – |
+
+`A/C-101`, `A/C:101` and `A/C NO 101` are already numbers only (read), and `RAO M B 302` without dots is already asked (read). **Known limit, unchanged:** an initial glued to a label without a space (`M.B302`, `SUNIL M B302`) is Matched; who writes `B302` in one word means a flat.
+
+**Expected answers, first commit of T-12a, before any code.** Same rules as in 13.7: numbers and names follow `NoRealDataTest`, each new group gets a kind that `MatchSetCoverageTest` demands, and the society of the new cases of 13.7 is used. At least these 20:
+
+| Group | Cases and expected answer |
+| ----- | ------------------------- |
+| Y-1 (6) | `TRF FROM A/C101` → the answer of the existing case `TRF FROM A/C 101`. `BY TRANSFER A/C1204` → the answer of `BY TRANSFER A/C 1204`. `BY TRANSFER S/B302 MAINT` → Check, the flats numbered 302 as `FLAT_NUMBER` (with the other weak signs that the made-up society gives, here and below). `NEFT A/C B 302` → the same. `TRF A/C 55 C-101` → Matched C-101. `MAINT C/O A-101` → Matched A-101 |
+| Y-2 (5) | `NEFT CR RAO M. B 302 MAINT`, `SUNIL M.B 302` → Check, the flats numbered 302 as `FLAT_NUMBER`. `TRF A.C 101` → Check, the flats numbered 101. `FLAT NO. B 302` and `MAINT. B 302` → Matched B-302 |
+| Y-3 (6) | The four texts → Check: A-102 `FLAT_LABEL`, the flats numbered 101 `FLAT_NUMBER`. `999 & A-102` → Matched A-102. `B-102, B-102 NOV AND DEC` (an existing case) keeps its answer |
+| Y-4 (1) | `C-102 & 101` → Check; C-102 is the first of the three suggestions |
+| Known limits (2) | `A-101 102` → Matched A-101. `SUNIL M B302` → Matched B-302 |
+
+No existing answer of the 307 should change. If one does, it is named in the first commit and in the notes; if the rule of this section cannot meet a case, it goes back to the architect and is not bent. The property test of T-6a still holds.
+
+### 14.5 F-6: a bill change during a record run (A-7)
+
+**What is wrong.** AC-7.6 says that another person can still save "a payment or a bill change" while 500 lines are recorded. A run holds the billing lock for most of the time of each line and frees it between two lines. Payments, reversals, waivers, charges and opening balances wait up to 3 seconds and get it after one line. Cancelling a bill, a month or a charge, the billing settings and the charge heads (heads, rates, selected flats) do not wait (F-004 D-2, ADR-013 point 3): they are refused whenever the lock is held in the moment of the press, and a run does not know that somebody was refused, so it does not pause for him. During a run of a minute the Treasurer may have to press several times.
+
+**Alternatives.**
+
+| Option | AC-7.6 | Risk for F-004, which is Done | Judged |
+| ------ | ------ | ----------------------------- | ------ |
+| A. Leave it | Not met for bill changes | None | A fault that a person sees, in a feature that is not signed off |
+| B. The developer's proposal: all four kinds wait, also a manual bill run | Met | A second press on "Generate bills" would wait and then start after the first run, instead of being refused; what it answers then is another code, and a failed run might be stored for a double click | Too wide |
+| **C. Chosen: changes wait, runs do not** | Met | Below | |
+| D. The run frees the lock longer or more often | Not met: whoever does not wait cannot say that he is there | None | Slower for everybody and no cure |
+
+**Decision A-7.** `BillCancelService.cancel`, `cancelMonth` and `cancelCharge`, `BillingSettingsService.save` and `ChargeHeadService` (every change that enters through `enter`) take the lock with `BillingLock.acquireWaiting()`: up to 3 seconds, then 409 `BILLING_BUSY`, as payments do. `BillRunService.generate` (a manual run) still refuses at once, and the automatic run still skips: a run is long, a second one must never queue behind the first, and "Billing is busy" is the true answer for it. AC-7.6 is read so: a bill change is a cancellation or a change of the billing set-up (note N-24 in the requirements).
+
+**This changes a decision of F-004 (D-2), of ADR-013 point 3 and of its remarks of F-005 and F-006** ("set-up, runs and cancellations still refuse at once"; "cancelling a charge refuses at once"). ADR-013 carries a remark of 2027-01-01 with this decision; `ARCHITECTURE.md` (concurrency) is changed with it. No contract changes: the same code, the same status, the same screens.
+
+**Risk for F-004 and F-006, named so that the tester and the Manager can look:**
+
+| Risk | Why it is small |
+| ---- | --------------- |
+| An answer that came at once now comes up to 3 seconds later while a long holder (a bill run of 2,000 flats) has the lock | The same answer; payments have waited so since F-005 |
+| A waiting request holds a connection and one of the three waiting places of the society (B-120); a fourth request, also a payment, is refused at once | Bounded by B-120 exactly as today; a bill change is rare |
+| The request acts on what is there after the wait | Each of them checks a version, a month typed again or a count typed again under the lock, as before. A second press on "Cancel" finds the bill cancelled or the version old and says so |
+| Tests of F-004 and F-006 that say "refused at once" | They change with the rule and are named in the notes; none is weakened. Where a test holds the lock longer than 3 seconds the answer is still `BILLING_BUSY` |
+| Two servers | A waiting request on another server gets the lock after five lines at most (5.5), well inside 3 seconds |
+
+### 14.6 F-8, F-7 and a line that leaves a run (A-8 to A-10)
+
+**F-8, decision A-8: one faulty line is marked and skipped, and the step stops there. Built in this feature,** because the screen of part 2b would otherwise be built around an error that repeats for ever.
+
+- A fault of the server at one line (not a rule, not `BILLING_BUSY`, not a refusal of the caller) has rolled its transaction back. In a second short transaction without the billing lock, exactly like the one for a refusal of F-005, the line is marked `FAILED` with the new reason `SERVER_FAULT`, but only when it still waits in this run. A line whose commit went through is recorded and is not touched; its result says what the row says.
+- **The step ends at that line** with `stopped: LINE_FAULT` (the second value of `stopped`; the name follows the error codes) and the results so far. The screen does not go on by itself; "Continue" takes the next line. **[screen]**
+- Why stop: a fault of everything (the database is away) must not mark 500 lines one after the other. It costs one line for each press, and when the mark itself cannot be written the answer is the error of today and nothing has changed.
+- The line stays "Matched" and ready, with the reason on it. The next run tries it again; "not now" or a payment by hand ends it.
+- One ERROR in the log with the run, the line id and the fault, never a text of the line (AC-11.5).
+
+**F-7, decision A-9: when the texts of the line are gone, every remembered payer of that flat is forgotten. Built in this feature,** because what is left otherwise is a UPI ID that stays a sure sign for a flat after the payment that taught it was called a mistake, and that puts the next payment on the wrong flat without a question. Which payer it was cannot be known any more, and storing his key on the line beyond the 12 months is what AC-11.3 forbids. The others of the flat are learnt again with their next recorded line. One audit row with the flat and the count, no payer text. (Q29.)
+
+**A line that leaves a run, decision A-10.** `RecordRun` gets `changedLines`: the lines of the run that left it because a person or the matching changed them while they waited. `failedLines` no longer counts them; every failed line then has a reason. Both figures are counted from the lines as they are now, like the others. **[screen]**
+
+### 14.7 What changes in the contract, and the texts
+
+| Where | Change |
+| ----- | ------ |
+| E6 (4.2) | `rows: [{cells: [...]}]` (deviation 15, built) |
+| `RecordRun` (4.4) | `otherLines` (deviation 18, built); **new:** `changedLines` (A-10); `stopped` may be `LINE_FAULT` (A-8) |
+| Failure reasons (4.4) | **New:** `SERVER_FAULT`, the eleventh |
+| `Line` (4.3) | `openAmount` (built). `receivedFrom` of a split with the source `OWNER` is the owner of the first flat and is not shown as a name (14.2) |
+| `warnings` of E5 | `ACCOUNT_DIGITS_DIFFER` carries no digits that were found |
+| Billing (F-004, F-006) | No contract change; `BILLING_BUSY` comes after up to 3 seconds for the changes of A-7 |
+| Database | Nothing. No migration in this section |
+| ADR | ADR-013: remark of 2027-01-01. ADR-020 is not changed |
+
+Texts (English final; Hindi and Marathi are drafts, as in 7.1). `warning.ACCOUNT_DIGITS` replaces the text of 7.1.
+
+| Key | English | Hindi (draft) | Marathi (draft) |
+| --- | ------- | ------------- | --------------- |
+| `warning.ACCOUNT_DIGITS` | The file seems to be of another account, not of the one ending in {{expected}}. | यह फ़ाइल किसी और खाते की लगती है, {{expected}} पर समाप्त होने वाले खाते की नहीं। | ही फाइल दुसऱ्या खात्याची दिसते, {{expected}} ने संपणाऱ्या खात्याची नाही. |
+| `receivedFrom.splitOwners` | Each receipt carries the main owner of its own flat. | हर रसीद पर उसी फ्लैट के मुख्य मालिक का नाम रहेगा। | प्रत्येक पावतीवर त्याच फ्लॅटच्या मुख्य मालकाचे नाव असेल. |
+| `receivedFrom.splitTyped` | This name is printed on the receipt of every flat of this line. | यह नाम इस पंक्ति के हर फ्लैट की रसीद पर छपेगा। | हे नाव या ओळीतील प्रत्येक फ्लॅटच्या पावतीवर छापले जाईल. |
+| `failure.SERVER_FAULT` | HSP could not record this line. Nothing was recorded for it. Try again; if it fails again, record the payment by hand. | HSP यह पंक्ति दर्ज नहीं कर सका। इसके लिए कुछ भी दर्ज नहीं हुआ। फिर कोशिश करें; फिर भी न हो तो भुगतान हाथ से दर्ज करें। | HSP ही ओळ नोंदवू शकले नाही. तिच्यासाठी काहीही नोंदवले गेले नाही. पुन्हा प्रयत्न करा; पुन्हा न झाल्यास भरणा हाताने नोंदवा. |
+| `run.stopped.LINE_FAULT` | Stopped at a line that could not be recorded. The other lines are untouched. Press "Continue" to go on. | एक पंक्ति दर्ज नहीं हो सकी, इसलिए काम रुका है। बाकी पंक्तियाँ जैसी थीं वैसी हैं। आगे बढ़ने के लिए "जारी रखें" दबाएँ। | एक ओळ नोंदवता आली नाही, म्हणून काम थांबले आहे. बाकीच्या ओळी जशाच्या तशा आहेत. पुढे जाण्यासाठी "सुरू ठेवा" दाबा. |
+| `run.changedLines` | {{count}} lines were changed during the run and were not recorded. Look at them and record again. | {{count}} पंक्तियाँ इस दौरान बदली गईं और दर्ज नहीं हुईं। उन्हें देखें और फिर दर्ज करें। | {{count}} ओळी या दरम्यान बदलल्या गेल्या आणि नोंदवल्या गेल्या नाहीत. त्या पाहा आणि पुन्हा नोंदवा. |
+
+### 14.8 Tasks, built first in part 2b
+
+In this order, before T-13; one commit each (T-12a two, pushed together so that GitHub never runs on the first alone).
+
+| Task | What | Satisfies | Tests that must exist |
+| ---- | ---- | --------- | --------------------- |
+| **T-12a** | Commit 1: the new cases of 14.4 in `match-cases.json`, nothing else. Commit 2: Y-1 to Y-4 in `LineTexts`, `FlatWords`, `LineMatcher` | AC-5.2, AC-5.3, AC-12.1, BR-4 | U: `LineMatcherSetTest` green with every old and new case; no line Matched to another flat than written; the property test of T-6a |
+| **T-12b** | A-7: `acquireWaiting()` in the five places of 14.5; the comment of `BillingLock`; the registry row | AC-7.6 | I: `RecordLockIT`, during the run of 500 lines: one bill cancelled, the settings saved, one charge head changed, each at the first press and in less than 3 seconds. I: with the lock held for longer, each of them answers `BILLING_BUSY` after about 3 seconds and has changed nothing; a manual run answers at once. `SocietyWaitsIT`: the fourth waiting request is refused at once, also when it is a bill change. The tests of F-004 and F-006 that change are named in the notes |
+| **T-12c** | A-8: `SERVER_FAULT`, `LINE_FAULT` in `RecordRunService` and `LineRecorder` | AC-7.4, AC-7.5, AC-7.8 | I: a fault at one of 12 lines → the step ends there, the line is failed with the reason, it has no payment, the next step records the rest. A fault after the commit → the line is recorded and not marked. The mark cannot be written → the error of today, nothing changed. `booksAreRight()` after each. `StatementLogIT`: the log entry holds no text of the line |
+| **T-12d** | A-9 in `RememberedPayers` and `PaymentReversedListener` | AC-8.6 | I: a line recorded, its texts removed by the clean-up, the receipt reversed as a mistake → no payer of that flat is left, the payers of other flats are; the next line of that UPI ID is not Matched by it. With the texts still there nothing changes |
+| **T-12e** | A-10: `changedLines` | AC-7.4 | I: a line changed by a colleague during a run is counted there and not under failed; a line taken over by another run stays under `otherLines` |
+| T-13 | **[+ 14.7]** The six texts, the two new fields and the two new values in the client and in zod | AC-11.9 | The key tests |
+| T-16 | **[+ 14.2, 14.6]** The two texts of a split beside "received from"; the run screen with `changedLines`, `otherLines` and `LINE_FAULT` with "Continue" | US-6, US-7 | W: a split with the source `OWNER` shows no single name; `LINE_FAULT` does not ask again by itself |
+| T-18 | **[+ R-12]** Measured: matching the largest statement (5,000 lines, 2,000 flats) while a receipt is reversed and payments are saved | AC-7.6 | The reversal and the payments answer within 3 seconds, none is refused |
+
+About 3 days more: T-12a 1, T-12b 1, T-12c half, T-12d and T-12e a quarter each. The mapping of the 77 criteria (12.2) is unchanged; AC-7.6, AC-7.4, AC-8.6 and AC-5.2 are tested additionally as above. T-14, T-15, T-17 and T-19 do not change.
+
+### 14.9 Questions and risks that are new
+
+Defaults applied, product owner to review; **none blocks and none needs his decision before part 2b.** Q26, Q27 and Q29 only ask the Treasurer more often.
+
+| #   | Question | Default in this section | Effect of the other answer |
+| --- | -------- | ----------------------- | -------------------------- |
+| Q26 | A remembered UPI ID says one flat, and the text holds a letter and a number that may be another flat or the payer's initial (`RAO B 302`) | Ask (14.4 a) | Matched to the remembered flat; wrong when he pays for the other flat this time |
+| Q27 | `A/C101`, `M. B 302`, `101 & A-102` | Ask (Y-1 to Y-3) | More lines are matched by themselves, some of them to the wrong flat |
+| Q28 | One bank line is divided over two flats and the Treasurer types who paid: on which receipts does the name stand? **Recommended: as built** | On the receipt of every flat of the line, and the screen says so before he types. Without a typed name each receipt carries its own main owner | A name for each flat: more typing, a change of contract and data, about 2 days |
+| Q29 | A receipt is reversed as a mistake more than 12 months after the upload | Every remembered payer of that flat is forgotten (A-9) | Nothing is forgotten; a wrong payer stays a sure sign until somebody deletes it in the list |
+
+| #    | Risk | What is done |
+| ---- | ---- | ------------ |
+| R-12 | A reversal holds the billing lock while it waits for the lock of the lines (deviation 21). A matching of a very large statement could make payments wait longer than 3 seconds | T-18 measures it. Above 2 seconds for the matching it is a finding for the architect; the cure would be a matching in steps of 500 lines |
+| R-13 | A-7 changes the behaviour of F-004 and F-006, which are Done | The risks are listed in 14.5; their tests run in the same CI; the Manager is told in the handoff note; the phase-end run covers billing again |
+| R-14 | This section was checked by reading the code, not by a run; the 20 new cases do not exist yet | T-12a writes the cases first. A case that the rule cannot meet is reported, not bent |
+| R-15 | With A-8 a line whose fault repeats fails in every run | The reason stands on the line; "not now" or a payment by hand ends it. The fault is in the log with the line id |
+
 ## ▶ START NEXT AGENT
 
-|                     |                                                                                                                                                                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Next agent**      | `developer` (part 2)                                                                                                                                                                                                                  |
-| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/`                                                                                                                           |
-| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`)                                                                                                                                                                  |
-| **Ready to start?** | ✅ Yes: F-1, F-2 and F-5 are answered in section 13, the deviations are judged, the tasks are adjusted. The developer checks first that the GitHub run of the last commit of the branch is green (this stage did not wait for it)     |
-| **Command**         | `/next-step F-012.1` (→ developer)                                                                                                                                                                                                    |
-| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous (section 11.3), blocks only T-19; it matters more now, because only a real file shows whether the bank's reference repeats. To review when you like: Q21 to Q25 (section 13.10) |
+|                     |                                                                                                                                                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Next agent**      | `developer` (part 2b)                                                                                                                                                                                                  |
+| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/`                                                                                                            |
+| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`)                                                                                                                                                   |
+| **Ready to start?** | ✅ Yes: the deviations 13 to 25, the points of T-6a and F-6 to F-8 are answered in section 14 of `02-design.md`. The developer checks first that the GitHub run of the last commit of the branch is green (this stage did not wait for it) |
+| **Command**         | `/next-step F-012.1` (→ developer)                                                                                                                                                                                     |
+| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q21 to Q29 (sections 13.10 and 14.9); Q28 is the one with a choice (a typed payer name on the receipts of a divided line)   |
 
 **Copy-paste prompt:**
 
-> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, part 2 (`docs/features/F-012.1-bank-statement-payments/`).
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, part 2b (`docs/features/F-012.1-bank-statement-payments/`).
 >
-> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012.1) → `01-requirements.md` with section 13 (notes N-1 to N-23) → `02-design.md`, above all **section 13** and sections 4, 5.4, 5.5, 10 → `03-dev-notes.md` → `docs/FEATURE_REGISTRY.md` (section F-012.1) → the notes of 2027-01-01 in `HANDOFF.md` (developer part 1, then architect).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` with section 13 (notes N-1 to N-27) → `02-design.md`, **section 14 first**, then sections 4, 7, 10, 12 and 13 → `03-dev-notes.md` sections 11 to 16 → the two last notes in `HANDOFF.md` (developer part 2a: "What the screens need to know"; architect, second round) → ADR-013 (remark of 2027-01-01) → `docs/FEATURE_REGISTRY.md` (section F-012.1, `BillingLock`, `ListPage`, `DataTable`, `describeFailedRead`).
 > 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
-> 3. Check before starting: section 13 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean. If not, stop and report.
-> 4. Your task: **T-6a first** (two commits: the changed and new answers of `match-cases.json`, then the rule; push them together), then T-7 to T-18 in that order with the additions of section 13.9, one commit per task, each pushed. T-19 waits for Q12.
-> 5. Watch out: an answer of the test set is written before the code and is never bent to the code; a case that the rule of section 13 cannot meet goes back to the architect. One payment stands for one line: a second line with its reference asks. Step 4 ignores only payments from another line of the **same statement**, not of the same bank account. "Already recorded" is worked out again and opens when its payment is reversed. `LineRecorder` calls `LineMatcher.match`, it has no rule of its own. V43 is not edited. Everything of the earlier notes about recording, logs and the lock still holds.
+> 3. Check before starting: section 14 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean. If not, stop and report.
+> 4. Your task: **T-12a to T-12e first** (section 14.8; T-12a in two commits pushed together: the new answers of `match-cases.json`, then the rule), then T-13 to T-18 in that order with the additions of sections 13.9 and 14.8, one commit per task, each pushed. T-19 waits for Q12.
+> 5. Watch out: an answer of the test set is written before the code and never bent to it; a case that the rule of section 14.4 cannot meet goes back to the architect. T-12b changes F-004 and F-006, which are Done: only the five places of section 14.5 wait, a manual bill run still refuses at once, and every test of those features that changes is named in the notes. After `LINE_FAULT` the screen does not ask again by itself. A divided line never shows one owner's name as if it stood on every receipt. Texts in en, hi and mr in the same commit; every screen at 390 and 1280 px in three languages; bank text is plain text everywhere; no rule of the matching in the browser; no real bank statement in the repository.
 > 6. Finish with `plan-check`, `handoff` (→ tester) and your own ▶ START NEXT AGENT block.

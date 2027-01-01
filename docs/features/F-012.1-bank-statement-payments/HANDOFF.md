@@ -312,3 +312,81 @@
 > 4. Your task: T-13 to T-18 in that order, one commit per task, each pushed. T-19 waits for Q12.
 > 5. Watch out: texts in en, hi and mr in the same commit; every screen at 390 and 1280 px in three languages; the order of the calls of a record run; bank text is plain text everywhere; no rule of the matching or of the ticks in the browser, the server says it; no real bank statement in the repository.
 > 6. Finish with `plan-check`, `handoff` (→ tester) and your own ▶ START NEXT AGENT block.
+
+## 2027-01-01 — architect → developer (part 2b): the answers to the deviations 13 to 25, the points of T-6a, F-6, F-7 and F-8
+**Feature:** F-012.1 Bank statement upload and payment matching  **Stage result:** DONE (answers only; documents, no code)
+**Plan status set to:** In development (unchanged)
+**Branch:** `feature/F-012.1-bank-statement-payments`  **Pushed:** yes
+
+### What I did
+- `02-design.md`: new **section 14** (dated 2027-01-01) with the verdict on the deviations 13 to 25, the rules Y-1 to Y-4, the decisions A-7 to A-10, the changes of the contract, six texts, the tasks T-12a to T-12e and the questions Q26 to Q29. Sections 4.4, 5.3 to 5.5 and 10 carry the mark **[14.n]**.
+- `01-requirements.md`: notes N-24 to N-27 (section 13.2 there). No story or criterion added or removed.
+- ADR-013: remark of 2027-01-01 (cancellations and set-up changes wait for the billing lock; runs do not). `ARCHITECTURE.md`, row "Concurrency", says the same. ADR-020 is not changed.
+- Nothing was run. The code was read at `15a5d8c4`; what this stage says the code does today is marked "(read)" in the design.
+
+### The decisions in short
+| | Decision | Built in |
+|---|---|---|
+| Deviations 13 to 25 | All accepted. 17 with two texts for a divided line; 18 and 20 with a new figure `changedLines`; 21 with a measurement in T-18; 23 is stricter than AC-9.1 on purpose | T-12e, T-13, T-16, T-18 |
+| 19, 20 | Checked against two people at once, a run left behind and a changed line: one payment a line, and only what was confirmed is recorded | – |
+| T-6a (a), (b) | Accepted as built | – |
+| T-6a (c) | **The same risk of a wrong flat exists.** `A/C101` and `S/B302` are accounts (Y-1), `M. B 302` and `A.C 101` are initials or an account (Y-2), `101 & A-102` is money for two flats (Y-3): all ask from now on. A flat with a sure sign is the first suggestion (Y-4). `A-101 102` stays Matched A-101, a known limit with a case that pins it | T-12a |
+| F-6 | Cancelling a bill, a month or a charge, the billing settings and the charge heads wait up to 3 seconds for the billing lock, as payments do. A manual bill run still refuses at once. This changes F-004 D-2 and ADR-013 point 3; the ADR carries the remark | T-12b |
+| F-8 | Built now: one faulty line is marked `SERVER_FAULT` and skipped, and the step stops there with `LINE_FAULT`; "Continue" goes on | T-12c |
+| F-7 | Built now: when the texts of the line are gone, every remembered payer of that flat is forgotten | T-12d |
+
+### Self-verification
+- Each of the 13 deviations has its row in section 14.1; 17, 19, 20, 22 and 23 were followed through the code for the cases that were asked (14.2, 14.3).
+- (c): the four forms were followed through `LineTexts` and `FlatWords` by reading; the answers of today are not from a run (risk R-14).
+- F-6: judged against three other ways; the risks for F-004 and F-006 are listed in 14.5; golden rule 7 is met by the remark in ADR-013.
+- Every code change has its task and its tests (14.8). The mapping of the 77 criteria is unchanged.
+- ⚠️ Not checked: anything with a real statement (Q12); the Hindi and Marathi drafts of the six new texts; how long a matching of the largest statement holds the lock of the lines (R-12, T-18).
+
+### Instructions for the developer, part 2b
+1. Read: `02-design.md` section 14 first, then 4, 7, 10, 12, 13; ADR-013, remark of 2027-01-01; the note of part 2a above ("What the screens need to know") still holds, with the changes below.
+2. Do: **T-12a, T-12b, T-12c, T-12d, T-12e**, then T-13 to T-18. T-19 waits for Q12.
+3. Order inside T-12a: commit 1 holds only the new cases of `match-cases.json`; commit 2 holds the rule. Push the two together.
+4. Watch out for:
+   - A case of 14.4 that the rule cannot meet, or an old answer of the 307 that changes, is a question to the architect. Do not bend the answer and do not bend the rule.
+   - Y-1: only a **digit** directly behind a short form counts as glued. `A/C 55 C-101` and `C/O A-101` stay Matched.
+   - Y-2: only the dot. `FLAT NO. B 302` stays Matched because of the word in front of the dot.
+   - Y-3: the number in front must stand alone; `B-102, B-102` is two labels.
+   - T-12b: exactly five places wait (`cancel`, `cancelMonth`, `cancelCharge`, the settings, `ChargeHeadService.enter`). `BillRunService.generate` and the automatic run are not touched. Tests of F-004 and F-006 that say "at once" change with the rule; name each one in the notes and weaken none.
+   - T-12c: the mark is written only when the line still waits in this run, in its own transaction, without the billing lock. A line whose commit went through is never marked. Other refusals (`BILLING_BUSY`, the caller is no longer allowed) stay as they are.
+   - T-12d: only when the texts of the line are gone. With the texts there, only the payer of the line is forgotten, as today.
+   - No migration is needed by this section. If `changedLines` cannot be told from the lines without one, say so before you add it.
+5. What changes for the screens, beside the 13 points of part 2a:
+   - Point 4: beside `otherLines` there is `changedLines`, with its own text; `failedLines` then always has a reason in `lastFailure` of the line.
+   - Point 2: `stopped` may also be `LINE_FAULT`: show the text and "Continue"; do not ask again by yourself.
+   - Point 7: eleven failure codes; `SERVER_FAULT` is new.
+   - Point 10: a divided line with the source `OWNER` shows "Each receipt carries the main owner of its own flat." and no single name; with a typed name it shows "This name is printed on the receipt of every flat of this line."
+   - Point 9: the new words of `warning.ACCOUNT_DIGITS` are in 14.7.
+
+### Open questions / blockers
+- None blocks. Q26 to Q29 (section 14.9) are defaults for the product owner to review, with Q21 to Q25. Q28 is the only one where the other answer costs work (a payer name for each flat of a divided line, about 2 days).
+- Q12 (two real statements, made anonymous) → product owner. It blocks only T-19.
+- **For the Manager:** T-12b changes the behaviour of F-004 and F-006, which are Done: five bill changes wait up to 3 seconds for the billing lock where they were refused at once. Same answer code, no contract change, ADR-013 amended. Their tests run in the same CI and the phase-end run should look at billing again (risk R-13). About 3 developer days more. F-4 (`NoticeTimingIT`) is still his.
+- For the tester, later: the risks of 14.5; R-12; the known limits of 14.4.
+- For the security tester, later: what a resident of one flat reads on his receipt when a name was typed for a divided line (14.2); R-8 as before.
+
+## ▶ START NEXT AGENT
+
+|                     |                                                                                                                                                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Next agent**      | `developer` (part 2b)                                                                                                                                                                                                  |
+| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/`                                                                                                            |
+| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`)                                                                                                                                                   |
+| **Ready to start?** | ✅ Yes: the deviations 13 to 25, the points of T-6a and F-6 to F-8 are answered in section 14 of `02-design.md`. The developer checks first that the GitHub run of the last commit of the branch is green (this stage did not wait for it) |
+| **Command**         | `/next-step F-012.1` (→ developer)                                                                                                                                                                                     |
+| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q21 to Q29 (sections 13.10 and 14.9); Q28 is the one with a choice (a typed payer name on the receipts of a divided line)   |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, part 2b (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` with section 13 (notes N-1 to N-27) → `02-design.md`, **section 14 first**, then sections 4, 7, 10, 12 and 13 → `03-dev-notes.md` sections 11 to 16 → the two last notes in `HANDOFF.md` (developer part 2a: "What the screens need to know"; architect, second round) → ADR-013 (remark of 2027-01-01) → `docs/FEATURE_REGISTRY.md` (section F-012.1, `BillingLock`, `ListPage`, `DataTable`, `describeFailedRead`).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
+> 3. Check before starting: section 14 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean. If not, stop and report.
+> 4. Your task: **T-12a to T-12e first** (section 14.8; T-12a in two commits pushed together: the new answers of `match-cases.json`, then the rule), then T-13 to T-18 in that order with the additions of sections 13.9 and 14.8, one commit per task, each pushed. T-19 waits for Q12.
+> 5. Watch out: an answer of the test set is written before the code and never bent to it; a case that the rule of section 14.4 cannot meet goes back to the architect. T-12b changes F-004 and F-006, which are Done: only the five places of section 14.5 wait, a manual bill run still refuses at once, and every test of those features that changes is named in the notes. After `LINE_FAULT` the screen does not ask again by itself. A divided line never shows one owner's name as if it stood on every receipt. Texts in en, hi and mr in the same commit; every screen at 390 and 1280 px in three languages; bank text is plain text everywhere; no rule of the matching in the browser; no real bank statement in the repository.
+> 6. Finish with `plan-check`, `handoff` (→ tester) and your own ▶ START NEXT AGENT block.

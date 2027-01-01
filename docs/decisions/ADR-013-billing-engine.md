@@ -51,3 +51,17 @@ Design: `docs/features/F-006-extra-charges/02-design.md` (D-1 to D-4, sections 4
 | The month of the charge date in `billing_month` | A forgotten kind filter would silently lock the first billing month or a rate month; NULL fails loudly |
 | A separate table for one-time bills | A second number series user, cancel path, ledger door and visibility rule (point 1) |
 | Title, category and description only on the charge | Every resident read would need the charge row, which also holds the totals of all flats |
+
+## Amended 2027-01-01 (F-012.1 design, architect)
+Design: `docs/features/F-012.1-bank-statement-payments/02-design.md` section 14.5 (decision A-7). Designed, not built; task T-12b of F-012.1.
+- **Lock: cancellations and set-up changes wait.** Cancelling a bill, a month or a one-time charge, saving the billing settings and every change of the charge heads (heads, rates, selected flats) use `BillingLock.acquireWaiting()`: up to 3 seconds, then `BILLING_BUSY`. This replaces "busy = 409 at once" of point 3 for these writes, and the sentences "set-up, runs and cancellations still refuse at once" (2026-12-20) and "cancelling a charge refuses at once, like every cancellation" (2026-12-23).
+- **Runs do not wait.** A manual bill run still refuses at once, and the automatic run still skips and tries again at its next check: a run is long, and a second one must never queue behind the first.
+- **Why:** since F-012.1 a holder of the lock can be a record run that takes and frees the lock once for each line, for a minute or longer. A request that does not wait is refused whenever the lock is held in the moment of the press, and the run cannot pause for somebody it does not see. A request that waits gets the lock after one line (AC-7.6 of F-012.1).
+- **What stays:** the same error code and status; only three requests of a society wait on a server and the next is refused at once (B-120, ADR-019); each of these writes still checks the version, the month typed again or the count typed again under the lock.
+- **Consequence:** while a bill run of a large society holds the lock, these changes answer `BILLING_BUSY` after up to 3 seconds and no longer at once.
+
+| Alternative | Why not |
+|---|---|
+| Leave it | A bill change during a record run is refused at the press, several times in a row (AC-7.6 of F-012.1) |
+| Manual runs wait as well | A second press on "Generate bills" would start after the first run ended and answer something else than "busy" |
+| The record run frees the lock longer | Whoever does not wait cannot say that he is there; slower for everybody and no cure |
