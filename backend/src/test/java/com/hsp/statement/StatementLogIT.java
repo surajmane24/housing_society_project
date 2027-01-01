@@ -114,7 +114,7 @@ class StatementLogIT extends AbstractIntegrationTest {
             w.owner.update("drop trigger test_refuse on payment");
         }
         String log = output.getAll().substring(start);
-        assertThat(log.lines().filter(l -> l.contains("could not be recorded run=" + run))).singleElement().satisfies(l -> assertThat(l).contains("PSQLException P0001"));
+        assertThat(log.lines().filter(l -> l.contains("could not be recorded run=" + run))).singleElement().satisfies(l -> assertThat(l).contains("PSQLException at com.hsp.billing.service.PaymentService.record("));
         assertThat(log).doesNotContain("REF77777A").doesNotContain("Kulkarni").doesNotContain("100.00").doesNotContain("QUOKKA");
     }
 
