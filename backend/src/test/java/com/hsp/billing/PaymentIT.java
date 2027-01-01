@@ -130,8 +130,10 @@ class PaymentIT extends AbstractIntegrationTest {
         assertThat(owner.queryForObject("select count(*) from payment where society_id = ?", Integer.class, s.admin().society().getId())).isEqualTo(1);
         // confirmed: saved
         s.api().pay(s.admin(), PaymentsApi.upi(s.f2(), "100.00", "SAMEREF1234").replace("\"confirmDuplicateReference\":false", "\"confirmDuplicateReference\":true")).andExpect(status().isCreated());
-        // the same reference in another mode is another thing
-        s.api().pay(s.admin(), PaymentsApi.form(s.f1(), "100.00", "BANK_TRANSFER", LocalDate.now(), "SAMEREF1234", null, null, null, "Asha", null)).andExpect(status().isCreated());
+        // UPI and bank transfer are one space of references (F-012.1 C-14); a bank statement shows both the same way
+        String transfer = PaymentsApi.form(s.f1(), "100.00", "BANK_TRANSFER", LocalDate.now(), "SAMEREF1234", null, null, null, "Asha", null);
+        s.api().pay(s.admin(), transfer).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYMENT_REFERENCE_USED")).andExpect(jsonPath("$.flatLabel").value("PF-1"));
+        s.api().pay(s.admin(), transfer.replace("\"confirmDuplicateReference\":false", "\"confirmDuplicateReference\":true")).andExpect(status().isCreated());
     }
 
     @Test

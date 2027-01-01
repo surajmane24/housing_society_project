@@ -1,6 +1,7 @@
 package com.hsp.billing.service;
 
 import com.hsp.billing.dto.DueAllocation;
+import com.hsp.billing.dto.LivePayment;
 import com.hsp.billing.dto.PaymentDetails;
 import com.hsp.billing.dto.PaymentFilter;
 import com.hsp.billing.dto.PaymentListItem;
@@ -8,8 +9,10 @@ import com.hsp.billing.dto.PaymentPage;
 import com.hsp.billing.dto.PaymentPreview;
 import com.hsp.billing.dto.PaymentTotals;
 import com.hsp.billing.entity.Bill;
+import com.hsp.billing.entity.CreditKind;
 import com.hsp.billing.entity.FlatDue;
 import com.hsp.billing.entity.Payment;
+import com.hsp.billing.entity.PaymentMode;
 import com.hsp.billing.entity.PaymentStatus;
 import com.hsp.billing.repository.BillRepository;
 import com.hsp.billing.repository.FlatDueRepository;
@@ -17,7 +20,7 @@ import com.hsp.billing.repository.PaymentRepository;
 import com.hsp.billing.service.AllocationPlanner.CreditIn;
 import com.hsp.billing.service.AllocationPlanner.DueIn;
 import com.hsp.billing.service.AllocationPlanner.Piece;
-import com.hsp.billing.entity.CreditKind;
+import com.hsp.common.entity.ValuesPerCall;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.HspException;
@@ -29,7 +32,10 @@ import com.hsp.flat.service.FlatBillingFacts;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -159,5 +165,28 @@ public class PaymentQueryService {
             }
             return cb.and(p.toArray(Predicate[]::new));
         };
+    }
+
+    /** The live payments with one of these references, whatever their mode (F-012.1 AC-4.3). At most {@link ValuesPerCall#MOST} references. */
+    @Transactional(readOnly = true)
+    public List<LivePayment> liveByReferences(Collection<String> references) {
+        return references.isEmpty() ? List.of() : live(payments.findByModeInAndReferenceInAndStatus(PaymentMode.WITH_REFERENCE, ValuesPerCall.check(references), PaymentStatus.RECORDED));
+    }
+
+    /** The live cheque payments with one of these cheque numbers, of any bank (F-012.1 AC-4.6). */
+    @Transactional(readOnly = true)
+    public List<LivePayment> liveChequesByNumbers(Collection<String> chequeNumbers) {
+        return chequeNumbers.isEmpty() ? List.of() : live(payments.findByChequeNumberInAndStatus(ValuesPerCall.check(chequeNumbers), PaymentStatus.RECORDED));
+    }
+
+    /** The live payments of these flats received from the first to the last day, both included (F-012.1 AC-4.5). */
+    @Transactional(readOnly = true)
+    public List<LivePayment> liveOfFlatsBetween(Collection<UUID> flatIds, LocalDate from, LocalDate to) {
+        return flatIds.isEmpty() ? List.of() : live(payments.findByFlatIdInAndReceivedOnBetweenAndStatus(ValuesPerCall.check(flatIds), from, to, PaymentStatus.RECORDED));
+    }
+
+    private static List<LivePayment> live(List<Payment> found) {
+        return found.stream().sorted(Comparator.comparing(Payment::getReceiptNumber)).map(p -> new LivePayment(p.getId(), p.getFlatId(), p.getFlatLabel(), p.getReceiptNumber(), p.getAmount(),
+                p.getReceivedOn(), p.getCreatedAt(), p.getMode(), p.getReference(), p.getChequeNumber())).toList();
     }
 }

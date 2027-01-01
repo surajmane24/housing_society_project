@@ -29,6 +29,18 @@ public interface TenancyRepository extends HspRepository<Tenancy, UUID> {
     @Query("select t.id as id, t.movedInOn as movedInOn from Tenancy t where t.id in :ids")
     List<TenancyDateRow> findMoveInDates(Collection<UUID> ids);
 
+    /** F-012.1 AC-8.4: the last day a tenancy began or ended in each flat. */
+    @Query("select t.flat.id as flatId, max(t.movedInOn) as lastIn, max(t.movedOutOn) as lastOut from Tenancy t where t.flat.id in :flatIds group by t.flat.id")
+    List<LastTenancyRow> findLastChanges(Collection<UUID> flatIds);
+
+    interface LastTenancyRow {
+        UUID getFlatId();
+
+        java.time.LocalDate getLastIn();
+
+        java.time.LocalDate getLastOut();
+    }
+
     interface TenancyDateRow {
         UUID getId();
 

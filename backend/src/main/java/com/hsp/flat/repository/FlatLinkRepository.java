@@ -77,6 +77,24 @@ public interface FlatLinkRepository extends HspRepository<FlatLink, UUID> {
         com.hsp.flat.entity.LinkRelation getRelation();
     }
 
+    /**
+     * F-012.1 AC-8.4: the last day a link of these relations began or ended in each flat. A link without a date and without a tenancy counts with the moment it was entered;
+     * one that was removed by mistake does not count.
+     */
+    @Query("select l.flatId as flatId, max(l.movedInOn) as lastIn, max(l.movedOutOn) as lastOut, max(case when l.movedInOn is null and l.tenancyId is null then l.createdAt else null end) as lastEntered "
+            + "from FlatLink l where l.flatId in :flatIds and l.relation in :relations group by l.flatId")
+    List<OccupancyRow> findLastChanges(Collection<UUID> flatIds, Collection<com.hsp.flat.entity.LinkRelation> relations);
+
+    interface OccupancyRow {
+        UUID getFlatId();
+
+        java.time.LocalDate getLastIn();
+
+        java.time.LocalDate getLastOut();
+
+        java.time.Instant getLastEntered();
+    }
+
     /** Ended links of a flat, newest move-out first (AC-8.1). */
     @Query("select l from FlatLink l where l.flat.id = :flatId and l.movedOutOn is not null")
     Page<FlatLink> findEndedOfFlat(UUID flatId, Pageable pageable);

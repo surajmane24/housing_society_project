@@ -125,6 +125,12 @@ public class DuesListService {
         return out;
     }
 
+    /** What each flat that owes something owes now, opening balance and bills together (F-012.1 BR-5 c). The advance is not taken off: with open dues there is none. */
+    @Transactional(readOnly = true)
+    public Map<UUID, BigDecimal> outstandingByFlat() {
+        return dues.sumPerFlat(DueKind.OPENING, DueKind.BILL, BusinessTime.today(clock)).stream().collect(Collectors.toMap(FlatDues::getFlatId, d -> d.getTotalDues().setScale(2)));
+    }
+
     /** One row for every live flat, also for one that owes nothing: the two sums and the flats, read once. */
     private List<Row> allRows() {
         LocalDate today = BusinessTime.today(clock);

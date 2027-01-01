@@ -8,6 +8,7 @@ import com.hsp.billing.entity.PaymentMode;
 import com.hsp.billing.entity.PaymentStatus;
 import com.hsp.billing.entity.ReversalKind;
 import com.hsp.billing.entity.SeriesKind;
+import com.hsp.billing.event.PaymentReversed;
 import com.hsp.billing.repository.OpeningBalanceSetupRepository;
 import com.hsp.billing.repository.PaymentRepository;
 import com.hsp.common.audit.AuditAction;
@@ -40,6 +41,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,10 +70,12 @@ public class PaymentService {
     private final Clock clock;
     private final LateFeeHints hints;
     private final BillingNotifications notifications;
+    private final ApplicationEventPublisher events;
 
     public PaymentService(BillingLock lock, CallerCheck callers, PaymentRepository payments, OpeningBalanceSetupRepository setups, FlatBillingFacts facts, SocietyService societies,
             ResidentAccessService access, NumberSeries numbers, DuesLedger ledger, PaymentViews views, AuditLog audit, Clock clock, LateFeeHints hints,
-            BillingNotifications notifications) {
+            BillingNotifications notifications, ApplicationEventPublisher events) {
+        this.events = events;
         this.hints = hints;
         this.notifications = notifications;
         this.lock = lock;
@@ -176,6 +180,7 @@ public class PaymentService {
         p.reverse(kind, reason, clock.instant(), caller.memberId());
         payments.saveAndFlush(p);
         ledger.reversePayment(p);
+        events.publishEvent(new PaymentReversed(p.getId(), kind, p.getReceiptNumber()));
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("receiptNumber", p.getReceiptNumber());
         d.put("flatLabel", p.getFlatLabel());
@@ -187,7 +192,7 @@ public class PaymentService {
         return views.committee(p);
     }
 
-    /** A live payment of the same mode with the same reference (cheque: same number and same bank, ignoring case), or null (AC-3.6). */
+    /** A live payment with the same reference, UPI or bank transfer (F-012.1 C-14); for a cheque the same number and bank, ignoring case; or null (AC-3.6). */
     private Payment sameReference(PaymentCreate c) {
         if (c.mode() == PaymentMode.CHEQUE) {
             return payments.findByModeAndChequeNumberAndStatus(PaymentMode.CHEQUE, c.chequeNumber(), PaymentStatus.RECORDED).stream()
@@ -196,7 +201,7 @@ public class PaymentService {
         if (c.mode() == PaymentMode.CASH) {
             return null;
         }
-        return payments.findByModeAndReferenceAndStatus(c.mode(), c.reference(), PaymentStatus.RECORDED).stream().min(java.util.Comparator.comparing(Payment::getReceiptNumber)).orElse(null);
+        return payments.findByModeInAndReferenceInAndStatus(PaymentMode.WITH_REFERENCE, List.of(c.reference()), PaymentStatus.RECORDED).stream().min(java.util.Comparator.comparing(Payment::getReceiptNumber)).orElse(null);
     }
 
     /** SHA-256 of the cleaned fields and the person who sends them; not of {@code confirmDuplicateReference}. */

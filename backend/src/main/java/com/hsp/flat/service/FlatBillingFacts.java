@@ -1,6 +1,8 @@
 package com.hsp.flat.service;
 
+import com.hsp.common.entity.ValuesPerCall;
 import com.hsp.common.paging.FlatLabelOrder;
+import com.hsp.common.time.BusinessTime;
 import com.hsp.flat.dto.Occupancy;
 import com.hsp.flat.entity.Flat;
 import com.hsp.flat.entity.FlatLink;
@@ -12,8 +14,8 @@ import com.hsp.flat.repository.FlatLinkRepository;
 import com.hsp.flat.repository.FlatRepository;
 import com.hsp.flat.repository.TenancyRepository;
 import com.hsp.flat.repository.WingRepository;
-import com.hsp.people.service.ResidentAccessService;
 import com.hsp.people.service.ResidentAccessService.MemberSummary;
+import com.hsp.people.service.ResidentAccessService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +60,9 @@ public class FlatBillingFacts {
         this.tenancies = tenancies;
         this.access = access;
     }
+
+    /** Who may be the payer of a flat; a family member is not asked for (BR-5 b). */
+    private static final Set<LinkRelation> PAYERS = Set.of(LinkRelation.OWNER, LinkRelation.TENANT);
 
     private static final Comparator<String> BY_TEXT = String.CASE_INSENSITIVE_ORDER;
 
@@ -106,6 +112,57 @@ public class FlatBillingFacts {
                 .min(Comparator.comparing((FlatLink l) -> !l.isPrimary()).thenComparing(l -> names.get(l.getMemberId()).name(), BY_TEXT).thenComparing(FlatLink::getMemberId))
                 .ifPresent(l -> out.put(flat, names.get(l.getMemberId()).name())));
         return out;
+    }
+
+    /**
+     * F-012.1 BR-5 b: the names of the current owners and tenants of every live flat, to find them in a bank text. A flat without one is absent. No order; whoever shows a name asks
+     * {@link #primaryOwners}.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<String>> payerNames() {
+        List<UUID> ids = flats.findAllWithWing().stream().map(Flat::getId).toList();
+        Map<UUID, List<UUID>> members = new HashMap<>();
+        for (int i = 0; i < ids.size(); i += ValuesPerCall.MOST) {
+            links.findCurrentOfFlatIds(ids.subList(i, Math.min(ids.size(), i + ValuesPerCall.MOST))).stream().filter(l -> PAYERS.contains(l.getRelation()))
+                    .forEach(l -> members.computeIfAbsent(l.getFlat().getId(), k -> new ArrayList<>()).add(l.getMemberId()));
+        }
+        Map<UUID, MemberSummary> names = access.summaries(members.values().stream().flatMap(List::stream).distinct().toList(), false);
+        Map<UUID, List<String>> out = new HashMap<>();
+        members.forEach((flat, of) -> {
+            List<String> known = of.stream().filter(names::containsKey).map(m -> names.get(m).name()).distinct().toList();
+            if (!known.isEmpty()) {
+                out.put(flat, known);
+            }
+        });
+        return out;
+    }
+
+    /**
+     * F-012.1 AC-8.4: the last day on which an owner or tenant of the flat started or ended, also when that day is still to come; a flat where that never happened is absent. At
+     * most {@link ValuesPerCall#MOST} flats.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, LocalDate> lastOccupancyChange(Collection<UUID> flatIds) {
+        Map<UUID, LocalDate> out = new HashMap<>();
+        if (ValuesPerCall.check(flatIds).isEmpty()) {
+            return out;
+        }
+        links.findLastChanges(flatIds, PAYERS).forEach(r -> {
+            later(out, r.getFlatId(), r.getLastIn());
+            later(out, r.getFlatId(), r.getLastOut());
+            later(out, r.getFlatId(), r.getLastEntered() == null ? null : LocalDate.ofInstant(r.getLastEntered(), BusinessTime.ASIA_KOLKATA));
+        });
+        tenancies.findLastChanges(flatIds).forEach(r -> {
+            later(out, r.getFlatId(), r.getLastIn());
+            later(out, r.getFlatId(), r.getLastOut());
+        });
+        return out;
+    }
+
+    private static void later(Map<UUID, LocalDate> days, UUID flat, LocalDate day) {
+        if (day != null) {
+            days.merge(flat, day, (a, b) -> a.isAfter(b) ? a : b);
+        }
     }
 
     /** Every live flat of the society as a reference, ordered by wing code and flat number (F-005 US-8, US-9). */

@@ -62,6 +62,16 @@ public interface BillRepository extends HspRepository<Bill, UUID>, JpaSpecificat
         java.math.BigDecimal getCharges();
     }
 
+    /** The flats of these bills; the financial years are those of the numbers, so that the index on them is used. */
+    @Query("select b.billNumber as billNumber, b.flatId as flatId from Bill b where b.financialYear in :years and b.billNumber in :numbers and b.status = :status")
+    List<FlatOfBill> flatsOfBills(@Param("years") java.util.Collection<String> years, @Param("numbers") java.util.Collection<String> numbers, @Param("status") BillStatus status);
+
+    interface FlatOfBill {
+        String getBillNumber();
+
+        UUID getFlatId();
+    }
+
     boolean existsByKind(BillKind kind);
 
     boolean existsByFlatId(UUID flatId);

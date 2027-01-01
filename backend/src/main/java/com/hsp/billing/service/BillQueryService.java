@@ -4,31 +4,35 @@ import com.hsp.billing.dto.BillDetails;
 import com.hsp.billing.dto.BillFilter;
 import com.hsp.billing.dto.BillListItem;
 import com.hsp.billing.dto.BillPage;
+import com.hsp.billing.dto.BillPaymentStatus;
 import com.hsp.billing.dto.BillTotals;
 import com.hsp.billing.entity.Bill;
 import com.hsp.billing.entity.BillKind;
 import com.hsp.billing.entity.BillStatus;
+import com.hsp.billing.entity.FlatDue;
 import com.hsp.billing.repository.BillRepository;
+import com.hsp.billing.repository.FlatDueRepository;
+import com.hsp.common.entity.ValuesPerCall;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.NotFoundException;
 import com.hsp.common.error.ValidationFailedException;
 import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.common.time.BusinessTime;
+import com.hsp.common.time.DayRange;
 import com.hsp.society.service.SocietyService;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
-import com.hsp.billing.dto.BillPaymentStatus;
-import com.hsp.common.time.BusinessTime;
-import com.hsp.common.time.DayRange;
-import com.hsp.billing.entity.FlatDue;
-import com.hsp.billing.repository.FlatDueRepository;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -158,5 +162,12 @@ public class BillQueryService {
             }
             return cb.and(p.toArray(Predicate[]::new));
         };
+    }
+
+    /** The flat of each of these bill numbers ({@code 2026-27/000123}); a cancelled or unknown one is absent (F-012.1 BR-4 a). At most {@link ValuesPerCall#MOST} numbers. */
+    @Transactional(readOnly = true)
+    public Map<String, UUID> flatsOfLiveBills(Collection<String> numbers) {
+        Set<String> years = ValuesPerCall.check(numbers).stream().map(n -> n.substring(0, Math.max(0, n.indexOf('/')))).collect(Collectors.toSet());
+        return numbers.isEmpty() ? Map.of() : bills.flatsOfBills(years, numbers, BillStatus.ISSUED).stream().collect(Collectors.toMap(BillRepository.FlatOfBill::getBillNumber, BillRepository.FlatOfBill::getFlatId));
     }
 }
