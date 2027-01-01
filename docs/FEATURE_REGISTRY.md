@@ -510,3 +510,37 @@
 | e2e `sheetRows(file)` | The rows of the first sheet of an Excel file HSP made, numbers as numbers; fails on a formula | `web/e2e/xlsx.ts` | F-012 T-27 |
 | e2e `cutWords(locator)` | The words that a line break cuts in two, on the screen as it is | `web/e2e/support.ts` | P1 fix round, B-087 |
 | Pictures of the main screens (`e2e:pictures`) | A script, no test: invented data, 32 screens in Hindi and Marathi at 1280 and 390 px, and a list of raw keys, cut words and texts that do not fit | `web/e2e/language.pictures.ts`, `web/README.md` | P1 fix round, B-024 |
+
+## F-012.1 bank statements, part 1 (backend)
+
+| Component | What it does / how to reuse | Location | Added in |
+|---|---|---|---|
+| `SpreadsheetReader.readGrid`, `DelimitedTextReader`, `Grid`, `GridLimits` | Any table of another program (`.xlsx`, `.csv`) as rows of cells, with the limits of the caller. The guards of the template reader hold here too. A formula gives no value; a number of 16 and more digits is an empty cell. For HSP's own template keep `SpreadsheetReader.read` | `com.hsp.common.spreadsheet` | F-012.1 T-3 |
+| `MoneyText`, `DayFirstDate` | Amounts and dates that somebody else wrote: `1,23,456.00`, `500 Cr`; always the day first. Empty when it is not exactly readable; no value is ever guessed. Not for forms of HSP | `com.hsp.common.money`, `com.hsp.common.time` | F-012.1 T-3 |
+| `ValuesPerCall` | At most 1,000 values in one query; the exception names none of them | `com.hsp.common.entity` | F-012.1 T-6 |
+| `com.hsp.statement` | The module of the bank statements. It stays alone: no other feature uses it, and it writes money only through `PaymentService.record` (rule `STATEMENT_STAYS_ALONE`) | `com.hsp.statement` | F-012.1 T-1 |
+| `BankAccountService` | Bank accounts of a society (E1 to E4). `lockKey(id)` is the advisory lock that saving a statement must take too | `com.hsp.statement.service` | F-012.1 T-2 |
+| `StatementFiles`, `StatementLayouts`, `StatementRows`, `StatementWords` | File to table by its content; headings and columns; rows with date, text, money in and out, skipped rows with their reason. Pure. The words of headings and banks are data: `resources/statement/statement-words.json` | `com.hsp.statement.reading` | F-012.1 T-4 |
+| `LineTexts`, `MatchFacts`, `LineMatcher`, `MatchResult`, `Sign`, `LineReadiness` | What a bank text says, and **the rule** which flat it is for. Pure. Change the rule only together with `match-cases.json` | `com.hsp.statement.matching` | F-012.1 T-5 |
+| `PaymentQueryService.liveByReferences` / `liveChequesByNumbers` / `liveOfFlatsBetween`, `LivePayment` | "Is this money in the books already?" Reversed payments are never in it | `com.hsp.billing.service`, `.dto` | F-012.1 T-6 |
+| `BillQueryService.flatsOfLiveBills`, `DuesListService.outstandingByFlat` | Bill number to flat; what each flat owes now | `com.hsp.billing.service` | F-012.1 T-6 |
+| `FlatBillingFacts.payerNames`, `.lastOccupancyChange` | Names of current owners and tenants for each flat; the last day one of them started or ended | `com.hsp.flat.service` | F-012.1 T-6 |
+| `PaymentReversed` | Event in the transaction of a reversal, after the ledger | `com.hsp.billing.event` | F-012.1 T-6 |
+| `PaymentMode.WITH_REFERENCE` | UPI and bank transfer: one space of references | `com.hsp.billing.entity` | F-012.1 T-6 |
+| Tables `bank_account`, `bank_statement`, `statement_line`, `statement_line_part`, `remembered_payer`, `statement_record_run`; `hsp_rls.purge_statement_texts()` | All with row level security; no `DELETE` for the application | `V43__bank_statements.sql` | F-012.1 T-1 |
+
+### Test helpers and fixtures of F-012.1
+
+| Component | What it does | Location | Added in |
+|---|---|---|---|
+| `made-up-statement.xlsx` / `.csv`, `expected.json`, `match-cases.json` | The made-up statement and 263 made-up lines, each with its right answer. `NoRealDataTest` refuses forms of real data. **Never add a real statement: the repository is public** | `packages/shared/test-fixtures/bank-statement/` | F-012.1 T-3, T-5 |
+| `StatementTestData` | Rows of all six tables for integration tests | `src/test/java/com/hsp/statement` | F-012.1 T-1 |
+| `wholeApp.ts` | Loads every page of the phone app before the first test starts; import it in a test that draws the router | `mobile/src/test` | F-012.1 (B-146) |
+| `tablesCutOff` | Browser check: no table is cut at this width | `web/e2e/support.ts` | F-012.1 T-0 (B-129) |
+
+### Front-end, changed in T-0 of F-012.1
+
+| Component | What is new |
+|---|---|
+| `DataTable` | On a narrow screen the last columns stand under the first one with their names, so an amount is never cut; a column without a value is left out there |
+| `describeFailedRead` | (`@hsp/shared` api) The sentence for a list that could not be loaded; with "too many requests" it says how long to wait. Use it for every new list |

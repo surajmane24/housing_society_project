@@ -113,3 +113,68 @@
 > 4. Your task: build T-1 to T-18 of `02-design.md` section 10 in that order (T-0 first if the Manager confirms it; T-19 waits for Q12) → deliver the code with its tests and `03-dev-notes.md`, committed per task and pushed on the feature branch.
 > 5. Focus on: all 77 ACs through the table of section 12. Reuse: `PaymentService.record`, `BillingLock`, `RequestKeys`, `SpreadsheetReader`, `UploadBytes`, `@RequestLimit`, `KeyedHasher`, `FlatBillingFacts`, `ListPage`, `FileUpload`, `FlatPicker`. Watch out: no second way to write money; one line per transaction with the billing lock as its first statement, and the pause between lines; validate the payment form yourself before `record`; the expected results of the test set are written before the matcher; no bank text in a log, an audit row or a resident's answer; no real statement in the repository; the sample moves, it is not copied.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2027-01-01 — developer (part 1) → developer (part 2), with two questions for the architect first
+**Feature:** F-012.1 Bank statement upload and payment matching  **Stage result:** PARTLY DONE (part 1 of 2: B-143, B-146, T-0 to T-6)
+**Plan status set to:** In development (unchanged)
+**Branch:** `feature/F-012.1-bank-statement-payments`  **Last commit of code:** `40b09ce9`  **Pushed:** yes
+
+### What I did
+- B-143 and B-146 (tests only), T-0 (B-129, B-131, screens of B-133), T-1 to T-6, one commit each; the list is in `03-dev-notes.md` section 3.
+- The registry has a section "F-012.1".
+
+### Self-verification
+- Tasks of part 1: 9 of 9 built, with tests. ACs: table in `03-dev-notes.md` section 9; most are met as a rule only, because upload and screens are part 2.
+- ⚠️ B-143: the cause is likely, not proven. A new failure explains itself now.
+- ⚠️ AC-12.1, 12.2 are proven with made-up lines only, and the answers were written by an agent, not by a person.
+- ⚠️ `NoticeTimingIT` was red once on GitHub (53075379212) without a cause in the change; finding F-4.
+
+### Instructions for part 2
+1. Read: `02-design.md` sections 4, 5.5, 7, 8, 12; `03-dev-notes.md` sections 4, 5, 6.
+2. Do: T-7 to T-18 in the order of section 10. T-19 waits for Q12.
+3. Reuse, do not write again:
+   - File to lines: `StatementFiles.read(bytes, properties.gridLimits())` → `StatementLayouts.find(rows, remembered)` → `StatementRows.read(rows, layout, maxRows, last4)` → `LineTexts.of(row.text(), row.reference())`.
+   - Headings to remember with the account: `StatementLayouts.Remembered` (stored as JSON in `bank_account.layout`). A layout that a person sends: bean validation **and** `layout.problems(maxColumns)`.
+   - Facts: `MatchFacts` from `FlatBillingFacts.allRefs` (the wing is what stands before the first `-` of the label), `payerNames`, `lastOccupancyChange`, `DuesListService.outstandingByFlat`, `BillQueryService.flatsOfLiveBills`, `PaymentQueryService.live…`. At most 1,000 values a call.
+   - Remembered payers are found by a keyed hash; give them to `MatchFacts` by the plain UPI ID of the line and by `MatchFacts.nameKey`.
+   - `MatchResult` holds ids and codes only and can be stored as it is.
+4. Watch out for:
+   - Saving a statement takes the advisory lock `BankAccountService.lockKey(accountId)`.
+   - A line that a person decided has the state `MATCHED` with no reasons. `LineReadiness.isTicked` says whether it can be recorded.
+   - Match a stored line again with `LineTexts.of(line.getBankText(), line.getReference())`; the typed reference goes into `MatchLine.referenceTyped`.
+   - `KnownPayment.lineId` must be set from `statement_line_part`, else a line finds its own payment.
+   - `PaymentReversed` comes inside the transaction of the reversal with the billing lock held: a listener that throws undoes the reversal.
+   - Everything of the list in the note of 2026-12-31 about recording still holds.
+   - Each new address needs a line in `StatementPermissionMatrixIT`; `StatementStore.purge` may be called only from `com.hsp.statement.service.StatementCleanupJob`.
+
+### Open questions / blockers
+- **F-1 (money, before T-7)** and **F-2 (before T-10)** in `03-dev-notes.md` section 6 → for the architect.
+- F-4 `NoticeTimingIT` → for the manager: place it in the plan.
+- Q12, two real statements made anonymous → for the product owner. Q1 to Q20: defaults used, none approved one by one.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `architect` for F-1 and F-2 (a short answer in `02-design.md`), then `developer` for part 2 |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | Architect: ✅ Yes. Developer, part 2: ❌ not before F-1 is answered; F-2 is needed before T-10 |
+| **Command** | `/next-step F-012.1` (→ architect), then `/next-step F-012.1` (→ developer) |
+| **Waiting on you** | Q12: two real statements, made anonymous; it blocks only T-19 |
+
+**Copy-paste prompt for the architect:**
+> Use the **architect** agent for **F-012.1 Bank statement upload and payment matching** (`docs/features/F-012.1-bank-statement-payments/`).
+> 1. Read first: `CLAUDE.md` → `02-design.md` sections 5.3 to 5.5 → `03-dev-notes.md` sections 4 and 6 → the latest note in `HANDOFF.md`.
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`.
+> 3. Your task: decide F-1 (a "reference" found only in the text can be an account number; the next payment would be "Already recorded" and missed) and F-2 (the second of two real equal payments goes to Check as soon as the first is recorded), look at the deviations 6 to 12, and write the answers into `02-design.md`. If an expected answer of `match-cases.json` changes, say which. No code.
+> 4. Finish with `plan-check`, `handoff` and the START NEXT AGENT block for the developer, part 2.
+
+**Copy-paste prompt for the developer, after that:**
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, part 2 (`docs/features/F-012.1-bank-statement-payments/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012.1) → `01-requirements.md` with section 13 → `02-design.md` with the answers to F-1 and F-2 → `03-dev-notes.md` → `docs/FEATURE_REGISTRY.md` (section F-012.1) → the notes of 2026-12-31 and 2027-01-01 in `HANDOFF.md`.
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
+> 3. Check before starting: F-1 is answered in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean. If not, stop and report.
+> 4. Your task: T-7 to T-18 in that order, one commit per task, each pushed; T-19 waits for Q12.
+> 5. Watch out: money only through `PaymentService.record`; one line per transaction with the billing lock as its first statement and the pause outside; validate the payment form yourself before `record`; no bank text in a log, an exception, an audit row or an address; no real statement in the repository.
+> 6. Finish with `plan-check`, `handoff` (→ tester) and your own START NEXT AGENT block.
