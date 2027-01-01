@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.poi.EncryptedDocumentException;
@@ -33,7 +34,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
  * <p>Zip limits (US-2, B-020, design D-8), checked by streaming the zip once and counting the REAL unpacked bytes, before POI opens
  * the file: at most {@value #MAX_PARTS} parts, {@value #MAX_PART_BYTES} bytes per part and {@value #MAX_TOTAL_BYTES} bytes in total.
  * Measured: the largest valid file (2,000 flats, 5,000 residents, every cell at its maximum length) has 5.12 MB in its biggest part
- * and 6.16 MB in total. A refusal is {@code UNPACKED_TOO_LARGE}. Every caller passes through {@link #read}.
+ * and 6.16 MB in total. A refusal is {@code UNPACKED_TOO_LARGE}. Every caller passes through {@link #read}, or {@link #readGrid} for a file HSP did not make.
  */
 public final class SpreadsheetReader {
 
@@ -86,8 +87,99 @@ public final class SpreadsheetReader {
         }
     }
 
-    /** Streams the zip once and counts the real unpacked bytes (the sizes in the headers can lie). */
+    /** A number with more digits was cut by the program that wrote the file: a spreadsheet keeps 15 digits. */
+    private static final double TOO_MANY_DIGITS = 1e15;
+    /** The first rows of a sheet, in which {@code readGrid} looks for the headings. */
+    public static final int TOP_ROWS = 40;
+
+    /**
+     * The cells of a file that HSP did not make (F-012.1, ADR-010 remark of 2026-12-31): no template marker, no fixed headings, the same guards in the same order as
+     * {@link #read} and with {@code limits} that are smaller than those of the process. Nothing is worked out: a formula or error cell is flagged. A number of 16 and more
+     * digits is an empty cell, because its last digits are lost in every spreadsheet and a wrong reference is worse than none.
+     *
+     * @param headings whether these rows (the first {@value #TOP_ROWS} of a sheet) hold the headings that are looked for; the first visible sheet with them is read, else
+     *     the first visible sheet that holds something
+     */
+    public static Grid readGrid(byte[] data, GridLimits limits, Predicate<List<RowData>> headings) {
+        if (data == null || data.length == 0) {
+            throw new SpreadsheetException(Reason.EMPTY, "empty file");
+        }
+        if (data.length > limits.maxFileBytes()) {
+            throw new SpreadsheetException(Reason.TOO_LARGE, "file too large");
+        }
+        if (!startsWith(data, ZIP)) {
+            throw new SpreadsheetException(startsWith(data, OLE2) && isEncrypted(data) ? Reason.ENCRYPTED : Reason.NOT_XLSX, "not an xlsx");
+        }
+        checkZipLimits(data, Math.min(limits.maxPartBytes(), MAX_PART_BYTES), Math.min(limits.maxTotalBytes(), MAX_TOTAL_BYTES));
+        try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(data))) {
+            return grid(wb, limits, headings);
+        } catch (EncryptedDocumentException e) {
+            throw new SpreadsheetException(Reason.ENCRYPTED, "encrypted");
+        } catch (NotOfficeXmlFileException e) {
+            throw new SpreadsheetException(Reason.NOT_XLSX, "not an xlsx");
+        } catch (IOException | RuntimeException e) {
+            if (e instanceof SpreadsheetException se) {
+                throw se;
+            }
+            throw new SpreadsheetException(Reason.UNREADABLE, "unreadable: " + e.getClass().getName()); // not the cause: its text can hold a cell
+        }
+    }
+
+    private static Grid grid(Workbook wb, GridLimits limits, Predicate<List<RowData>> headings) {
+        Sheet chosen = null;
+        Sheet first = null;
+        int filled = 0;
+        for (int i = 0; i < wb.getNumberOfSheets(); i++) {
+            if (wb.isSheetHidden(i) || wb.isSheetVeryHidden(i)) {
+                continue;
+            }
+            Sheet sheet = wb.getSheetAt(i);
+            List<RowData> top = rows(sheet, limits, TOP_ROWS);
+            if (top.isEmpty() && rows(sheet, limits, Integer.MAX_VALUE).isEmpty()) {
+                continue;
+            }
+            filled++;
+            first = first == null ? sheet : first;
+            if (chosen == null && headings.test(top)) {
+                chosen = sheet;
+            }
+        }
+        if (first == null) {
+            throw new SpreadsheetException(Reason.EMPTY, "no visible sheet with anything on it");
+        }
+        return new Grid(rows(chosen == null ? first : chosen, limits, Integer.MAX_VALUE), filled > 1);
+    }
+
+    /** The rows that hold something, up to this row number. */
+    private static List<RowData> rows(Sheet sheet, GridLimits limits, int lastRow) {
+        List<RowData> rows = new ArrayList<>();
+        for (Row row : sheet) {
+            int number = row.getRowNum() + 1;
+            if (number > lastRow) {
+                break;
+            }
+            List<CellValue> cells = new ArrayList<>();
+            for (Cell cell : row) {
+                boolean cut = cell.getCellType() == CellType.NUMERIC && Math.abs(cell.getNumericCellValue()) >= TOO_MANY_DIGITS;
+                CellValue value = cut ? CellValue.BLANK : text(cell);
+                if (!value.isBlank()) {
+                    Grid.put(cells, cell.getColumnIndex(), value, limits);
+                }
+            }
+            if (!cells.isEmpty()) {
+                Grid.checkRow(number, limits);
+                rows.add(new RowData(number, cells));
+            }
+        }
+        return rows;
+    }
+
     static void checkZipLimits(byte[] data) {
+        checkZipLimits(data, MAX_PART_BYTES, MAX_TOTAL_BYTES);
+    }
+
+    /** Streams the zip once and counts the real unpacked bytes (the sizes in the headers can lie). */
+    private static void checkZipLimits(byte[] data, int maxPart, int maxTotal) {
         long total = 0;
         int parts = 0;
         byte[] buffer = new byte[8192];
@@ -102,7 +194,7 @@ public final class SpreadsheetReader {
                 while ((n = zip.read(buffer)) != -1) {
                     part += n;
                     total += n;
-                    if (part > MAX_PART_BYTES || total > MAX_TOTAL_BYTES) {
+                    if (part > maxPart || total > maxTotal) {
                         throw new SpreadsheetException(Reason.UNPACKED_TOO_LARGE, "zip limits: bytes");
                     }
                 }

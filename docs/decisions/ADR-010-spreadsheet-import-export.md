@@ -61,3 +61,15 @@ The security tester repeats 1 to 5 with his own files (AC-2.6). If a guard does 
 
 **What the developer checks in F-012.1 T-3 and writes under this remark with the results:** the checks 1 to 4 of the table of 2026-12-26 for `readGrid`, with files made in the tests; the smaller sizes at their borders; the limits of the `.csv` reader (rows, columns, cell, a quote that never closes, a zero byte, each encoding); that a cell beginning with `=`, `+`, `-` or `@` is never worked out and is shown as text.
 
+**Results (developer, F-012.1 T-3, 2027-01-01), `poi-ooxml` as pinned in `backend/pom.xml`. Every guard holds for `readGrid`; every file was made in the tests.**
+
+| # | Result | Evidence |
+|---|---|---|
+| 1 | ✅ file size, 5,040 rows, 40 columns and 2,000 characters of a cell to the unit; 3 MiB a part and 4 MiB in all to the byte; 60 MiB of zeros in a small zip stops at the count, before the library opens the file | `ReadGridTest.everyLimitAtItsBorder`, `.threeMebibytesAPartAndFourInAll` |
+| 2 | ✅ with a password: "encrypted"; the old Office container, a text, half a zip, another zip, an empty file: refused | `ReadGridTest.whatIsNoSpreadsheet` |
+| 3 | ✅ an outside entity in the sheet is not read | `ReadGridTest.outsideEntitiesAreNotRead` |
+| 4 | ✅ a formula cell is flagged and its value is not taken; a text `=1+1` is that text; hidden and very hidden sheets are not read | `ReadGridTest.cellsAreReadAsTheyStand`, `.theFirstVisibleSheetWithTheHeadings` |
+| 5 | ✅ `.csv`: rows, columns, cell and file size at their borders; a quote that never closes, also in a file of 5 MB; a zero byte and other control characters; UTF-8 with and without mark, UTF-16 in both orders, windows-1252; cells beginning with `=`, `+`, `-`, `@` stay text | `DelimitedTextReaderTest` (13) |
+| 6 | ✅ the two files of the sample give the same table | `ReadGridTest.bothFilesOfTheSampleGiveTheSameTable` |
+
+Two things that the remark did not say: (a) a **number** of 16 and more digits in an `.xlsx` is an empty cell, because a spreadsheet keeps 15 digits and the rest were already replaced by zeros when the file was saved; a wrong reference could make two payments look like one. (b) An exception of the library is not passed on as the cause, because its text can hold a cell; only the name of its class is kept. The heap of the largest file is measured in T-18.

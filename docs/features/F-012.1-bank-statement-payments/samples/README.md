@@ -1,6 +1,6 @@
 # Sample bank statement (made up)
 
-`made-up-statement.xlsx` and `made-up-statement.csv` hold the same statement in the two file types that HSP reads. **Everything in it is invented.** Never put a real statement into this repository, also not an anonymised one before the product owner has checked it.
+`made-up-statement.xlsx` and `made-up-statement.csv` in `packages/shared/test-fixtures/bank-statement/` hold the same statement in the two file types that HSP reads; they were moved there from this folder in T-3, so there is one copy. `expected.json` beside them holds the table below for the tests, and `SampleReadmeTest` fails when the two differ. **Everything in it is invented.** Never put a real statement into this repository, also not an anonymised one before the product owner has checked it.
 
 It shows a common form: five rows above the headings, day-first dates, amounts as text with commas, separate columns for money out and money in, a balance, an opening row and a total row. Real banks differ; it is **not** proof that a real file is read correctly (Q12 stays open).
 
