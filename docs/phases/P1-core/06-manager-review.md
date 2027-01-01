@@ -212,8 +212,10 @@ Accepted: a network of its own for the virus check, V41 also cleaning older remo
 | **B-140** (new, 4.2) | Low | Phase 2, first batch |
 | **B-138** (new) | Low | The architect ratifies the developer's notes in ADR-012, ADR-016 and ADR-017 |
 
-## 7. All defaults: Default applied, product owner to review
-**None is approved.** Look first at D-46, D-41, D-6, D-4, D-24 and D-37.
+## 7. All defaults (D-1 to D-53)
+**APPROVED by the product owner on 2026-12-30, all 53: "I accept all".** The next line and "None is approved" in the verdict above are the state before that answer.
+
+Before 2026-12-30: none was approved. Look first at D-46, D-41, D-6, D-4, D-24 and D-37.
 | # | In one sentence |
 |---|---|
 | D-1 | A resident sees the late fee of older bills he may not see as one row, "Earlier dues of the flat", with the amount only |
@@ -277,3 +279,119 @@ Accepted: a network of its own for the virus check, V41 also cleaning older remo
 
 ## ▶ START NEXT AGENT
 See the end of the note "manager → product owner (B-139 closed, pull request)" in `HANDOFF.md`.
+
+---
+# Part "Sign-off of Phase 1"
+**Date:** 2026-12-30, second check 2026-12-31, third and fourth check 2027-01-01 · **Mode:** phase sign-off (ADR-008) · **State:** `f392bfe4` on `housing_society_1`, plus the raised packages of `7875f8aa`, checked at `340d177a` · **Branch:** `phase/P1-sign-off`
+
+## Verdict (fourth check, 2027-01-01): PHASE 1 SIGNED OFF
+The one blocker of the third check, B-142, is gone. Every condition for the sign-off is met, and Phase 1 is closed.
+
+| Condition (ADR-008, `PROJECT_PLAN.md` section 3) | State | Evidence |
+|---|---|---|
+| All features of the phase Done and merged | Met | Section 2, row 1 |
+| No open Critical or High finding | **Met** | B-142, below. The copy of `ws` in Next.js is published as High; the security tester rates it Low here, because production neither loads nor reaches it (B-144). I follow that |
+| No open Critical or Major defect | Met | Backlog; B-143 and B-146 are Minor and concern tests |
+| Conditions of the product owner: B-088, the 147 defaults, B-036, public or private | Met, B-036 moved by him | Section 1 |
+| All ten CI jobs green | **Met** | Run 53038812145 on `340d177a`: ten of ten, looked up on GitHub |
+
+**B-142, checked and closed:**
+- The change is three lines of `pnpm.overrides` in `package.json` and the lock file. No exception, no lower level of the audit, no product code.
+- I ran `pnpm audit --audit-level moderate` myself: no known weakness.
+- `glob` 15 is a new major version for test tools of the phone app: unit tests, lint, type check, web build and phone export are green (`03-dev-notes.md`, step 10b). I did not repeat these; CI ran the tests again.
+- Security tester: PASS WITH RISKS, two Low points (`05-security-report.md`, "Re-check of B-142"). What was not checked is in section 4 of that part.
+- The red run 53033359528 on `c8a6f136`: one job, `backend-integration-2`, in the step of the audit, with exactly these 4 High, 1 Moderate and 1 Low. The other nine jobs were green.
+
+**New numbers:** B-144 (SEC-B142-1, Low, Phase 2, first batch), B-145 (SEC-B142-2, Low, before other people can reach a server), B-146 (the slow first phone test, Minor).
+
+**Can a test hold up a merge now? Yes, two can.** B-143 was red once in CI. B-146 was never red in the 11 CI runs I looked at, but CI always starts without stored results, and the whole file took 9 to 16 s there, with a limit of 15 s for each test. Both become the first developer task of F-012.1, before T-0. They do not block this sign-off: the product is not at fault. If one is red on this pull request, the repair comes here first.
+
+**Signed off does not mean checked everywhere.** Not run and not passed: the load test of 120 minutes for the present code and the repeated load checks of security (B-136); a real server, domain, certificate and mailbox; the phone checks (B-007); the timed setup (B-036). Open: the Hindi and Marathi texts (B-024) and the legal meaning of "defaulter" (B-141). Nobody else may reach a server, and no real society may start, before the points of `PROJECT_PLAN.md` section 3 are done.
+
+**Next:** the pull request is opened when the ten jobs are green on the commit of this review; the product owner merges it; then the developer starts F-012.1.
+
+### State of the third check, 2027-01-01 (kept as it was): NOT SIGNED OFF, one new blocker: B-142
+**All four conditions of the product owner are met.** B-088 is set and closed. What stops the sign-off is new and is not his:
+
+**B-142: four High advisories in one package (`ws`), published on 2026-12-31 between 00:19 and 00:23 UTC,** after the last green run of this branch (52832726440, 2026-12-30). ADR-008 says that an open High finding blocks, and nobody has assessed or repaired this one yet.
+
+| What I looked at, 2027-01-01 | Result |
+|---|---|
+| `pnpm audit --audit-level moderate` on this branch (packages are the same as on `housing_society_1`) | **Red:** 4 High (`ws` 7.5.15 and 8.23.2, two advisories each), 1 Moderate and 1 Low (`glob` 14.0.9) |
+| Where the packages are used | `ws`: the tools of the phone app (Expo, Metro, React Native) and, in web and shared, the test tool jsdom only. The audit of the production packages lists no path from web. `glob`: tools of the phone app. I read the list of paths; I did not check the finished phone app |
+| Fixed versions | `ws` 7.5.16 and 8.23.4, `glob` 15.0.14; all three are published |
+| CI | The audit is a step of `backend-integration-2`, which is a required job since today. All eight runs of the update robot of 2026-12-31 are red in this job, seven of them in the audit (in the four whose output I read, with the Moderate one only). **The next run of this branch is expected to be red, so its pull request could not be merged** |
+
+The real danger is probably small, because no server of HSP uses these packages. That is my reading and not an assessment: the security tester makes it. I do not wave a High through on a guess, and the repair is small. The earlier ones (`plist`, `parse5`, `node-forge`, `minimatch`) were repaired at once in the same way.
+
+**To sign off:** the developer raises the versions, all ten CI jobs are green, the security tester confirms that no High is open, then the Manager signs off. No question to the product owner is open for it.
+
+### State of the second check, 2026-12-31 (kept as it was, only row 1 is updated)
+Nothing technical blocks: no Critical or High finding and no Critical or Major defect is open, and all nine features are Done and merged. The plan asks for four things of the product owner before this sign-off. On 2026-12-31 three were settled and one was not:
+| # | Condition of the plan | State | Who can remove it |
+|---|---|---|---|
+| 1 | B-088: the ten CI jobs are required for a merge, or he refuses it | **Met 2027-01-01.** Set by the product owner. I read the rule of `housing_society_1` on GitHub myself: all ten names are required, next to the pull request and the ban on deleting and force-pushing | |
+| 2 | Review of the 147 feature defaults (F-006, F-007, F-008, F-009, F-012, F-025) | **Approved by him on 2026-12-31,** all 147: [`defaults-to-review.md`](defaults-to-review.md) | |
+| 3 | B-036: timed setup on a clean Windows computer | **Moved by him on 2026-12-30.** Not run, not passed, blocks no longer | |
+| 4 | Public or private repository | **Answered 2026-12-30:** public for now | |
+
+
+## 1. Answers of the product owner, 2026-12-30 to 2027-01-01
+As the coordinating session passed them on.
+
+| Question | Answer | Effect |
+|---|---|---|
+| Defaults D-1 to D-53 | "I accept all" | Approved, all 53. **The question named only these** |
+| B-036 | "this we will do after the phase 1 and there are some 2-3 feature are pendding after doing that" | Moved: after Phase 1, after the features that are still pending, to be named by him |
+| Public or private | He keeps it public for now, because GitHub restricts CI on private repositories | Decided. The rules for public texts stay: no personal data, no secrets, weaknesses by their effect only. **Proposal:** look at it again before the first real society |
+| F-012.1 (bank statement upload) | "yes for now will focus on the F-012.1" | Planned, the next feature; row in `PROJECT_PLAN.md`, Phase 2 |
+| The 147 feature defaults (2026-12-31) | "yes, accept all 147 feature defaults as they are" | Approved, all 147. Not covered: the legal meaning of "defaulter" (F-012 Q4), which nobody has checked (new **B-141**, before the first real society); the Hindi and Marathi texts themselves (B-024); F-012.1 Q1 to Q13 |
+| Approach of F-012.1 (2026-12-31) | "yes, go with one general reader" | One reader for `.xlsx` and `.csv`; the layout is remembered for each bank account; no code for a single bank. PDF and `.xls` are not in the first version. **The design runs on its own branch before the sign-off of Phase 1, at his request** |
+| B-088 (2027-01-01) | Done: he set the ten required jobs | Closed |
+| Design of F-012.1 (2027-01-01) | Approved, with four choices that were shown to him: a remembered UPI ID is a sure sign and a remembered name only a hint; "received from" is the main owner of the flat; the amount alone is a hint only when at most 3 flats owe it; every recorded payment sends the usual message | Building starts after this sign-off. **He was not asked about Q1 to Q20 one by one**; apart from these four choices they stay defaults |
+| The reader for B-024 | none yet | Open |
+
+## 2. Every phase-end check of Phase 1 (`PROJECT_PLAN.md` section 3)
+States: **Met** (with evidence) · **Open** · **Not run** · **Moved**. I read documents, code and GitHub; I started no test and no server for this check.
+| # | Check | State | Evidence |
+|---|---|---|---|
+| 1 | All nine features Done and merged (F-011 and F-026 not needed) | **Met** | #19, #20, #22, #23, #24, #26, #27, #28, #29; plan table |
+| 2 | Fix round signed off and merged | **Met** | Part "Final sign-off"; #30 merged 2026-12-30, `f392bfe4` |
+| 3 | Browser end-to-end tests over F-004 to F-010, F-012, F-025 | **Met** | Final run of the tester: 136 of 136, twice; CI 52779747619 green in ten jobs. The run of the merge commit: section 4 |
+| 4 | Web screenshot checks | **Met** | Final run: 60 screens in three languages at two widths, 360 pictures. Found B-129 to B-131 and B-133 (Minor and Low, Phase 2) |
+| 5 | F-010 T-E0 and T-E0b merged before a real mail host; README line for a FAILED request; B-045, B-048 | **Met** | #22, #29; `fix-round-plan.md` 8.1; B-048 closed in batch 10 |
+| 6 | Inbox time of `NotificationTimingTesterIT` recorded (B-047) | **Met** | 3.2 s, limit 60 s (CI 52153391726) |
+| 7 | F-006: B-051 merged; B-048, B-049, B-050, B-054, B-055 done; B-052 decided | **Met** | #26, #27, batch 10; B-052 decided with D-1 and D-24 |
+| 8 | F-007: B-056 and B-051 merged before residents upload; README and ADR-017 name the memory; B-057 to B-059 done; B-060 decided | **Met** | #26 before #27; heap + 1,200 MB in both; batch 10; B-060 decided with D-2 |
+| 9 | F-008: B-054, B-061, B-063, B-066, B-068 merged; B-062, B-065, B-067, B-069 done; Q7 answered | **Met** | #26, #27, batches 2, 7 and 9; Q7 replaced by the approved D-6 |
+| 10 | F-009: merged; B-072, B-073, B-074 to B-077 done | **Met** | #27; batches 4 and 9. That a warning arrives in a real mailbox: row 18 |
+| 11 | Load test of 120 minutes with uploads to three addresses | **Met for the code of F-009** (26 December 2026). **For the present code: not run**, B-136 | F-009 sign-off; stopped after 11 minutes on 2026-12-30. Needed before other people reach a server, not for this sign-off (part "Final sign-off", 5.3) |
+| 12 | F-012: B-078 to B-087 done, the four `knownGap_` tests turned round, limits checked with POI 6.0.1, the proxy waits longer than 120 s, request limits | **Met** | #28, #29, batches 3, 4, 7, 8 and 11. Searched today: none of the four is left in the code. The one test of that name that remains belongs to F-002 (SEC-24) |
+| 13 | F-025: merged; B-010, B-017, B-045 and the limit part of B-014; B-089 to B-099 done | **Met** | #29; batches 1, 4, 5 and 6 |
+| 14 | B-004 with B-015, B-028, B-030, B-046, B-093 | **Met** in tests; on a real server **not run** | Batches 2 to 4, job `server`; row 18 |
+| 15 | B-013 (one switched-off test), with B-006 | **Moved to Phase 2, first batch,** by the product owner: D-12, approved 2026-12-30 | `PeopleTesterIT`, the only switched-off test |
+| 16 | Defaults of the features reviewed | **Met** 2026-12-31 | `defaults-to-review.md`: all 147 approved. The law behind "defaulter" is not checked (B-141, before the first real society) |
+| 17 | B-088 set or refused | **Met** 2027-01-01 | The rule read on GitHub: ten required jobs |
+| 17a | No open Critical or High finding (ADR-008) | **Met** 2027-01-01 (was open since 2026-12-31) | B-142 closed, see the verdict |
+| 18 | Mail provider (Q18), OC-1 to OC-8, a login from a real mailbox, a warning in a real mailbox (B-073), a real server with domain and certificate | **Not run** | The plan needs them before a server or the first real society, not for this sign-off |
+| 19 | Phone checks: F-001 AC-7.3 and 7.5, DC-1 to DC-5, DC-7 to DC-17, iPhone (B-007, B-041); DC-6 went to F-026 | **Not run** | The plan runs them after the web app is complete, before any mobile release (F-003 Q18, M2) |
+| 20 | Timed setup, AC-1.6 = AC-8.9 (B-036) | **Moved** by the product owner 2026-12-30. Not run, not passed | Section 1 |
+| 21 | Hindi and Marathi texts read (B-024, B-130, Q19) | **Open** | Pictures made; no reader named. Needed before the first real society |
+
+## 3. What does not block, and why
+- **Rows 11, 14, 18, 19 and 21** have their own place in the plan (before a server, before the first real society, before a mobile release). They stay "not run" or "open" and are not passed by a sign-off.
+- **Open Medium items** B-125, B-136 and B-137 do not block (ADR-008); each has a place.
+- **F-012.1** (bank statement upload) does not block this sign-off: it is the first feature of Phase 2.
+
+**B-088 is done** (2027-01-01). A red pull request can no longer be merged.
+
+**Seen on the way, does not block: B-143.** `ClamAvScannerIT` was red once on 2026-12-31 (run 52877016334, an update of `mapstruct`): the virus check gave no answer directly after its start. The other run of the same commit (52877010354) passed that step. The cause is not proven. It matters more now, because the job is required: first developer task of F-012.1, with B-146.
+
+## 4. CI of the merge commit
+Run 52787048789 on `housing_society_1` (`f392bfe4`): **green in all ten jobs** (looked up on GitHub, 2026-12-30).
+
+## 5. First batch of Phase 2
+F-012.1 first (decided by the product owner); the rest is a proposal. The design of F-012.1 is done and approved; the developer starts after the merge of this sign-off: `PROJECT_PLAN.md` section 3, Phase 2.
+
+## ▶ START NEXT AGENT
+See the end of the newest note in `HANDOFF.md`.

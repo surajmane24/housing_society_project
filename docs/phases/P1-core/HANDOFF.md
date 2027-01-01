@@ -2284,3 +2284,272 @@ Plan check: Phase 1 fix round in plan ✅, branch ✅, no scope added ✅, no st
 
 **Copy-paste prompt (after the merge and with your answers):**
 > Use the **manager** agent for the **sign-off of Phase 1**. The pull request of the fix round is merged. Read `CLAUDE.md`, `docs/PROJECT_PLAN.md` (section 3, phase-end checks), `docs/phases/P1-core/fix-round-plan.md` section 8.3 and `docs/phases/P1-core/06-manager-review.md`. My answers: defaults D-1 to D-53: …; B-036: …; B-088: …; repository public or private: …. Record them, say what still blocks the sign-off, and propose the first batch of Phase 2 (it begins with B-129 and B-125).
+
+---
+## 2026-12-30 — manager → product owner (sign-off of Phase 1, first check)
+**Feature:** Phase 1, sign-off  **Stage result:** NOT SIGNED OFF YET, two answers missing
+**Plan status set to:** Phase 1 not signed off; fix round merged (#30, `f392bfe4`)
+**Branch:** `phase/P1-sign-off` from `housing_society_1`. **No pull request yet:** the next answers go into the same branch
+
+### What I did
+- Recorded your answers of 2026-12-30: D-1 to D-53 approved; B-036 moved to after Phase 1 (not run, not passed); repository public for now.
+- Gave every phase-end check of Phase 1 a state with evidence (`06-manager-review.md`, part "Sign-off of Phase 1", section 2).
+- Put the 147 feature defaults on one page in plain words (`defaults-to-review.md`). **None is approved.**
+- Proposed the first batch of Phase 2 (`PROJECT_PLAN.md` section 3). Not decided, not started.
+
+### Open, waiting on the product owner
+1. **Blocks the sign-off:** B-088: require the ten CI jobs for `housing_society_1`, or say no. Names: `backend`, `backend-integration-1`, `backend-integration-2`, `backend-integration-3`, `backend-integration-4`, `frontend`, `e2e-1`, `e2e-2`, `e2e-3`, `server`.
+2. **Blocks the sign-off:** the feature defaults: "All as they are", or the exceptions.
+3. For Phase 2: which two to three features you still see as pending, F-012.1 yes or no, and whether the proposed batch is right.
+4. Before the first real society: who reads the Hindi and Marathi texts (B-024); the mail provider (Q18).
+
+### Not run, not to be read as passed
+The load test of 120 minutes for the present code (B-136), a real server, domain, certificate and mailbox, the phone checks, the timed setup (B-036).
+
+Plan check: Phase 1 sign-off in plan ✅, branch ✅, no scope added ✅ (F-027 is only proposed), no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner**, then `manager` |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ❌ No for the manager: waiting on your answers 1 and 2 |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | `defaults-to-review.md`, section 1 |
+| **Waiting on you** | B-088; the feature defaults; for Phase 2: the pending features and F-012.1 |
+
+**Copy-paste prompt (with your answers):**
+> Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, `docs/phases/P1-core/06-manager-review.md` (part "Sign-off of Phase 1") and the newest note in `docs/phases/P1-core/HANDOFF.md`. My answers: B-088: …; feature defaults: …; features still pending: …; F-012.1: …; first batch of Phase 2: …. Record them, check B-088 on GitHub, sign off Phase 1 if nothing blocks any more, wait for all ten CI jobs and open the pull request to `housing_society_1`.
+
+---
+## 2026-12-30 — manager → product owner (F-012.1 is the next feature)
+**Feature:** Phase 1, sign-off, and the start of Phase 2  **Stage result:** Phase 1 NOT SIGNED OFF YET, two answers missing
+**Plan status set to:** F-012.1 planned, "Requirements done"
+**Branch:** `phase/P1-sign-off`. This note replaces the point about F-012.1 in the note before it
+
+### What I did
+- Recorded your decision of 2026-12-30: "yes for now will focus on the F-012.1". Row in the plan, question of 2026-12-26 closed. F-011 and F-026 follow later, without order or date.
+- Changed the first batch of Phase 2: F-012.1 with B-129 as its first developer task; then the configurable permissions with B-125 (proposed).
+- Did not touch the branch of F-012.1.
+
+### F-012.1: next stage and entry conditions
+1. Its branch `feature/F-012.1-bank-statement-payments` holds `01-requirements.md` (12 stories, 77 ACs) of 2026-12-26. It is 261 commits behind `housing_society_1`.
+2. **Next stage: a short update by the business analyst, then the architect.** Merge `origin/housing_society_1` first. In `PROJECT_PLAN.md` the version of `housing_society_1` counts: the branch still places F-012.1 in Phase 1 and before F-025.
+3. What the update must look at: section 0.2 (F-012 is Done) and Q10 (F-025 is Done, the feature is in Phase 2) are out of date; the limits of the fix round apply to a new upload (files at a time B-107, changes of one society that wait D-47, requests at a time D-46); what was learned with B-062 (long locks) and B-075 (fingerprints of short texts).
+4. Conditions: F-012 Done ✅. Phase 1 signed off ❌, unless you let the design begin earlier. **Two real bank statements made anonymous ❌** (its Q12): not needed for the design, needed before the matching is built. Never put a real statement into the repository.
+5. Its defaults Q1 to Q13 are not approved. Look first at Q1: nothing is recorded without a person pressing a button.
+
+### Open, waiting on the product owner
+1. **Blocks the sign-off of Phase 1:** B-088 (require the ten CI jobs, or say no).
+2. **Blocks the sign-off of Phase 1:** the 147 feature defaults (`defaults-to-review.md`).
+3. For F-012.1: may the update and the design begin before the sign-off of Phase 1? And the two sample statements.
+
+Plan check: F-012.1 in plan ✅, deps ✅, branch ✅, no scope added without your word ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner**, then `manager` (sign-off of Phase 1), then `business-analyst` for F-012.1 |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ❌ No: waiting on your answers 1 and 2 |
+| **Command** | No slash command knows a phase folder. Use the prompt below. After the sign-off and the merge: `/next-step F-012.1` |
+| **Read first** | `defaults-to-review.md`, section 1 |
+| **Waiting on you** | B-088; the feature defaults; for F-012.1 two sample statements, made anonymous |
+
+**Copy-paste prompt (with your answers):**
+> Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, `docs/phases/P1-core/06-manager-review.md` (part "Sign-off of Phase 1") and the newest note in `docs/phases/P1-core/HANDOFF.md`. My answers: B-088: …; feature defaults: …; may the design of F-012.1 begin before the sign-off: …. Record them, check B-088 on GitHub, sign off Phase 1 if nothing blocks any more, wait for all ten CI jobs and open the pull request to `housing_society_1`. After my merge the next feature is F-012.1.
+
+---
+## 2026-12-31 — manager → product owner (sign-off of Phase 1, second check)
+**Feature:** Phase 1, sign-off  **Stage result:** NOT SIGNED OFF YET, one blocker left (B-088)
+**Plan status set to:** Phase 1 not signed off; F-012.1 "Requirements done", design running
+**Branch:** `phase/P1-sign-off`. No pull request until Phase 1 is signed off
+
+### What I did
+- Recorded your approval of all 147 feature defaults ("yes, accept all 147 feature defaults as they are") in `defaults-to-review.md`, the review, the round plan and the plan.
+- Kept apart what it does not cover: the legal meaning of "defaulter" (new B-141, before the first real society), the Hindi and Marathi texts (B-024), F-012.1 Q1 to Q13.
+- Recorded the approach of F-012.1 ("yes, go with one general reader"): `.xlsx` and `.csv`, layout remembered for each bank account, no code for a single bank, no PDF or `.xls` in the first version. Its design runs on its own branch before the sign-off, at your request; I did not touch that branch.
+- Read the rule of `housing_society_1` on GitHub again: a pull request is required, no CI job is. I changed no setting.
+
+### Open, waiting on the product owner
+1. **The only blocker: B-088.** On GitHub: Settings → Rules → Rulesets → "protected" → "Require status checks to pass" → add `backend`, `backend-integration-1`, `backend-integration-2`, `backend-integration-3`, `backend-integration-4`, `frontend`, `e2e-1`, `e2e-2`, `e2e-3`, `server` → save. Or say that you do not want it.
+2. For F-012.1, before the matching is built: two real statements made anonymous, or as many as you can get. Never a real one in the repository.
+3. Before the first real society: B-141, the reader for B-024, the mail provider (Q18).
+
+### For whoever merges this branch and F-012.1
+Both change `PROJECT_PLAN.md`. The version of `phase/P1-sign-off` counts, except for the stage of F-012.1.
+
+Plan check: Phase 1 sign-off in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner**, then `manager` |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ❌ No: waiting on B-088, set or refused |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | Point 1 above |
+| **Waiting on you** | B-088 |
+
+**Copy-paste prompt (when B-088 is set or refused):**
+> Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, `docs/phases/P1-core/06-manager-review.md` (part "Sign-off of Phase 1") and the newest note in `docs/phases/P1-core/HANDOFF.md`. My answer to B-088: set / I do not want it. Look at the rule on GitHub, record it, sign off Phase 1 if nothing else blocks, wait for all ten CI jobs and open the pull request to `housing_society_1`.
+
+---
+## 2027-01-01 — manager → developer (sign-off of Phase 1, third check)
+**Feature:** Phase 1, sign-off  **Stage result:** NOT SIGNED OFF, one new blocker (B-142)
+**Plan status set to:** Phase 1 not signed off; B-088 closed; F-012.1 "Design done"
+**Branch:** `phase/P1-sign-off`. No pull request until Phase 1 is signed off
+
+### What I did
+- Read the rule of `housing_society_1` on GitHub: all ten jobs are required. B-088 is closed, and with it every condition of the product owner is met.
+- Recorded his approval of the design of F-012.1 with the four choices shown to him. Q1 to Q20 were not asked one by one.
+- Ran the audit of the packages, because the runs of the update robot of 2026-12-31 are red: 4 High in `ws`, 1 Moderate and 1 Low in `glob`. New B-142. New B-143 for one red run of `ClamAvScannerIT`.
+- Ran no test and no server. Changed no code and no setting.
+
+### Instructions for the developer (B-142)
+1. In `package.json`, `pnpm.overrides`: `ws` 7 to at least 7.5.16, `ws` 8 to at least 8.23.4, `glob` to at least 15.0.14 (replaces the line for `glob@<14.0.6`). `pnpm install`, commit the lock file with it.
+2. `glob` 15 is a new major version for the test tools of the phone app: run the unit tests of mobile, web and shared, and the lint, type check and web build. If a tool does not work with it, stop and report; do not switch the audit off, lower its level or add an exception.
+3. `pnpm audit --audit-level moderate` must be green. Nothing else in this commit; the open pull requests of the update robot are not part of it.
+4. Then the security tester: is any High left, and does the finished phone app or the web contain `ws`? Then the Manager signs off.
+
+### Not run, not to be read as passed
+The load test of 120 minutes for the present code and the repeated load checks of security (B-136), a real server, domain, certificate and mailbox, the phone checks (B-007), the timed setup (B-036), the reading of the Hindi and Marathi texts (B-024). Not checked by anybody: the legal meaning of "defaulter" (B-141, before the first real society).
+
+### For whoever merges this branch and F-012.1
+Both change `PROJECT_PLAN.md`. The version of `phase/P1-sign-off` counts, except for the stage of F-012.1 when it has moved on.
+
+Plan check: Phase 1 sign-off in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (B-142), then `security-tester`, then `manager` |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ✅ Yes |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | This note; B-142 in `docs/PROJECT_PLAN.md` |
+| **Waiting on you** | Nothing for the sign-off. For F-012.1, before the matching is proven: two real bank statements made anonymous, never in the repository |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **B-142**, branch `phase/P1-sign-off`. Read `CLAUDE.md` and the newest note in `docs/phases/P1-core/HANDOFF.md`, and do its instructions 1 to 3: raise `ws` and `glob` through `pnpm.overrides`, audit green without an exception, unit tests of mobile, web and shared green, one commit, push. Add a short dated part to `03-dev-notes.md`. Change nothing else.
+
+---
+## 2027-01-01 — developer → security-tester (B-142)
+**Feature:** Phase 1, sign-off  **Stage result:** B-142 repaired, waits for the re-check
+**Plan status set to:** not changed; the Manager closes B-142
+**Branch:** `phase/P1-sign-off`. No pull request until Phase 1 is signed off
+
+### What I did
+- `pnpm.overrides`: `ws` 7.5.15 to 7.5.16, `ws` 8.23.2 to 8.23.4, `glob` 14.0.9 to 15.0.20. The audit is green without an exception; the Low one is gone too.
+- Checked that the users of `glob` 15 work with it, and that neither the web nor the phone app contains these packages.
+- Details and all results: `03-dev-notes.md`, step 10b.
+
+### Instructions for the security tester (short re-check)
+1. `pnpm audit --audit-level moderate` on this branch; read the difference of `pnpm-lock.yaml`.
+2. Confirm that `ws` is not in the phone bundles or the built web.
+3. Judge the copy of `ws` inside Next.js 16.5.1, which the audit does not see (step 10b, "Does it reach the user?"). My reading: not loaded in production with Node 24.
+
+### For the Manager
+- The CI run of this commit was not awaited; all ten jobs must be green before the sign-off.
+- One phone test is red on the first run of a fresh copy on a slow computer, with the old packages too (step 10b). Not repaired, because it is not part of B-142; needs a number.
+
+### Not run
+Backend and browser tests here (CI runs them), the app on a phone, `expo start`, `next dev`.
+
+Plan check: B-142 in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (short re-check of B-142), then `manager` (sign-off of Phase 1) |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ✅ Yes |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | This note; `03-dev-notes.md`, step 10b |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for a **short re-check of B-142**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, the newest note in `docs/phases/P1-core/HANDOFF.md` and step 10b of `docs/phases/P1-core/03-dev-notes.md`. Confirm that no High is left in the audit, that the web and the phone app do not contain `ws`, and judge the copy of `ws` inside Next.js. Then the **manager** signs off Phase 1 when all ten CI jobs are green.
+
+---
+## 2027-01-01 — security-tester → manager (B-142)
+**Feature:** Phase 1, sign-off  **Stage result:** DONE, PASS WITH RISKS
+**Plan status set to:** not changed; the Manager closes B-142
+**Branch:** `phase/P1-sign-off`, tested at `7875f8aa`. No pull request until Phase 1 is signed off
+
+### What I did
+- Audit repeated: no advisory left at any level, no exception. The installed versions are the repaired ones and match the npm registry.
+- Neither the phone bundles nor the built web contain the packages `ws` or `glob`.
+- Judged the copy of `ws` in Next.js: version 8.2.3, weak, but never loaded by the production server and no connection to it possible (tried with both ways to start). Only `next dev` uses it. No newer Next.js repairs it yet.
+- Details: `05-security-report.md`, part "Re-check of B-142".
+
+### Self-verification
+Three of three questions answered with own evidence. Not checked: section 4 of that part.
+
+### Instructions for the manager
+1. For security, B-142 can be closed; no Critical or High is open that can be reached.
+2. Give numbers and a phase to the two new Low points: SEC-B142-1 (`next dev` listens to the whole network) and SEC-B142-2 (unanswered requests for a WebSocket stay open; fits B-120).
+3. The slow first phone test of step 10b still needs a number.
+4. All ten CI jobs must be green on the newest commit before the sign-off. I did not wait for them.
+
+### Open questions / blockers
+None from security.
+
+Plan check: B-142 in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (sign-off of Phase 1) |
+| **Feature** | Phase 1, sign-off, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-sign-off` |
+| **Ready to start?** | ✅ Yes for the review. The sign-off itself needs ten green CI jobs on the newest commit |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Read first** | This note; `05-security-report.md`, part "Re-check of B-142" |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for the **sign-off of Phase 1**, branch `phase/P1-sign-off`. Read `CLAUDE.md`, the newest note in `docs/phases/P1-core/HANDOFF.md`, the part "Re-check of B-142" in `05-security-report.md` and step 10b of `03-dev-notes.md`. Check that all ten CI jobs are green on the newest commit, close B-142, give numbers to SEC-B142-1, SEC-B142-2 and the slow first phone test, then decide on the sign-off and, if it is given, open the pull request to `housing_society_1`.
+
+---
+## 2027-01-01 — manager → developer of F-012.1 (sign-off of Phase 1, fourth check)
+**Feature:** Phase 1, sign-off  **Stage result:** PHASE 1 SIGNED OFF
+**Plan status set to:** Phase 1 closed; B-142 closed; F-012.1 "Design done", released for building after the merge
+**Branch:** `phase/P1-sign-off`. Pull request to `housing_society_1` when the ten CI jobs are green on this commit; the product owner merges it
+
+### What I did
+- Checked B-142: ran the audit again (clean), read the change, the security re-check and CI 53038812145 (ten of ten green). Closed.
+- New numbers: B-144 and B-145 (the two Low points of security), B-146 (the slow first phone test). B-143 moved forward.
+- Changed documents only. Ran no unit, integration or browser test myself.
+
+### Instructions for the developer (F-012.1)
+1. Start only when the pull request of `phase/P1-sign-off` is merged. Then merge `origin/housing_society_1` into `feature/F-012.1-bank-statement-payments`. Without it the audit is red there (B-142).
+2. In a conflict in `PROJECT_PLAN.md` the version of `housing_society_1` counts; keep only what the branch has in addition.
+3. **First task, own commits, tests only:** B-143 (wait until the virus check really answers, not only for the open port) and B-146 (compile the phone app before the time of the first test begins; no longer limit). Both jobs are required, so either can stop a merge. No check is made weaker.
+4. Then T-0 (B-129, B-131, the screens of B-133; confirmed, with the two conditions of design 11.4), then T-1 to T-18 in the order of design section 10. T-19 waits for the two real statements.
+5. The product owner approved the design with four choices (row F-012.1 of the plan). The other answers to Q1 to Q20 are defaults.
+6. The expected results of the test set are written and committed before the matcher. Never a real statement in the repository.
+
+### Not run, not to be read as passed
+The load test of 120 minutes for the present code and the repeated load checks of security (B-136), a real server, domain, certificate and mailbox, the phone checks (B-007), the timed setup (B-036, moved by the product owner). Open: the reading of the Hindi and Marathi texts (B-024) and the legal meaning of "defaulter" (B-141), both before the first real society.
+
+Plan check: Phase 1 sign-off in plan ✅, F-012.1 in plan ✅, branch ✅, no scope added ✅, no stack or contract change ✅.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge the pull request), then `developer` (F-012.1) |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` |
+| **Ready to start?** | ❌ Not yet: the developer waits for your merge of `phase/P1-sign-off` |
+| **Command** | After the merge: `/next-step F-012.1` |
+| **Read first** | This note; `02-design.md` of F-012.1 |
+| **Waiting on you** | The merge. For T-19: two real bank statements made anonymous, never in the repository |
+
+**Copy-paste prompt (after the merge):**
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching** (`docs/features/F-012.1-bank-statement-payments/`), branch `feature/F-012.1-bank-statement-payments`. Phase 1 is signed off and merged; the Manager has released the feature. First `git fetch origin` and merge `origin/housing_society_1`. Read `CLAUDE.md`, the row F-012.1, B-143 and B-146 in `docs/PROJECT_PLAN.md`, the newest note in `docs/phases/P1-core/HANDOFF.md`, then `01-requirements.md` with section 13, `02-design.md`, `samples/README.md`, `docs/decisions/ADR-020-bank-statements.md` and the newest note in the `HANDOFF.md` of the feature. Order: B-143 and B-146 (tests only), T-0, then T-1 to T-18, one commit for each task, pushed. T-19 waits for two anonymous statements. Finish with `03-dev-notes.md`, `plan-check` and `handoff`.

@@ -325,9 +325,10 @@ The start-up check looks at settings only. **A server that starts is not a permi
 - **A login was tried with a code from a real mailbox** (OC-5; on a phone DC-15)
 - **Every Society Admin who exists before the update to F-025 has an e-mail address, entered before the update**, see the release notes; otherwise he cannot log in any more and cannot help the others
 - **The product owner has read and approved the Hindi and Marathi texts of F-025 and of the Phase 1 fix round (`notifications-p1`).** Until then the mails go out in English. After the approval: `HSP_NOTIFICATION_UNAPPROVED_BUNDLES=` (empty). If only those of F-025 are approved: `HSP_NOTIFICATION_UNAPPROVED_BUNDLES=notifications-p1`
-- B-091 and B-097 (the former mailbox is always told; a mail to an address nobody confirmed names nobody): built and checked in the Phase 1 fix round; the figures and the texts are defaults that the product owner has not reviewed
-- B-089, B-090 and B-095 (nobody can be kept out of his account by requests of somebody else): built and checked in the Phase 1 fix round; how the operator frees a number is a default that the product owner has not reviewed
-- B-065 (virus check of uploaded PDFs): built and checked in the Phase 1 fix round; its figures and texts are defaults that the product owner has not reviewed
+- B-091 and B-097 (the former mailbox is always told; a mail to an address nobody confirmed names nobody): built and checked in the Phase 1 fix round; the figures are approved by the product owner (2026-12-30)
+- B-089, B-090 and B-095 (nobody can be kept out of his account by requests of somebody else): built and checked in the Phase 1 fix round; how the operator frees a number is approved by the product owner (2026-12-30)
+- B-065 (virus check of uploaded PDFs): built and checked in the Phase 1 fix round; its figures are approved by the product owner (2026-12-30)
+- B-141: the legal meaning of the word "defaulter" (the "defaulters list" of the reports) is checked by somebody who knows the law: **not done**
 - B-125 (a warning when the virus signatures are old) and B-124 (two texts that still say that PDFs are not checked): **not built yet**
 
 Before a second society uses the same server: B-137 (several callers together): **not built yet**.
