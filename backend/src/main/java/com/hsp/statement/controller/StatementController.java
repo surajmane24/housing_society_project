@@ -16,6 +16,7 @@ import com.hsp.statement.dto.Statement;
 import com.hsp.statement.dto.StatementLineItem;
 import com.hsp.statement.dto.StatementPage;
 import com.hsp.statement.dto.StatementPreview;
+import com.hsp.statement.service.StatementLineService;
 import com.hsp.statement.service.StatementMatchService;
 import com.hsp.statement.service.StatementQueryService;
 import com.hsp.statement.service.StatementUploadService;
@@ -31,6 +32,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,8 +52,10 @@ public class StatementController {
     private final StatementUploadService uploads;
     private final StatementQueryService queries;
     private final StatementMatchService matching;
+    private final StatementLineService lines;
 
-    public StatementController(StatementUploadService uploads, StatementQueryService queries, StatementMatchService matching) {
+    public StatementController(StatementUploadService uploads, StatementQueryService queries, StatementMatchService matching, StatementLineService lines) {
+        this.lines = lines;
         this.matching = matching;
         this.uploads = uploads;
         this.queries = queries;
@@ -98,6 +102,13 @@ public class StatementController {
     @PreAuthorize("hasAuthority('PAYMENTS_MANAGE')")
     public Statement get(@PathVariable UUID id) {
         return queries.get(id);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('PAYMENTS_MANAGE')")
+    public ResponseEntity<Void> delete(@PathVariable UUID id, @RequestParam Long version) {
+        lines.deleteStatement(CurrentUser.require(), id, version);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/match")

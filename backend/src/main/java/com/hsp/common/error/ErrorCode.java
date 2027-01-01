@@ -90,6 +90,14 @@ public enum ErrorCode {
     STATEMENT_ACCOUNT_DIGITS(HttpStatus.CONFLICT),
     /** F-012.1: a statement of this bank account is being saved; nobody waits for the lock (D-4). */
     STATEMENT_UPLOAD_BUSY(HttpStatus.CONFLICT),
+    /** F-012.1: money was recorded from it (AC-10.3). */
+    STATEMENT_HAS_RECORDED_LINES(HttpStatus.CONFLICT),
+    /** F-012.1: properties {@code open} and {@code sum} (AC-6.3). */
+    LINE_PARTS_SUM(HttpStatus.BAD_REQUEST),
+    /** F-012.1: recorded, already recorded, set aside or with a date that is not allowed. */
+    LINE_NOT_OPEN(HttpStatus.CONFLICT),
+    /** F-012.1: a typed reference that another line of the bank account has (AC-6.4). */
+    LINE_REFERENCE_ON_OTHER_LINE(HttpStatus.CONFLICT),
     NO_LATE_FEE(HttpStatus.CONFLICT),
     LATE_FEE_ALREADY_WAIVED(HttpStatus.CONFLICT),
     /** F-005: a flat with a bill, payment or opening balance cannot be deleted. */

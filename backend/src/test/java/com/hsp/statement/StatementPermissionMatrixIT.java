@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -35,14 +36,20 @@ class StatementPermissionMatrixIT extends AbstractPermissionMatrixIT {
                 new Action("change a bank account", Permission.PAYMENTS_MANAGE, id -> json(put(accounts + "/" + id), "{\"name\":\"Current\",\"last4\":\"4321\",\"active\":true,\"version\":0}")),
                 new Action("delete a bank account", Permission.PAYMENTS_MANAGE, id -> delete(accounts + "/" + id + "?version=0")),
                 new Action("look at a statement file", Permission.PAYMENTS_MANAGE, id -> file(statements + "/preview", id)),
-                new Action("read sample rows", Permission.PAYMENTS_MANAGE, id -> json(post(statements + "/preview-rows"), "{\"layout\":{\"headingRow\":1,\"amountForm\":\"TWO_COLUMNS\",\"columns\":{\"date\":0,\"text\":1,\"moneyIn\":2}},\"rows\":[[\"a\"]]}")),
+                new Action("read sample rows", Permission.PAYMENTS_MANAGE, id -> json(post(statements + "/preview-rows"), "{\"layout\":{\"headingRow\":1,\"amountForm\":\"TWO_COLUMNS\",\"columns\":{\"date\":0,\"text\":1,\"moneyIn\":2}},\"rows\":[{\"cells\":[\"a\"]}]}")),
                 new Action("save a statement", Permission.PAYMENTS_MANAGE, id -> file(statements, id).param("fileHash", "x").param("layout", "{}").header("Idempotency-Key", id)),
                 new Action("list the statements", Permission.PAYMENTS_MANAGE, id -> get(statements)),
                 new Action("read a statement", Permission.PAYMENTS_MANAGE, id -> get(statements + "/" + id)),
                 new Action("match a statement again", Permission.PAYMENTS_MANAGE, id -> post(statements + "/" + id + "/match")),
                 new Action("read the lines", Permission.PAYMENTS_MANAGE, id -> get(statements + "/" + id + "/lines?tab=CHECK")),
                 new Action("count the open lines", Permission.PAYMENTS_MANAGE, id -> get(statements + "/open-count")),
-                new Action("where a payment came from", Permission.PAYMENTS_MANAGE, id -> get(lines + "/by-payment/" + id)));
+                new Action("where a payment came from", Permission.PAYMENTS_MANAGE, id -> get(lines + "/by-payment/" + id)),
+                new Action("delete a statement", Permission.PAYMENTS_MANAGE, id -> delete(statements + "/" + id + "?version=0")),
+                new Action("choose the flat of a line", Permission.PAYMENTS_MANAGE, id -> json(put(lines + "/" + id + "/flats"), "{\"version\":0,\"parts\":[{\"flatId\":\"" + id + "\",\"amount\":\"1.00\"}]}")),
+                new Action("forget the choice", Permission.PAYMENTS_MANAGE, id -> delete(lines + "/" + id + "/flats?version=0")),
+                new Action("change a line", Permission.PAYMENTS_MANAGE, id -> json(patch(lines + "/" + id), "{\"version\":0,\"hold\":true}")),
+                new Action("set a line aside", Permission.PAYMENTS_MANAGE, id -> json(post(lines + "/" + id + "/set-aside"), "{\"version\":0,\"reason\":\"INTEREST\"}")),
+                new Action("bring a line back", Permission.PAYMENTS_MANAGE, id -> json(post(lines + "/" + id + "/bring-back"), "{\"version\":0}")));
     }
 
     private static MockMultipartHttpServletRequestBuilder file(String address, UUID account) {

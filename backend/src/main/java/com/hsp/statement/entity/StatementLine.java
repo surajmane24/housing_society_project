@@ -10,6 +10,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SQLRestriction;
@@ -163,6 +164,9 @@ public class StatementLine extends BaseEntity {
      * @param owner null when a person has to type a name
      */
     public void matched(LineState found, UUID onlyFlat, String asJson, UUID payment, String owner) {
+        if (state != found || !Objects.equals(flatId, onlyFlat)) {
+            leaveRun();
+        }
         this.state = found;
         this.flatId = onlyFlat;
         this.match = asJson;
@@ -170,6 +174,65 @@ public class StatementLine extends BaseEntity {
         if (receivedFromSource == null || receivedFromSource == ReceivedFromSource.OWNER) {
             this.receivedFrom = owner;
             this.receivedFromSource = owner == null ? null : ReceivedFromSource.OWNER;
+        }
+    }
+
+    /** A line that still waits in a record run is not recorded by it: what a person confirmed is not what it is now. */
+    public void leaveRun() {
+        if (runId != null && runOutcome == null) {
+            this.runOutcome = RunOutcome.FAILED;
+        }
+        this.lastFailure = null;
+    }
+
+    public void chosen(UUID byMember, Instant at) {
+        this.chosenByMemberId = byMember;
+        this.chosenAt = at;
+    }
+
+    public void notChosen() {
+        chosen(null, null);
+    }
+
+    public void referenceTyped(String typed) {
+        this.referenceTyped = typed;
+    }
+
+    /** Both null: the owner of the flat again, with the next matching. */
+    public void receivedFrom(String name, ReceivedFromSource source) {
+        this.receivedFrom = name;
+        this.receivedFromSource = source;
+    }
+
+    public void hold(boolean notNow) {
+        this.hold = notNow;
+    }
+
+    public void setAside(SetAsideReason reason, String note, UUID byMember, Instant at) {
+        this.state = LineState.SET_ASIDE;
+        this.setAsideReason = reason;
+        this.setAsideNote = note;
+        this.setAsideByMemberId = byMember;
+        this.setAsideAt = at;
+    }
+
+    /** What it is then is decided by the matching, in the same transaction. */
+    public void broughtBack() {
+        this.state = LineState.NO_MATCH;
+        this.setAsideReason = null;
+        this.setAsideNote = null;
+        this.setAsideByMemberId = null;
+        this.setAsideAt = null;
+    }
+
+    /** Right before the soft delete (D-14): the key stays, the texts of the bank and a typed name go. */
+    public void forgetTexts(Instant at) {
+        this.bankText = null;
+        this.payerName = null;
+        this.upiId = null;
+        this.textsRemovedAt = at;
+        if (receivedFromSource != ReceivedFromSource.OWNER) {
+            receivedFrom(null, null);
         }
     }
 

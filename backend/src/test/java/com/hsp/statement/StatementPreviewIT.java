@@ -83,7 +83,7 @@ class StatementPreviewIT extends AbstractIntegrationTest {
     void otherColumnsAreReadFromTheSampleRows() throws Exception {
         JsonNode p = api.seen(who, account, sample("csv"));
         List<String> cells = new ArrayList<>();
-        p.get("sampleRows").forEach(r -> cells.add(r.get("cells").toString()));
+        p.get("sampleRows").forEach(r -> cells.add("{\"cells\":" + r.get("cells") + "}"));
         String rows = ",\"headings\":[],\"rows\":[" + String.join(",", cells) + "]}";
         String same = "{\"layout\":" + p.get("layout") + rows;
         JsonNode lines = body(api.post(who, StatementsApi.API + "/preview-rows", same).andExpect(status().isOk())).get("lines");
@@ -100,9 +100,9 @@ class StatementPreviewIT extends AbstractIntegrationTest {
         api.post(who, StatementsApi.API + "/preview-rows", "{\"layout\":{\"headingRow\":7,\"amountForm\":\"TWO_COLUMNS\",\"columns\":{\"date\":0,\"text\":0}}" + rows).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("STATEMENT_LAYOUT_INVALID")).andExpect(jsonPath("$.fieldErrors[?(@.field=='layout.columns.moneyIn')]").exists())
                 .andExpect(jsonPath("$.fieldErrors[?(@.field=='layout.columns.text')]").exists());
-        String row = "[\"" + "x".repeat(121) + "\"]";
-        for (String bad : List.of("{}", same.replace(rows, ",\"rows\":[]}"), same.replace(rows, ",\"rows\":[" + row + "]}"), same.replace(rows, ",\"rows\":[" + "[\"a\"],".repeat(10) + "[\"a\"]]}"),
-                same.replace(rows, ",\"rows\":[[" + "\"a\",".repeat(40) + "\"a\"]]}"), same.replace(rows, ",\"rows\":[null]}"))) {
+        String row = "{\"cells\":[\"" + "x".repeat(121) + "\"]}";
+        for (String bad : List.of("{}", same.replace(rows, ",\"rows\":[]}"), same.replace(rows, ",\"rows\":[" + row + "]}"), same.replace(rows, ",\"rows\":[" + "{\"cells\":[\"a\"]},".repeat(10) + "{\"cells\":[\"a\"]}]}"),
+                same.replace(rows, ",\"rows\":[{\"cells\":[" + "\"a\",".repeat(40) + "\"a\"]}]}"), same.replace(rows, ",\"rows\":[null]}"), same.replace(rows, ",\"rows\":[{}]}"))) {
             api.post(who, StatementsApi.API + "/preview-rows", bad).andExpect(status().isBadRequest());
         }
     }

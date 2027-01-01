@@ -173,8 +173,8 @@ public class StatementUploadService {
     public PreviewRows previewRows(PreviewRowsRequest request) {
         check(request.layout());
         List<ReadLine> out = new ArrayList<>();
-        for (List<String> cells : request.rows()) {
-            out.add(ReadLine.of(StatementRows.row(new RowData(out.size() + 1, cells.stream().map(c -> new CellValue(c, null, false)).toList()), request.layout())));
+        for (PreviewRowsRequest.Cells row : request.rows()) {
+            out.add(ReadLine.of(StatementRows.row(new RowData(out.size() + 1, row.cells().stream().map(c -> new CellValue(c, null, false)).toList()), request.layout())));
         }
         return new PreviewRows(out);
     }

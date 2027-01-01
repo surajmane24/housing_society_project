@@ -12,10 +12,13 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -24,12 +27,23 @@ public class StatementsApi extends PaymentsApi {
 
     public static final String API = "/api/v1/bank-statements";
     public static final String LINES = "/api/v1/bank-statement-lines";
+    public static final String RUNS = "/api/v1/bank-statement-record-runs";
     /** The headings of {@link #csv}. */
     public static final String HEADINGS = "Txn Date,Narration,Chq/Ref No,Withdrawal Amt,Deposit Amt";
     static final JsonMapper JSON = JsonMapper.builder().build();
 
     public StatementsApi(MockMvc mvc) {
         super(mvc);
+    }
+
+    public ResultActions patch(LoggedIn who, String path, String body) throws Exception {
+        return mvc().perform(MockMvcRequestBuilders.patch(path).header("Authorization", who.bearer()).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    /** @param key null leaves the {@code Idempotency-Key} out */
+    public ResultActions post(LoggedIn who, String path, String key, String body) throws Exception {
+        MockHttpServletRequestBuilder b = MockMvcRequestBuilders.post(path).header("Authorization", who.bearer()).contentType(MediaType.APPLICATION_JSON).content(body);
+        return mvc().perform(key == null ? b : b.header("Idempotency-Key", key));
     }
 
     /** Each row: date, bank text, reference, money in; {@code |} divides them. */

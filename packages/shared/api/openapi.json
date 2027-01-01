@@ -898,6 +898,22 @@
         },
         "type" : "object"
       },
+      "Cells" : {
+        "properties" : {
+          "cells" : {
+            "items" : {
+              "maxLength" : 120,
+              "minLength" : 0,
+              "type" : "string"
+            },
+            "maxItems" : 40,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "cells" ],
+        "type" : "object"
+      },
       "ChangeMobileRequest" : {
         "properties" : {
           "mobile" : {
@@ -2905,6 +2921,22 @@
         "required" : [ "area", "floor", "number", "ownerLivesHere", "type", "use", "wingId" ],
         "type" : "object"
       },
+      "FlatShare" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "flatId" ],
+        "type" : "object"
+      },
       "GenerateRequest" : {
         "properties" : {
           "month" : {
@@ -3863,6 +3895,28 @@
         },
         "type" : "object"
       },
+      "LineChangeRequest" : {
+        "properties" : {
+          "hold" : {
+            "type" : "boolean"
+          },
+          "receivedFrom" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "reference" : {
+            "pattern" : "|[0-9A-Z]{6,35}",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
       "LineEffect" : {
         "properties" : {
           "amount" : {
@@ -3882,6 +3936,24 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "LineFlatsRequest" : {
+        "properties" : {
+          "parts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FlatShare"
+            },
+            "maxItems" : 10,
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "parts", "version" ],
         "type" : "object"
       },
       "LineKnown" : {
@@ -3984,6 +4056,16 @@
             "type" : "array"
           }
         },
+        "type" : "object"
+      },
+      "LineVersionRequest" : {
+        "properties" : {
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
         "type" : "object"
       },
       "Link" : {
@@ -6747,12 +6829,7 @@
           },
           "rows" : {
             "items" : {
-              "items" : {
-                "type" : "string"
-              },
-              "maxItems" : 40,
-              "minItems" : 0,
-              "type" : "array"
+              "$ref" : "#/components/schemas/Cells"
             },
             "maxItems" : 10,
             "minItems" : 0,
@@ -7485,6 +7562,23 @@
           }
         },
         "required" : [ "status" ],
+        "type" : "object"
+      },
+      "SetAsideRequest" : {
+        "properties" : {
+          "note" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "INTEREST", "CASH_OR_CHEQUE_RECORDED", "PAYMENT_GATEWAY", "OTHER_INCOME", "ALREADY_RECORDED", "OTHER" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "reason", "version" ],
         "type" : "object"
       },
       "SkippedFlat" : {
@@ -8941,6 +9035,187 @@
         "tags" : [ "statement-line-controller" ]
       }
     },
+    "/api/v1/bank-statement-lines/{id}" : {
+      "patch" : {
+        "operationId" : "change_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LineChangeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatementLineItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-line-controller" ]
+      }
+    },
+    "/api/v1/bank-statement-lines/{id}/bring-back" : {
+      "post" : {
+        "operationId" : "bringBack",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LineVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatementLineItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-line-controller" ]
+      }
+    },
+    "/api/v1/bank-statement-lines/{id}/flats" : {
+      "delete" : {
+        "operationId" : "forgetChoice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatementLineItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-line-controller" ]
+      },
+      "put" : {
+        "operationId" : "choose",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LineFlatsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatementLineItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-line-controller" ]
+      }
+    },
+    "/api/v1/bank-statement-lines/{id}/set-aside" : {
+      "post" : {
+        "operationId" : "setAside",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetAsideRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatementLineItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-line-controller" ]
+      }
+    },
     "/api/v1/bank-statements" : {
       "get" : {
         "operationId" : "list_8",
@@ -9166,6 +9441,32 @@
       }
     },
     "/api/v1/bank-statements/{id}" : {
+      "delete" : {
+        "operationId" : "delete_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      },
       "get" : {
         "operationId" : "get_20",
         "parameters" : [ {

@@ -182,6 +182,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank-statement-lines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["change_3"];
+        trace?: never;
+    };
+    "/api/v1/bank-statement-lines/{id}/bring-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bringBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statement-lines/{id}/flats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["choose"];
+        post?: never;
+        delete: operations["forgetChoice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statement-lines/{id}/set-aside": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setAside"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bank-statements": {
         parameters: {
             query?: never;
@@ -256,7 +320,7 @@ export interface paths {
         get: operations["get_20"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["delete_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3186,6 +3250,9 @@ export interface components {
             /** @example 2026-12 */
             month?: string;
         };
+        Cells: {
+            cells: string[];
+        };
         ChangeMobileRequest: {
             mobile: string;
             /** Format: int64 */
@@ -4110,6 +4177,16 @@ export interface components {
             /** Format: uuid */
             wingId: string;
         };
+        FlatShare: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            /** Format: uuid */
+            flatId: string;
+        };
         GenerateRequest: {
             /** @example 2026-12 */
             month: string;
@@ -4513,6 +4590,13 @@ export interface components {
             registrationNo?: string;
             stateCode?: string;
         };
+        LineChangeRequest: {
+            hold?: boolean;
+            receivedFrom?: string;
+            reference?: string;
+            /** Format: int64 */
+            version: number;
+        };
         LineEffect: {
             /**
              * Format: decimal
@@ -4528,6 +4612,11 @@ export interface components {
             duesNow?: string;
             /** @enum {string} */
             kind?: "SETTLES" | "LEAVES_OPEN" | "ADVANCE";
+        };
+        LineFlatsRequest: {
+            parts: components["schemas"]["FlatShare"][];
+            /** Format: int64 */
+            version: number;
         };
         LineKnown: {
             /**
@@ -4576,6 +4665,10 @@ export interface components {
         LineSuggestion: {
             flat?: components["schemas"]["StatementFlat"];
             reasons?: components["schemas"]["LineReason"][];
+        };
+        LineVersionRequest: {
+            /** Format: int64 */
+            version: number;
         };
         Link: {
             href?: string;
@@ -5767,7 +5860,7 @@ export interface components {
         PreviewRowsRequest: {
             headings?: string[];
             layout: components["schemas"]["StatementLayout"];
-            rows: string[][];
+            rows: components["schemas"]["Cells"][];
         };
         Problem: {
             /** @example VALIDATION_FAILED */
@@ -6111,6 +6204,13 @@ export interface components {
         ServerStatus: {
             /** @enum {string} */
             status: "UP";
+        };
+        SetAsideRequest: {
+            note?: string;
+            /** @enum {string} */
+            reason: "INTEREST" | "CASH_OR_CHEQUE_RECORDED" | "PAYMENT_GATEWAY" | "OTHER_INCOME" | "ALREADY_RECORDED" | "OTHER";
+            /** Format: int64 */
+            version: number;
         };
         SkippedFlat: {
             /** Format: uuid */
@@ -6848,6 +6948,134 @@ export interface operations {
             };
         };
     };
+    change_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LineChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatementLineItem"];
+                };
+            };
+        };
+    };
+    bringBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LineVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatementLineItem"];
+                };
+            };
+        };
+    };
+    choose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LineFlatsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatementLineItem"];
+                };
+            };
+        };
+    };
+    forgetChoice: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatementLineItem"];
+                };
+            };
+        };
+    };
+    setAside: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAsideRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatementLineItem"];
+                };
+            };
+        };
+    };
     list_8: {
         parameters: {
             query?: {
@@ -7003,6 +7231,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["Statement"];
                 };
+            };
+        };
+    };
+    delete_5: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

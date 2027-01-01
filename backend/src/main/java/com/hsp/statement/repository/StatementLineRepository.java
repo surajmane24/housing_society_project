@@ -36,6 +36,8 @@ public interface StatementLineRepository extends HspRepository<StatementLine, UU
             + " l.amount - l.recordedAmount, l.hold) from StatementLine l where l.statementId in :statements and l.state = com.hsp.statement.entity.LineState.MATCHED order by l.txnDate, l.rowNo, l.id")
     List<MatchedLine> findMatched(Collection<UUID> statements);
 
+    List<StatementLine> findByStatementId(UUID statementId);
+
     List<StatementLine> findByStatementIdAndStateIn(UUID statementId, Collection<LineState> states);
 
     /** A line of a bank account with its reference, the typed one first. */
