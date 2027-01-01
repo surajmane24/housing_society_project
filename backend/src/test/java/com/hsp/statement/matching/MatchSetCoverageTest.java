@@ -26,6 +26,7 @@ class MatchSetCoverageTest {
                 "EQUAL_LINES", "CHEQUE", "CASH", "INTEREST", "GATEWAY", "NEFT", "IMPS", "UPI");
         assertThat(kinds).as("design section 13").containsKeys("REFERENCE_REPEATS", "REFERENCE_CUT", "BY_HAND_DATE", "CHOSEN", "OTHER_ROW", "CHEQUE_DAYS", "INITIAL", "SHORT_FORM", "JOINED_FLATS", "LETTER_BEHIND",
                 "LABEL_OR_DAY");
+        assertThat(kinds).as("design section 14.4").containsKeys("SHORT_FORM_GLUED", "INITIAL_DOT", "NUMBER_BEFORE_LABEL", "SURE_FIRST", "KNOWN_LIMIT");
     }
 
     @Test

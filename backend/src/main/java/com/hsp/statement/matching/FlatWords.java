@@ -50,11 +50,15 @@ final class FlatWords {
         return flats(standingAlone(t));
     }
 
-    /** The flats of the numbers that are added to a label with {@code &}, {@code +}, a comma or "and": {@code A-101 & 102} is money for two flats (X-3). A number of no flat is passed over. */
+    /**
+     * The flats of the numbers that are added to a label with {@code &}, {@code +}, a comma or "and", behind it (X-3) or in front of it (Y-3): {@code A-101 & 102} and
+     * {@code 101 & A-102} are money for two flats. A number of no flat is passed over; the number of another label is none.
+     */
     List<FlatFacts> addedTo(String text, FlatWords numbers) {
         String t = text.toLowerCase(Locale.ROOT);
         List<FlatFacts> added = new ArrayList<>();
-        for (Found label : standingAlone(t)) {
+        List<Found> labels = standingAlone(t);
+        for (Found label : labels) {
             Matcher and = AND.matcher(t).useTransparentBounds(true).region(label.end(), t.length());
             while (and.lookingAt() && isWordChar(t, and.end())) {
                 int start = and.end();
@@ -65,7 +69,56 @@ final class FlatWords {
                 and.region(Math.max(end, endOfWord(t, start)), t.length());
             }
         }
+        if (labels.stream().anyMatch(l -> endBeforeAnd(t, l.start()) > 0)) {
+            added.addAll(inFrontOf(labels, t, numbers));
+        }
         return added;
+    }
+
+    private List<FlatFacts> inFrontOf(List<Found> labels, String t, FlatWords numbers) {
+        List<Found> anyLabel = find(t, f -> true);
+        List<Found> allNumbers = numbers.find(t, f -> true);
+        List<FlatFacts> added = new ArrayList<>();
+        for (Found label : labels) {
+            int end = endBeforeAnd(t, label.start());
+            while (end > 0 && !isIn(anyLabel, end)) {
+                int last = end;
+                Found number = allNumbers.stream().filter(n -> n.end() == last).findFirst().orElse(null);
+                int start = number == null ? beginOfWord(t, end) : number.start();
+                if (number != null) {
+                    added.addAll(number.flats());
+                } else if (!isDigit(t, start)) {
+                    break; // a word: what stands in front of it is said about something else
+                }
+                end = endBeforeAnd(t, start);
+            }
+        }
+        return added;
+    }
+
+    private static boolean isIn(List<Found> labels, int end) {
+        return labels.stream().anyMatch(l -> l.start() < end && l.end() >= end);
+    }
+
+    /** The end of the word in front of {@code &}, {@code +}, a comma or "and" that stands directly before {@code start}, or -1. */
+    private static int endBeforeAnd(String t, int start) {
+        int end = skipBack(t, start, "");
+        if (end > 0 && "&+,".indexOf(t.charAt(end - 1)) >= 0) {
+            end = skipBack(t, end - 1, "");
+        } else if (end < start && end > 3 && t.startsWith("and", end - 3) && Character.isWhitespace(t.charAt(end - 4))) {
+            end = skipBack(t, end - 3, "");
+        } else {
+            return -1;
+        }
+        return isWordChar(t, end - 1) ? end : -1;
+    }
+
+    private static int skipBack(String t, int end, String also) {
+        int i = end;
+        while (i > 0 && (Character.isWhitespace(t.charAt(i - 1)) || also.indexOf(t.charAt(i - 1)) >= 0)) {
+            i--;
+        }
+        return i;
     }
 
     private List<Found> standingAlone(String t) {
@@ -103,19 +156,19 @@ final class FlatWords {
         return found.stream().map(Found::flats).flatMap(Collection::stream).distinct().toList();
     }
 
-    /** One letter and a space, behind a word that does not announce a flat (X-1). */
+    /**
+     * One letter and a space, behind a word that does not announce a flat (X-1). A dot between the two is how an initial is written, so it counts like a space (Y-2); behind a
+     * short form stands an account or a person (Y-1).
+     */
     private static boolean isInitial(String t, int start) {
         if (!isOneLetter(t, start) || start + 1 >= t.length() || !Character.isWhitespace(t.charAt(start + 1))) {
             return false;
         }
-        int end = start;
-        while (end > 0 && Character.isWhitespace(t.charAt(end - 1))) {
-            end--;
+        int end = skipBack(t, start, ".");
+        if (end > 0 && t.charAt(end - 1) == LineTexts.SHORT_FORM_GONE) {
+            return true;
         }
-        int begin = end;
-        while (isWordChar(t, begin - 1)) {
-            begin--;
-        }
+        int begin = beginOfWord(t, end);
         return begin < end && !StatementWords.ALL.beforeLabel().contains(t.substring(begin, end).toUpperCase(Locale.ROOT));
     }
 
@@ -157,6 +210,14 @@ final class FlatWords {
             end++;
         }
         return end;
+    }
+
+    private static int beginOfWord(String t, int end) {
+        int begin = end;
+        while (isWordChar(t, begin - 1)) {
+            begin--;
+        }
+        return begin;
     }
 
     private static boolean isSign(String t, int i) {

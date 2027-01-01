@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 
 /**
  * What is taken out of one bank text (design 5.3). What is removed leaves a {@code |}, so that the words beside it never become neighbours ({@code A <reference> 302} is not
- * the label {@code A 302}).
+ * the label {@code A 302}). A short form ({@code A/C}, {@code S/O}) leaves a {@code &brvbar;}: what stands behind it is an account or a person (Y-1).
  *
  * @param reference capitals and digits, 6 to 35 (F-005), or null: then a person types it (AC-6.4)
  * @param upiId in small letters, or null
@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
 public record LineTexts(String reference, String upiId, String payerName, LineKind kind, PaymentMode mode, Set<String> chequeNumbers, String words) {
 
     static final String GONE = "|";
+    static final char SHORT_FORM_GONE = '\u00a6';
     /** No letter, sign of a letter or digit before, or behind: the borders of a whole word, also beside Devanagari. */
     static final String WORD_BEGIN = "(?<![\\p{L}\\p{M}\\p{N}])";
     static final String WORD_END = "(?![\\p{L}\\p{M}\\p{N}])";
@@ -41,7 +42,8 @@ public record LineTexts(String reference, String upiId, String payerName, LineKi
     private static final Pattern DATE_NUMBERS = Pattern.compile(WORD_BEGIN + "[0-9]{1,2}([/.-])[0-9]{1,2}\\1(?:[0-9]{4}|[0-9]{2})" + WORD_END);
     /** Not behind a letter and {@code -} or {@code /}: in {@code C-5 DEC 2026} the 5 belongs to the flat. */
     private static final Pattern DATE_NAME = Pattern.compile("(?<!\\p{L}[-/])" + WORD_BEGIN + "[0-9]{1,2}([/ -])[A-Z]{3,9}\\1(?:[0-9]{4}|[0-9]{2})" + WORD_END, Pattern.CASE_INSENSITIVE);
-    private static final Pattern SHORT_FORM = Pattern.compile(WORD_BEGIN + "(?:" + String.join("|", StatementWords.ALL.shortForms().stream().map(Pattern::quote).toList()) + ")" + WORD_END,
+    /** Also with a digit directly behind it: {@code A/C101} is the account of {@code A/C 101} (Y-1). */
+    private static final Pattern SHORT_FORM = Pattern.compile(WORD_BEGIN + "(?:" + String.join("|", StatementWords.ALL.shortForms().stream().map(Pattern::quote).toList()) + ")(?:" + WORD_END + "|(?=[0-9]))",
             Pattern.CASE_INSENSITIVE);
     /** {@code 6.337E+11}: what a spreadsheet leaves of a long number. The same for many rows. */
     private static final Pattern CUT_NUMBER = Pattern.compile("\\s*[0-9]+(?:[.,][0-9]+)?E[+-][0-9]{1,3}\\s*", Pattern.CASE_INSENSITIVE);
@@ -67,7 +69,7 @@ public record LineTexts(String reference, String upiId, String payerName, LineKi
         left = IFSC.matcher(left).replaceAll(GONE);
         left = DATE_NUMBERS.matcher(left).replaceAll(GONE);
         left = DATE_NAME.matcher(left).replaceAll(m -> DayFirstDate.parse(m.group()).isPresent() ? "|" : Matcher.quoteReplacement(m.group()));
-        left = SHORT_FORM.matcher(left).replaceAll(GONE);
+        left = SHORT_FORM.matcher(left).replaceAll(String.valueOf(SHORT_FORM_GONE));
         left = WORD.matcher(left).replaceAll(m -> SEVEN_DIGITS.matcher(m.group()).find() ? "|" : Matcher.quoteReplacement(m.group()));
         return new LineTexts(reference, upiId, payer(left), kind, mode, Set.copyOf(cheques), left);
     }

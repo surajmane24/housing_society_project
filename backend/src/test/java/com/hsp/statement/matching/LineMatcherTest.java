@@ -192,15 +192,17 @@ class LineMatcherTest {
         assertThat(LineMatcher.match(line, facts(List.of(ofFar), List.of(itself, far, close))).known()).as("the line of the payment that is shown").isEqualTo(new Known(ofFar.id(), Why.REFERENCE_ON_OTHER_LINE, far.lineId()));
     }
 
-    /** X-1, X-3 and X-4 at their borders. */
+    /** X-1, X-3, X-4 and Y-1 to Y-3 at their borders. */
     @Test
     void labelsAtTheBorder() {
         List<FlatFacts> flats = List.of(new FlatFacts(A, "A", "12", BigDecimal.ZERO, List.of(), null), new FlatFacts(B, "A", "12/B", BigDecimal.ZERO, List.of(), null), new FlatFacts(GONE, "TA", "7", BigDecimal.ZERO, List.of(), null));
         MatchFacts facts = new MatchFacts(TODAY, flats, Map.of(), List.of(), Map.of(), Map.of(), Map.of());
-        for (String matched : List.of("A-12", "a-12", "A-12/MAINT", "A-12 & 99", "A-12 AND SONS", "A-12 ANDHERI 7", "A-12/B", "DEC A 12", "flat no. A 12", "RAVI-TA 7", "RAVI TA 7", "RAVI A12", "A-12 &", "RAVI A 12 A-12")) {
+        for (String matched : List.of("A-12", "a-12", "A-12/MAINT", "A-12 & 99", "A-12 AND SONS", "A-12 ANDHERI 7", "A-12/B", "DEC A 12", "flat no. A 12", "RAVI-TA 7", "RAVI TA 7", "RAVI A12", "A-12 &", "RAVI A 12 A-12", "12, A-12", "99, A-12", "B-99 & A-12", "7 A-12", "7, MAINT, A-12",
+                "7/ A-12", "7 SAND A-12", "A-12, A-12", "payment. A 12", "A/C A-12", "A/C 55 A12")) {
             assertThat(LineMatcher.match(line(matched, "5"), facts).state()).as(matched).isEqualTo(LineState.MATCHED);
         }
-        for (String asked : List.of("A-12 & 7", "A-12 & 99 & 7", "A-12 and 7", "A-12,12/B", "A-12/C", "A-12-X", "RAVI A 12", "9 A 12", "RAVI A 12 TA-7", "TA-7 FOR A-12-X", "A-12/B-9")) {
+        for (String asked : List.of("A-12 & 7", "A-12 & 99 & 7", "A-12 and 7", "A-12,12/B", "A-12/C", "A-12-X", "RAVI A 12", "9 A 12", "RAVI A 12 TA-7", "TA-7 FOR A-12-X", "A-12/B-9", "7, A-12", "7,99, A-12", "7 & 99 and A-12", "TA-7, A-12",
+                "RAVI. A 12", "R.A 12", "A/C A 12", "S/O. A 12", "A/C7 A-12 & 7", "A/C12", "a/c12")) {
             assertThat(LineMatcher.match(line(asked, "5"), facts).state()).as(asked).isEqualTo(LineState.CHECK);
         }
     }

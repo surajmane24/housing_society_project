@@ -35,13 +35,13 @@ class LineTextsTest {
         assertThat(LineTexts.of(text, null).upiId()).isEqualTo(expected);
     }
 
-    /** What is left for the signs; a removed piece leaves a bar, so its neighbours never become one word. */
+    /** What is left for the signs; a removed piece leaves a bar, so its neighbours never become one word. A short form leaves a broken bar. */
     @ParameterizedTest
     @CsvSource(delimiter = ';', nullValues = "-", value = {
             "A 633700000001 302; 633700000001; A | 302", "A 6337-00000001 302; 633700000001; A | 302", "X633700000001302Y; 633700000001; |", "633700000001633700000001; 633700000001; |",
             "A some@bank 302; -; A | 302", "A ABCD0000302 302; -; A | 302", "A 01-12-2026 302; -; A | 302", "A 1/12/26 302; -; A | 302", "A 1 DEC 2026 302; -; A | 302", "A 01-DEC-26 302; -; A | 302",
             "A 1 FOO 2026; -; A 1 FOO 2026", "C-5 DEC 2026; -; C-5 DEC 2026", "A +915550000302 302; -; A +| 302", "A302X1234567; -; |", "A 1234567 302; -; A | 302", "A 123456 302; -; A 123456 302",
-            "2026-27/000123; -; 2026-27/000123", "TRF A/C 101; -; TRF | 101", "a/c-101 S/O X; -; |-101 | X", "WA/C 1; -; WA/C 1"})
+            "2026-27/000123; -; 2026-27/000123", "TRF A/C 101; -; TRF \u00a6 101", "a/c-101 S/O X; -; \u00a6-101 \u00a6 X", "TRF A/C101 S/B302; -; TRF \u00a6101 \u00a6302", "A/CX 1; -; A/CX 1", "WA/C 1; -; WA/C 1"})
     void whatIsLeft(String text, String reference, String expected) {
         assertThat(LineTexts.of(text, reference).words()).isEqualTo(expected);
     }
