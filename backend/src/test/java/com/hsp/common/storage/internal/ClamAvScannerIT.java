@@ -17,8 +17,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
+import org.testcontainers.containers.ContainerLaunchException;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.containers.wait.strategy.AbstractWaitStrategy;
 import org.testcontainers.utility.MountableFile;
 
 /**
@@ -40,8 +41,40 @@ class ClamAvScannerIT extends UploadTriesSupport {
                 .withCopyFileToContainer(MountableFile.forHostPath(Path.of("../infra/server/clamav/clamd.conf")), "/etc/clamav/clamd.conf")
                 .withCreateContainerCmdModifier(c -> c.withEntrypoint("clamd", "--foreground").withUser("clamav").getHostConfig().withMemory(2048L * 1024 * 1024))
                 .withExposedPorts(3310)
-                .waitingFor(Wait.forListeningPort().withStartupTimeout(Duration.ofMinutes(4)));
+                .waitingFor(new UntilItAnswers().withStartupTimeout(Duration.ofMinutes(4)));
         service.start();
+    }
+
+    /**
+     * B-143: an open port is not enough. Docker takes a connection for the container before {@code clamd} listens, and ends it without an answer; the library found the
+     * port open once after 5.3 s, when the signatures were probably still being read (7 to 12 s in all other runs). So the service is asked itself until it answers once.
+     * From then on it must answer every time: the test asks without a second try.
+     */
+    private static final class UntilItAnswers extends AbstractWaitStrategy {
+        @Override
+        protected void waitUntilReady() {
+            ClamAvScanner scan = new ClamAvScanner("127.0.0.1", waitStrategyTarget.getMappedPort(3310));
+            long end = System.nanoTime() + startupTimeout.toNanos();
+            while (!scan.answers()) {
+                if (!waitStrategyTarget.isRunning() || System.nanoTime() > end) {
+                    throw new ContainerLaunchException("The scan service did not answer. " + stateOfTheService());
+                }
+                try {
+                    Thread.sleep(250);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new ContainerLaunchException("interrupted", e);
+                }
+            }
+        }
+    }
+
+    /** For a failure that explains itself: does it run, was it stopped for its memory, and what it said last. */
+    private static String stateOfTheService() {
+        var state = service.getCurrentContainerInfo().getState();
+        String said = service.getLogs();
+        return "Running: %s, exit code: %s, out of memory: %s. Its last lines:%n%s"
+                .formatted(state.getRunning(), state.getExitCodeLong(), state.getOOMKilled(), said.substring(Math.max(0, said.length() - 2000)));
     }
 
     @AfterAll
@@ -54,7 +87,7 @@ class ClamAvScannerIT extends UploadTriesSupport {
         ClamAvScanner scan = new ClamAvScanner("127.0.0.1", service.getMappedPort(3310));
         FileStorageService server = new FileStorageService(files, store, countingCheck(ImageCleaner.DECODE_LIMIT), locks, tx, clock, properties, tries, new UploadTurns(), scan, audit);
         LoggedIn a = treasurer();
-        assertThat(scan.answers()).isTrue();
+        assertThat(scan.answers()).as(ClamAvScannerIT::stateOfTheService).isTrue();
 
         byte[] large = Arrays.copyOf(TestPhotos.pdf("clean"), 5 * 1024 * 1024);
         byte[] end = "\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
