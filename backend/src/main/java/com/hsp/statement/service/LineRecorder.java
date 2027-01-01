@@ -1,8 +1,10 @@
 package com.hsp.statement.service;
 
+import com.hsp.billing.dto.LivePayment;
 import com.hsp.billing.dto.PaymentCreate;
 import com.hsp.billing.dto.PaymentDetails;
 import com.hsp.billing.service.BillingLock;
+import com.hsp.billing.service.PaymentQueryService;
 import com.hsp.billing.service.PaymentService;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
@@ -26,12 +28,16 @@ import com.hsp.statement.repository.StatementLinePartRepository;
 import com.hsp.statement.repository.StatementLineRepository;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -41,6 +47,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Component
 class LineRecorder {
+
+    private static final Logger log = LoggerFactory.getLogger(LineRecorder.class);
 
     private final TransactionTemplate tx;
     private final LineChanges changes;
@@ -54,9 +62,11 @@ class LineRecorder {
     private final PaymentService payments;
     private final RememberedPayers payers;
     private final Validator validator;
+    private final PaymentQueryService known;
 
     LineRecorder(TransactionTemplate tx, LineChanges changes, BillingLock lock, CallerCheck callers, StatementLineRepository lines, StatementLinePartRepository parts, MatchFactsLoader loader, StatementMatchService matching,
-            FlatBillingFacts flats, PaymentService payments, RememberedPayers payers, Validator validator) {
+            FlatBillingFacts flats, PaymentService payments, RememberedPayers payers, Validator validator, PaymentQueryService known) {
+        this.known = known;
         this.payers = payers;
         this.tx = tx;
         this.changes = changes;
@@ -97,15 +107,58 @@ class LineRecorder {
         }
     }
 
+    /**
+     * A fault of the server at this line (A-8): its transaction is rolled back, or its commit went through and only the answer failed. In a transaction of its own, without the
+     * billing lock, the line is marked when it still waits; otherwise the answer is what the row says.
+     *
+     * @throws RuntimeException the fault itself when the mark cannot be written: then nothing has changed
+     */
+    LineResult fault(UUID runId, UUID lineId, RuntimeException fault) {
+        LineResult result;
+        try {
+            result = changes.run(() -> {
+                StatementLine line = lines.lockById(lineId).orElse(null);
+                return line != null && isWaiting(line, runId) && line.getState() != LineState.RECORDED ? failed(line, LineFailure.SERVER_FAULT) : asTheRowSays(line, lineId, runId);
+            });
+        } catch (RuntimeException e) {
+            fault.addSuppressed(e);
+            throw fault;
+        }
+        log.error("A line of a bank statement could not be recorded run={} line={} fault={} outcome={}", runId, lineId, classesOf(fault), result.outcome());
+        return result;
+    }
+
+    /** The message of a fault can hold values of the line (AC-11.5), so only its classes and the place are logged. */
+    private static String classesOf(Throwable fault) {
+        StringBuilder names = new StringBuilder();
+        Throwable last = fault;
+        for (Throwable t = fault; t != null && names.length() < 500; t = t.getCause()) {
+            names.append(names.isEmpty() ? "" : " < ").append(t.getClass().getName()).append(t instanceof SQLException sql ? " " + sql.getSQLState() : "");
+            last = t;
+        }
+        return names + " at " + Arrays.stream(last.getStackTrace()).filter(f -> f.getClassName().startsWith("com.hsp.")).findFirst().map(StackTraceElement::toString).orElse("?");
+    }
+
+    private LineResult asTheRowSays(StatementLine line, UUID lineId, UUID runId) {
+        if (line != null && runId.equals(line.getRunId()) && line.getRunOutcome() == RunOutcome.RECORDED) {
+            List<UUID> paid = parts.findOfLines(List.of(lineId)).stream().filter(p -> p.getStatus() == PartStatus.RECORDED).map(StatementLinePart::getPaymentId).toList();
+            return new LineResult(lineId, RunOutcome.RECORDED, known.byIds(paid).stream().map(LivePayment::receiptNumber).toList(), null, null);
+        }
+        return alreadyDealtWith(line, lineId, runId);
+    }
+
+    /** The line does not wait in this run any more: recorded, taken over by another run, or changed or deleted by a person. */
+    private static LineResult alreadyDealtWith(StatementLine line, UUID lineId, UUID runId) {
+        boolean done = line != null && (line.getState() == LineState.RECORDED || !runId.equals(line.getRunId()));
+        return done ? new LineResult(lineId, RunOutcome.ALREADY_DONE, List.of(), null, null) : failure(lineId, LineFailure.CHANGED_MEANWHILE);
+    }
+
     private LineResult underTheLock(CurrentUser caller, UUID runId, UUID lineId, MatchFacts society) {
         lock.acquireWaiting();
         callers.requireStillAllowed(caller, Permission.PAYMENTS_MANAGE);
         StatementLine line = lines.lockById(lineId).orElse(null);
-        if (line == null) {
-            return failure(lineId, LineFailure.CHANGED_MEANWHILE);
-        }
-        if (!isWaiting(line, runId)) {
-            return line.getState() == LineState.RECORDED || !runId.equals(line.getRunId()) ? new LineResult(lineId, RunOutcome.ALREADY_DONE, List.of(), null, null) : failure(lineId, LineFailure.CHANGED_MEANWHILE);
+        if (line == null || !isWaiting(line, runId)) {
+            return alreadyDealtWith(line, lineId, runId);
         }
         if (line.getState() == LineState.RECORDED) {
             line.alreadyDone();

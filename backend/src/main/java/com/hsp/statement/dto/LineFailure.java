@@ -17,5 +17,7 @@ public enum LineFailure {
     CHANGED_MEANWHILE,
     /** A rule of F-005 refused the payment. */
     PAYMENT_RULE,
-    RECEIPT_NUMBER_LIMIT
+    RECEIPT_NUMBER_LIMIT,
+    /** A fault of the server, not a rule (A-8). The next run tries the line again. */
+    SERVER_FAULT
 }

@@ -100,6 +100,24 @@ class StatementLogIT extends AbstractIntegrationTest {
         }
     }
 
+    /** A fault of the database names the values of the row; the entry for the operator does not (design 14.6). */
+    @Test
+    void aFaultAtOneLineIsLoggedWithoutItsTexts(CapturedOutput output) throws Exception {
+        String st = w.upload(csv("03/12/2026|UPI/CR/633700000001/QUOKKA SINGH/ABCD/quokka@bank/A-301|REF77777A|100.00"));
+        String run = w.run(w.treasurer, st);
+        w.owner.update("create or replace function test_refuse() returns trigger language plpgsql as 'begin raise exception ''refused % % %'', new.reference, new.received_from, new.amount; end'");
+        w.owner.update("create trigger test_refuse before insert on payment for each row when (new.society_id = '" + w.society() + "') execute function test_refuse()");
+        int start = output.getAll().length();
+        try {
+            assertThat(ok(w.next(w.treasurer, run)).get("stopped").asString()).isEqualTo("LINE_FAULT");
+        } finally {
+            w.owner.update("drop trigger test_refuse on payment");
+        }
+        String log = output.getAll().substring(start);
+        assertThat(log.lines().filter(l -> l.contains("could not be recorded run=" + run))).singleElement().satisfies(l -> assertThat(l).contains("PSQLException P0001"));
+        assertThat(log).doesNotContain("REF77777A").doesNotContain("Kulkarni").doesNotContain("100.00").doesNotContain("QUOKKA");
+    }
+
     /** AC-11.3: after 12 months the texts are gone, and a line is still the same line and still found in the books. */
     @Test
     void withoutItsTextsALineIsStillKnown() throws Exception {

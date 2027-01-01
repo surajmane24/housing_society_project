@@ -14,6 +14,7 @@ import com.hsp.statement.dto.RecordRun;
 import com.hsp.statement.dto.RecordRun.LineResult;
 import com.hsp.statement.dto.RecordRunRequest;
 import com.hsp.statement.dto.RecordSummary;
+import com.hsp.statement.dto.RunStop;
 import com.hsp.statement.entity.RunOutcome;
 import com.hsp.statement.entity.StatementLine;
 import com.hsp.statement.entity.StatementLinePart;
@@ -37,7 +38,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Limit;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -153,7 +156,7 @@ public class RecordRunService {
         StatementRecordRun run = own(caller, runId);
         List<StatementLine> step = lines.findWaiting(runId, Limit.of(figures.recordStep()));
         List<LineResult> results = new ArrayList<>();
-        ErrorCode stopped = null;
+        RunStop stopped = null;
         MatchFacts society = step.isEmpty() ? null : loader.society(matchLines(step));
         for (int i = 0; i < step.size() && stopped == null; i++) {
             try {
@@ -162,7 +165,12 @@ public class RecordRunService {
                 if (e.code() != ErrorCode.BILLING_BUSY) {
                     throw e;
                 }
-                stopped = e.code();
+                stopped = RunStop.BILLING_BUSY;
+            } catch (AccessDeniedException | OptimisticLockingFailureException e) {
+                throw e; // the caller may not do it any more, or somebody changes the line again and again: nothing is wrong with the line
+            } catch (RuntimeException e) {
+                results.add(recorder.fault(runId, step.get(i).getId(), e));
+                stopped = RunStop.LINE_FAULT;
             }
             if (stopped == null && i + 1 < step.size() && (waits.waiting(caller.societyId()) > 0 || (i + 1) % figures.recordPauseEvery() == 0)) {
                 pause();
@@ -190,7 +198,7 @@ public class RecordRunService {
         return runs.findById(runId).filter(r -> r.getStartedByMemberId().equals(caller.memberId())).orElseThrow(() -> new NotFoundException("Record run not found"));
     }
 
-    private RecordRun view(StatementRecordRun run, ErrorCode stopped, List<LineResult> results) {
+    private RecordRun view(StatementRecordRun run, RunStop stopped, List<LineResult> results) {
         int recorded = 0;
         int failed = 0;
         int remaining = 0;

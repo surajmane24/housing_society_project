@@ -6,7 +6,6 @@ import static com.hsp.statement.StatementsApi.LINES;
 import static com.hsp.statement.StatementsApi.body;
 import static com.hsp.statement.StatementsApi.csv;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -139,14 +138,19 @@ class LineRecorderIT extends AbstractIntegrationTest {
         String run = w.run(w.treasurer, st);
         w.owner.update("create or replace function test_refuse() returns trigger language plpgsql as 'begin raise exception ''the disk is full''; end'");
         w.owner.update("create trigger test_refuse before insert on payment for each row when (new.society_id = '" + w.society() + "' and new.flat_id = '" + w.flats.get("B-302") + "') execute function test_refuse()");
+        JsonNode stopped;
         try {
-            assertThatThrownBy(() -> w.next(w.treasurer, run).andExpect(status().isOk())).isNotNull();
+            stopped = body(w.next(w.treasurer, run).andExpect(status().isOk()));
         } finally {
             w.owner.update("drop trigger test_refuse on payment");
         }
+        assertThat(outcomes(stopped)).containsExactly("FAILED SERVER_FAULT");
+        assertThat(stopped.get("stopped").asString()).isEqualTo("LINE_FAULT");
         assertThat(w.payments()).as("the first part went back").isZero();
         assertThat(w.owner.queryForObject("select count(*) from flat_due where society_id = ? and outstanding <> 3500", Long.class, w.society())).isZero();
-        assertThat(outcomes(body(w.next(w.treasurer, run).andExpect(status().isOk())))).as("asked again").containsExactly("RECORDED", "RECORDED");
+        assertThat(outcomes(body(w.next(w.treasurer, run).andExpect(status().isOk())))).as("\"Continue\" takes the next line").containsExactly("RECORDED");
+        assertThat(w.payments()).isEqualTo(1);
+        assertThat(outcomes(w.record(st))).as("the next run tries the line again").containsExactly("RECORDED");
         assertThat(w.payments()).isEqualTo(3);
     }
 
@@ -158,20 +162,23 @@ class LineRecorderIT extends AbstractIntegrationTest {
         w.owner.update("create or replace function test_refuse() returns trigger language plpgsql as 'begin raise exception ''the power went out''; end'");
         w.owner.update("create constraint trigger test_refuse after update on statement_line deferrable initially deferred for each row when (new.state = 'RECORDED' and new.society_id = '" + w.society()
                 + "' and new.amount = 200) execute function test_refuse()");
+        JsonNode stopped;
         try {
-            assertThatThrownBy(() -> w.next(w.treasurer, run).andExpect(status().isOk())).isNotNull();
+            stopped = body(w.next(w.treasurer, run).andExpect(status().isOk()));
         } finally {
             w.owner.update("drop trigger test_refuse on statement_line");
         }
+        assertThat(outcomes(stopped)).containsExactly("RECORDED", "FAILED SERVER_FAULT");
         assertThat(w.payments()).as("the line before the fault stays").isEqualTo(1);
         w.booksAreRight();
         JsonNode read = body(w.api.get(w.treasurer, StatementsApi.RUNS + "/" + run).andExpect(status().isOk()));
         assertThat(read.get("recordedLines").asInt()).isEqualTo(1);
-        assertThat(read.get("remaining").asInt()).isEqualTo(1);
-        assertThat(read.get("finished").asBoolean()).isFalse();
+        assertThat(read.get("failedLines").asInt()).isEqualTo(1);
+        assertThat(w.lines(st).get(3).get("lastFailure").asString()).isEqualTo("SERVER_FAULT");
+        String again = w.run(w.treasurer, st);
+        assertThat(outcomes(body(w.next(w.treasurer, again)))).containsExactly("RECORDED");
         // and after the commit: the answer is lost, the same step is asked for again
-        assertThat(outcomes(body(w.next(w.treasurer, run)))).containsExactly("RECORDED");
-        assertThat(outcomes(body(w.next(w.treasurer, run)))).isEmpty();
+        assertThat(outcomes(body(w.next(w.treasurer, again)))).isEmpty();
         assertThat(w.payments()).isEqualTo(2);
     }
 
