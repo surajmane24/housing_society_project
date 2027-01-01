@@ -28,6 +28,7 @@ class StatementPermissionMatrixIT extends AbstractPermissionMatrixIT {
     protected List<Action> actions() {
         String accounts = "/api/v1/bank-accounts";
         String statements = "/api/v1/bank-statements";
+        String lines = "/api/v1/bank-statement-lines";
         return List.of(
                 new Action("list the bank accounts", Permission.PAYMENTS_MANAGE, id -> get(accounts)),
                 new Action("add a bank account", Permission.PAYMENTS_MANAGE, id -> json(post(accounts), "{\"name\":\"Current\",\"last4\":\"4321\"}")),
@@ -35,7 +36,13 @@ class StatementPermissionMatrixIT extends AbstractPermissionMatrixIT {
                 new Action("delete a bank account", Permission.PAYMENTS_MANAGE, id -> delete(accounts + "/" + id + "?version=0")),
                 new Action("look at a statement file", Permission.PAYMENTS_MANAGE, id -> file(statements + "/preview", id)),
                 new Action("read sample rows", Permission.PAYMENTS_MANAGE, id -> json(post(statements + "/preview-rows"), "{\"layout\":{\"headingRow\":1,\"amountForm\":\"TWO_COLUMNS\",\"columns\":{\"date\":0,\"text\":1,\"moneyIn\":2}},\"rows\":[[\"a\"]]}")),
-                new Action("save a statement", Permission.PAYMENTS_MANAGE, id -> file(statements, id).param("fileHash", "x").param("layout", "{}").header("Idempotency-Key", id)));
+                new Action("save a statement", Permission.PAYMENTS_MANAGE, id -> file(statements, id).param("fileHash", "x").param("layout", "{}").header("Idempotency-Key", id)),
+                new Action("list the statements", Permission.PAYMENTS_MANAGE, id -> get(statements)),
+                new Action("read a statement", Permission.PAYMENTS_MANAGE, id -> get(statements + "/" + id)),
+                new Action("match a statement again", Permission.PAYMENTS_MANAGE, id -> post(statements + "/" + id + "/match")),
+                new Action("read the lines", Permission.PAYMENTS_MANAGE, id -> get(statements + "/" + id + "/lines?tab=CHECK")),
+                new Action("count the open lines", Permission.PAYMENTS_MANAGE, id -> get(statements + "/open-count")),
+                new Action("where a payment came from", Permission.PAYMENTS_MANAGE, id -> get(lines + "/by-payment/" + id)));
     }
 
     private static MockMultipartHttpServletRequestBuilder file(String address, UUID account) {

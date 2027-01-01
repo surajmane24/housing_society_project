@@ -185,6 +185,12 @@ public class PaymentQueryService {
         return flatIds.isEmpty() ? List.of() : live(payments.findByFlatIdInAndReceivedOnBetweenAndStatus(ValuesPerCall.check(flatIds), from, to, PaymentStatus.RECORDED));
     }
 
+    /** These payments, also the reversed ones (F-012.1: the receipts of the lines of a bank statement). At most {@link ValuesPerCall#MOST}. */
+    @Transactional(readOnly = true)
+    public List<LivePayment> byIds(Collection<UUID> ids) {
+        return ids.isEmpty() ? List.of() : live(payments.findAllById(ValuesPerCall.check(ids)));
+    }
+
     private static List<LivePayment> live(List<Payment> found) {
         return found.stream().sorted(Comparator.comparing(Payment::getReceiptNumber)).map(p -> new LivePayment(p.getId(), p.getFlatId(), p.getFlatLabel(), p.getReceiptNumber(), p.getAmount(),
                 p.getReceivedOn(), p.getCreatedAt(), p.getMode(), p.getReference(), p.getChequeNumber())).toList();

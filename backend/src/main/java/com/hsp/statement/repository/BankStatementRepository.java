@@ -2,9 +2,12 @@ package com.hsp.statement.repository;
 
 import com.hsp.common.entity.HspRepository;
 import com.hsp.statement.entity.BankStatement;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +18,14 @@ public interface BankStatementRepository extends HspRepository<BankStatement, UU
     record PerAccount(UUID bankAccountId, long statements) {}
 
     Optional<BankStatement> findByRequestKey(UUID requestKey);
+
+    Page<BankStatement> findByBankAccountId(UUID bankAccountId, Pageable page);
+
+    /** The dated ones, for the gaps between them. */
+    @Query("select new com.hsp.statement.repository.BankStatementRepository$Covered(s.bankAccountId, s.periodFrom, s.periodTo) from BankStatement s where s.periodFrom is not null")
+    List<Covered> findPeriods();
+
+    record Covered(UUID bankAccountId, LocalDate from, LocalDate to) {}
 
     long countByBankAccountId(UUID bankAccountId);
 

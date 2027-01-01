@@ -45,7 +45,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -141,7 +141,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         post: operations["create_5"];
         delete?: never;
@@ -166,6 +166,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank-statement-lines/by-payment/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["byPayment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bank-statements": {
         parameters: {
             query?: never;
@@ -173,9 +189,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["list_8"];
         put?: never;
         post: operations["save_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statements/open-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["openCount"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -208,6 +240,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["previewRows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_20"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statements/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statements/{id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["match"];
         delete?: never;
         options?: never;
         head?: never;
@@ -285,7 +365,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -781,7 +861,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1119,7 +1199,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1487,7 +1567,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1679,7 +1759,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1871,7 +1951,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2191,7 +2271,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4433,6 +4513,70 @@ export interface components {
             registrationNo?: string;
             stateCode?: string;
         };
+        LineEffect: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            duesNow?: string;
+            /** @enum {string} */
+            kind?: "SETTLES" | "LEAVES_OPEN" | "ADVANCE";
+        };
+        LineKnown: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            flatLabel?: string;
+            otherLine?: components["schemas"]["OtherLine"];
+            /** Format: uuid */
+            paymentId?: string;
+            receiptNumber?: string;
+            /** Format: date */
+            receivedOn?: string;
+            /** @enum {string} */
+            why?: "SAME_REFERENCE" | "REFERENCE_ON_OTHER_LINE" | "REFERENCE_OTHER_DATE" | "REFERENCE_OTHER_AMOUNT" | "CHEQUE_NUMBER" | "SAME_FLAT_AMOUNT_NEAR";
+        };
+        LinePart: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            flat?: components["schemas"]["StatementFlat"];
+            /** Format: uuid */
+            paymentId?: string;
+            receiptNumber?: string;
+            /** @enum {string} */
+            status?: "PLANNED" | "RECORDED" | "REVERSED_MISTAKE" | "REVERSED_FAILED";
+        };
+        LineReason: {
+            detail?: string;
+            /** @enum {string} */
+            sign?: "BILL_NUMBER" | "FLAT_LABEL" | "REMEMBERED_UPI" | "FLAT_NUMBER" | "NAME" | "AMOUNT" | "REMEMBERED_NAME" | "REMEMBERED_SEVERAL" | "REMEMBERED_OLD";
+        };
+        LineSetAside: {
+            /** Format: date-time */
+            at?: string;
+            byName?: string;
+            note?: string;
+            /** @enum {string} */
+            reason?: "INTEREST" | "CASH_OR_CHEQUE_RECORDED" | "PAYMENT_GATEWAY" | "OTHER_INCOME" | "ALREADY_RECORDED" | "OTHER";
+        };
+        LineSuggestion: {
+            flat?: components["schemas"]["StatementFlat"];
+            reasons?: components["schemas"]["LineReason"][];
+        };
         Link: {
             href?: string;
             templated?: boolean;
@@ -5127,6 +5271,10 @@ export interface components {
             paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
             title?: string;
         };
+        OpenLines: {
+            /** Format: int64 */
+            openLines?: number;
+        };
         OpeningBalanceInput: {
             /**
              * Format: decimal
@@ -5180,6 +5328,16 @@ export interface components {
             rows: components["schemas"]["OpeningBalanceInput"][];
             /** Format: int64 */
             setupVersion?: number;
+        };
+        OtherLine: {
+            /** Format: date */
+            date?: string;
+            /** Format: uuid */
+            lineId?: string;
+            /** Format: int32 */
+            rowNumber?: number;
+            /** Format: uuid */
+            statementId?: string;
         };
         OtpRequest: {
             /** @description Phone only: the deviceMark of the last login on this phone, sent back as it is. The web app has it in a cookie that scripts cannot read. An unknown, damaged or longer one is ignored, never refused. */
@@ -5306,6 +5464,15 @@ export interface components {
             /** Format: int64 */
             totalItems: number;
         };
+        PageResponseStatementLineItem: {
+            items: components["schemas"]["StatementLineItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
         PageResponseWingItem: {
             items: components["schemas"]["WingItem"][];
             /** Format: int32 */
@@ -5395,6 +5562,16 @@ export interface components {
             reference?: string;
             /** @enum {string} */
             status?: "RECORDED" | "REVERSED";
+        };
+        PaymentOrigin: {
+            bankAccountName?: string;
+            /** Format: date */
+            date?: string;
+            last4?: string;
+            /** Format: uuid */
+            lineId?: string;
+            /** Format: uuid */
+            statementId?: string;
         };
         PaymentPage: {
             items?: components["schemas"]["PaymentListItem"][];
@@ -6072,12 +6249,85 @@ export interface components {
             /** Format: int64 */
             setAside?: number;
         };
+        StatementFlat: {
+            /** Format: uuid */
+            id?: string;
+            label?: string;
+        };
+        StatementGap: {
+            /** Format: uuid */
+            bankAccountId?: string;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+        };
         StatementLayout: {
             /** @enum {string} */
             amountForm: "TWO_COLUMNS" | "ONE_COLUMN_DRCR_COLUMN" | "ONE_COLUMN_CR_SUFFIX";
             columns: components["schemas"]["Columns"];
             /** Format: int32 */
             headingRow: number;
+        };
+        StatementLineItem: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            bankText?: string;
+            chequeNumber?: string;
+            chosenByName?: string;
+            /** Format: date */
+            date?: string;
+            effect?: components["schemas"]["LineEffect"];
+            flat?: components["schemas"]["StatementFlat"];
+            hold?: boolean;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "TRANSFER" | "CHEQUE" | "CASH";
+            known?: components["schemas"]["LineKnown"];
+            lastFailure?: string;
+            /** @enum {string} */
+            mode?: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
+            needs?: ("FLAT" | "REFERENCE" | "RECEIVED_FROM")[];
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            openAmount?: string;
+            parts?: components["schemas"]["LinePart"][];
+            payerName?: string;
+            reasons?: components["schemas"]["LineReason"][];
+            receivedFrom?: string;
+            /** @enum {string} */
+            receivedFromSource?: "OWNER" | "TYPED" | "BANK_TEXT";
+            reference?: string;
+            referenceTyped?: string;
+            /** Format: int32 */
+            rowNumber?: number;
+            setAside?: components["schemas"]["LineSetAside"];
+            /** @enum {string} */
+            state?: "MATCHED" | "CHECK" | "NO_MATCH" | "ALREADY_RECORDED" | "RECORDED" | "SET_ASIDE" | "DATE_NOT_ALLOWED";
+            suggestions?: components["schemas"]["LineSuggestion"][];
+            textsRemoved?: boolean;
+            ticked?: boolean;
+            upiId?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        StatementPage: {
+            gaps?: components["schemas"]["StatementGap"][];
+            items?: components["schemas"]["Statement"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
         };
         StatementPreview: {
             counts?: components["schemas"]["ReadCounts"];
@@ -6346,7 +6596,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -6484,7 +6734,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -6576,6 +6826,56 @@ export interface operations {
             };
         };
     };
+    byPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentOrigin"];
+                };
+            };
+        };
+    };
+    list_8: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                bankAccountId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatementPage"];
+                };
+            };
+        };
+    };
     save_5: {
         parameters: {
             query: {
@@ -6606,6 +6906,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Statement"];
+                };
+            };
+        };
+    };
+    openCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OpenLines"];
                 };
             };
         };
@@ -6660,6 +6980,81 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PreviewRows"];
+                };
+            };
+        };
+    };
+    get_20: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Statement"];
+                };
+            };
+        };
+    };
+    lines: {
+        parameters: {
+            query: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                tab: "MATCHED" | "CHECK" | "NO_MATCH" | "DONE" | "SET_ASIDE";
+                search?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseStatementLineItem"];
+                };
+            };
+        };
+    };
+    match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Statement"];
                 };
             };
         };
@@ -6805,7 +7200,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -7694,7 +8089,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -8326,7 +8721,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -9031,7 +9426,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -9360,7 +9755,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -9715,7 +10110,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -10322,7 +10717,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */

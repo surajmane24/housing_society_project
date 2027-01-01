@@ -57,10 +57,10 @@ public final class MatchFacts {
 
     private final LocalDate today;
     private final Map<UUID, FlatFacts> flats;
-    private final FlatWords labels = new FlatWords();
-    private final FlatWords numbers = new FlatWords();
-    private final FlatWords names = new FlatWords();
-    private final Map<BigDecimal, List<FlatFacts>> dues = new HashMap<>();
+    private final FlatWords labels;
+    private final FlatWords numbers;
+    private final FlatWords names;
+    private final Map<BigDecimal, List<FlatFacts>> dues;
     private final Map<String, UUID> liveBills;
     private final Map<String, List<KnownPayment>> byReference;
     private final Map<String, List<KnownPayment>> byCheque;
@@ -79,6 +79,10 @@ public final class MatchFacts {
     public MatchFacts(LocalDate today, Collection<FlatFacts> flats, Map<String, UUID> liveBills, Collection<KnownPayment> payments, Map<String, List<Remembered>> upiIds, Map<String, List<Remembered>> payerNames,
             Map<String, List<Twin>> twins) {
         this.today = today;
+        this.labels = new FlatWords();
+        this.numbers = new FlatWords();
+        this.names = new FlatWords();
+        this.dues = new HashMap<>();
         this.flats = flats.stream().collect(Collectors.toMap(FlatFacts::id, f -> f));
         this.liveBills = Map.copyOf(liveBills);
         this.upiIds = Map.copyOf(upiIds);
@@ -92,9 +96,46 @@ public final class MatchFacts {
                 dues.computeIfAbsent(f.dues().stripTrailingZeros(), k -> new ArrayList<>()).add(f);
             }
         }
-        byReference = payments.stream().filter(p -> p.reference() != null).collect(Collectors.groupingBy(KnownPayment::reference));
-        byCheque = payments.stream().filter(p -> p.mode() == PaymentMode.CHEQUE && p.chequeNumber() != null).collect(Collectors.groupingBy(KnownPayment::chequeNumber));
-        byFlat = payments.stream().collect(Collectors.groupingBy(KnownPayment::flatId));
+        byReference = byReference(payments);
+        byCheque = byCheque(payments);
+        byFlat = byFlat(payments);
+    }
+
+    /** The same society with other payments and twins; what was made ready for the flats is used again. */
+    public MatchFacts with(Collection<KnownPayment> payments, Map<String, List<Twin>> sameReference) {
+        return new MatchFacts(this, payments, sameReference);
+    }
+
+    private MatchFacts(MatchFacts society, Collection<KnownPayment> payments, Map<String, List<Twin>> sameReference) {
+        this.today = society.today;
+        this.flats = society.flats;
+        this.labels = society.labels;
+        this.numbers = society.numbers;
+        this.names = society.names;
+        this.dues = society.dues;
+        this.liveBills = society.liveBills;
+        this.upiIds = society.upiIds;
+        this.payerNames = society.payerNames;
+        this.twins = Map.copyOf(sameReference);
+        this.byReference = byReference(payments);
+        this.byCheque = byCheque(payments);
+        this.byFlat = byFlat(payments);
+    }
+
+    private static Map<String, List<KnownPayment>> byReference(Collection<KnownPayment> payments) {
+        return payments.stream().filter(p -> p.reference() != null).collect(Collectors.groupingBy(KnownPayment::reference));
+    }
+
+    private static Map<String, List<KnownPayment>> byCheque(Collection<KnownPayment> payments) {
+        return payments.stream().filter(p -> p.mode() == PaymentMode.CHEQUE && p.chequeNumber() != null).collect(Collectors.groupingBy(KnownPayment::chequeNumber));
+    }
+
+    private static Map<UUID, List<KnownPayment>> byFlat(Collection<KnownPayment> payments) {
+        return payments.stream().collect(Collectors.groupingBy(KnownPayment::flatId));
+    }
+
+    public Set<UUID> flatIds() {
+        return flats.keySet();
     }
 
     /** D-8: {@code A-302} and {@code A/302}; {@code A302} and {@code A 302} only when a letter meets a digit, else {@code 1302} would be flat 302 of wing 1. */

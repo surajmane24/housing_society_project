@@ -3,6 +3,7 @@ package com.hsp.statement.service;
 import com.hsp.common.entity.ValuesPerCall;
 import com.hsp.statement.entity.LineState;
 import com.hsp.statement.entity.PartStatus;
+import com.hsp.statement.entity.StatementLine;
 import com.hsp.statement.entity.StatementLinePart;
 import com.hsp.statement.matching.LineReadiness;
 import com.hsp.statement.repository.StatementLinePartRepository;
@@ -64,6 +65,11 @@ class ReadyPayments {
             }
         }
         return new Found(out, needReference);
+    }
+
+    /** AC-7.1. */
+    static boolean isTicked(StatementLine l) {
+        return LineReadiness.isTicked(l.getState(), l.getKind(), l.usedReference(), l.getReceivedFrom(), l.openAmount(), l.isHold());
     }
 
     private static boolean isTicked(MatchedLine l, String reference) {

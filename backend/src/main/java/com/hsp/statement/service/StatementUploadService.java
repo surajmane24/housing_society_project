@@ -57,13 +57,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Looking at a file and saving it (F-012.1 US-2 to US-4, D-3). Looking stores nothing. Saving reads the same file again, keeps the new lines of money in and never the file,
- * and remembers the columns for the bank account. The file is read under {@link StatementFileGate} before the transaction begins.
+ * remembers the columns for the bank account and matches the lines. The file is read under {@link StatementFileGate} before the transaction begins.
  */
 @Service
 public class StatementUploadService {
@@ -96,13 +95,14 @@ public class StatementUploadService {
     private final AdvisoryLock locks;
     private final CallerCheck callers;
     private final AuditLog audit;
-    private final TransactionTemplate tx;
+    private final LineChanges changes;
+    private final StatementMatchService matching;
     private final Validator validator;
     private final JsonMapper json;
     private final Clock clock;
 
     public StatementUploadService(BankAccountRepository accounts, BankStatementRepository statements, StatementLineRepository lines, StatementFileGate gate, StatementProperties properties, LineKeys keys,
-            AdvisoryLock locks, CallerCheck callers, AuditLog audit, TransactionTemplate tx, Validator validator, JsonMapper json, Clock clock) {
+            AdvisoryLock locks, CallerCheck callers, AuditLog audit, LineChanges changes, StatementMatchService matching, Validator validator, JsonMapper json, Clock clock) {
         this.accounts = accounts;
         this.statements = statements;
         this.lines = lines;
@@ -112,7 +112,8 @@ public class StatementUploadService {
         this.locks = locks;
         this.callers = callers;
         this.audit = audit;
-        this.tx = tx;
+        this.changes = changes;
+        this.matching = matching;
         this.validator = validator;
         this.json = json;
         this.clock = clock;
@@ -199,7 +200,7 @@ public class StatementUploadService {
         // the key belongs to what is saved with it: the same key with another file is another statement and never the silent answer "saved"
         UUID requestKey = UUID.nameUUIDFromBytes(RequestKeys.sha256(pressed, upload.bankAccountId(), hash, json.writeValueAsString(layout)).getBytes(StandardCharsets.US_ASCII));
         ToSave file = gate.read(() -> read(upload.data(), layout));
-        return tx.execute(status -> store(caller, upload, requestKey, layout, file));
+        return changes.run(() -> store(caller, upload, requestKey, layout, file));
     }
 
     private record ToSave(ReadRows rows, List<String> headings) {}
@@ -221,6 +222,7 @@ public class StatementUploadService {
         if (!locks.tryLock(BankAccountService.lockKey(upload.bankAccountId()))) {
             throw new HspException(ErrorCode.STATEMENT_UPLOAD_BUSY, "A statement of this bank account is being saved");
         }
+        changes.lock(caller.societyId());
         callers.requireStillAllowed(caller, Permission.PAYMENTS_MANAGE);
         Optional<BankStatement> before = statements.findByRequestKey(requestKey);
         if (before.isPresent()) {
@@ -241,6 +243,7 @@ public class StatementUploadService {
             lines.saveAll(fresh.subList(i, Math.min(fresh.size(), i + BATCH)));
         }
         lines.flush();
+        matching.rematchWithTwins(account.getId(), fresh, fresh.stream().map(StatementLine::usedReference).toList());
         remember(account, new Remembered(layout, file.headings()));
         audit.record(AuditAction.STATEMENT_UPLOADED, caller.societyId(), new AuditLog.Target("bank_statement", statement.getId()),
                 Map.of("rows", read.rows().size(), "skipped", skipped, "newLines", fresh.size(), "knownLines", known.size()));

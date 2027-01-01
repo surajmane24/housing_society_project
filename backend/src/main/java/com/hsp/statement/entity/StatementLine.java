@@ -81,6 +81,10 @@ public class StatementLine extends BaseEntity {
     @Column(name = "match", columnDefinition = "jsonb")
     private String match;
 
+    /** The payment {@code match} points to, so that its reversal finds the line (A-4). */
+    @Column(name = "known_payment_id")
+    private UUID knownPaymentId;
+
     @Column(name = "chosen_by_member_id")
     private UUID chosenByMemberId;
 
@@ -150,6 +154,37 @@ public class StatementLine extends BaseEntity {
         public String toString() {
             return "Texts[" + kind + ", " + mode + "]";
         }
+    }
+
+    /**
+     * What the matching found. A name that a person typed or took from the bank text stays; the owner follows the flat.
+     *
+     * @param onlyFlat null without a flat and for a split
+     * @param owner null when a person has to type a name
+     */
+    public void matched(LineState found, UUID onlyFlat, String asJson, UUID payment, String owner) {
+        this.state = found;
+        this.flatId = onlyFlat;
+        this.match = asJson;
+        this.knownPaymentId = payment;
+        if (receivedFromSource == null || receivedFromSource == ReceivedFromSource.OWNER) {
+            this.receivedFrom = owner;
+            this.receivedFromSource = owner == null ? null : ReceivedFromSource.OWNER;
+        }
+    }
+
+    /** What no payment stands for yet. */
+    public BigDecimal openAmount() {
+        return amount.subtract(recordedAmount);
+    }
+
+    /** The typed one first. */
+    public String usedReference() {
+        return referenceTyped != null ? referenceTyped : reference;
+    }
+
+    public UUID getKnownPaymentId() {
+        return knownPaymentId;
     }
 
     public UUID getStatementId() {

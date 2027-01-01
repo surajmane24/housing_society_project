@@ -3863,6 +3863,129 @@
         },
         "type" : "object"
       },
+      "LineEffect" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "duesNow" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "SETTLES", "LEAVES_OPEN", "ADVANCE" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LineKnown" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "otherLine" : {
+            "$ref" : "#/components/schemas/OtherLine"
+          },
+          "paymentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "receiptNumber" : {
+            "type" : "string"
+          },
+          "receivedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "why" : {
+            "enum" : [ "SAME_REFERENCE", "REFERENCE_ON_OTHER_LINE", "REFERENCE_OTHER_DATE", "REFERENCE_OTHER_AMOUNT", "CHEQUE_NUMBER", "SAME_FLAT_AMOUNT_NEAR" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LinePart" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "flat" : {
+            "$ref" : "#/components/schemas/StatementFlat"
+          },
+          "paymentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "receiptNumber" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PLANNED", "RECORDED", "REVERSED_MISTAKE", "REVERSED_FAILED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LineReason" : {
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "sign" : {
+            "enum" : [ "BILL_NUMBER", "FLAT_LABEL", "REMEMBERED_UPI", "FLAT_NUMBER", "NAME", "AMOUNT", "REMEMBERED_NAME", "REMEMBERED_SEVERAL", "REMEMBERED_OLD" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LineSetAside" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "byName" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "INTEREST", "CASH_OR_CHEQUE_RECORDED", "PAYMENT_GATEWAY", "OTHER_INCOME", "ALREADY_RECORDED", "OTHER" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LineSuggestion" : {
+        "properties" : {
+          "flat" : {
+            "$ref" : "#/components/schemas/StatementFlat"
+          },
+          "reasons" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineReason"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "Link" : {
         "properties" : {
           "href" : {
@@ -5463,6 +5586,15 @@
         },
         "type" : "object"
       },
+      "OpenLines" : {
+        "properties" : {
+          "openLines" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "OpeningBalanceInput" : {
         "properties" : {
           "advance" : {
@@ -5563,6 +5695,27 @@
           }
         },
         "required" : [ "rows" ],
+        "type" : "object"
+      },
+      "OtherLine" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "lineId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "rowNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "statementId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "OtpRequest" : {
@@ -5901,6 +6054,30 @@
         "required" : [ "items", "page", "size", "totalItems" ],
         "type" : "object"
       },
+      "PageResponseStatementLineItem" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StatementLineItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
       "PageResponseWingItem" : {
         "properties" : {
           "items" : {
@@ -6105,6 +6282,29 @@
           },
           "status" : {
             "enum" : [ "RECORDED", "REVERSED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PaymentOrigin" : {
+        "properties" : {
+          "bankAccountName" : {
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "last4" : {
+            "type" : "string"
+          },
+          "lineId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "statementId" : {
+            "format" : "uuid",
             "type" : "string"
           }
         },
@@ -7638,6 +7838,35 @@
         },
         "type" : "object"
       },
+      "StatementFlat" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "StatementGap" : {
+        "properties" : {
+          "bankAccountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "StatementLayout" : {
         "properties" : {
           "amountForm" : {
@@ -7655,6 +7884,157 @@
           }
         },
         "required" : [ "amountForm", "columns", "headingRow" ],
+        "type" : "object"
+      },
+      "StatementLineItem" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "bankText" : {
+            "type" : "string"
+          },
+          "chequeNumber" : {
+            "type" : "string"
+          },
+          "chosenByName" : {
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "effect" : {
+            "$ref" : "#/components/schemas/LineEffect"
+          },
+          "flat" : {
+            "$ref" : "#/components/schemas/StatementFlat"
+          },
+          "hold" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "TRANSFER", "CHEQUE", "CASH" ],
+            "type" : "string"
+          },
+          "known" : {
+            "$ref" : "#/components/schemas/LineKnown"
+          },
+          "lastFailure" : {
+            "type" : "string"
+          },
+          "mode" : {
+            "enum" : [ "CASH", "CHEQUE", "UPI", "BANK_TRANSFER" ],
+            "type" : "string"
+          },
+          "needs" : {
+            "items" : {
+              "enum" : [ "FLAT", "REFERENCE", "RECEIVED_FROM" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "openAmount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "parts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinePart"
+            },
+            "type" : "array"
+          },
+          "payerName" : {
+            "type" : "string"
+          },
+          "reasons" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineReason"
+            },
+            "type" : "array"
+          },
+          "receivedFrom" : {
+            "type" : "string"
+          },
+          "receivedFromSource" : {
+            "enum" : [ "OWNER", "TYPED", "BANK_TEXT" ],
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "referenceTyped" : {
+            "type" : "string"
+          },
+          "rowNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "setAside" : {
+            "$ref" : "#/components/schemas/LineSetAside"
+          },
+          "state" : {
+            "enum" : [ "MATCHED", "CHECK", "NO_MATCH", "ALREADY_RECORDED", "RECORDED", "SET_ASIDE", "DATE_NOT_ALLOWED" ],
+            "type" : "string"
+          },
+          "suggestions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineSuggestion"
+            },
+            "type" : "array"
+          },
+          "textsRemoved" : {
+            "type" : "boolean"
+          },
+          "ticked" : {
+            "type" : "boolean"
+          },
+          "upiId" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "StatementPage" : {
+        "properties" : {
+          "gaps" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StatementGap"
+            },
+            "type" : "array"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Statement"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "StatementPreview" : {
@@ -8251,7 +8631,7 @@
     },
     "/api/v1/all-notices" : {
       "get" : {
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -8429,7 +8809,7 @@
     },
     "/api/v1/bank-accounts" : {
       "get" : {
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "responses" : {
           "200" : {
             "content" : {
@@ -8534,7 +8914,90 @@
         "tags" : [ "bank-account-controller" ]
       }
     },
+    "/api/v1/bank-statement-lines/by-payment/{paymentId}" : {
+      "get" : {
+        "operationId" : "byPayment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentOrigin"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-line-controller" ]
+      }
+    },
     "/api/v1/bank-statements" : {
+      "get" : {
+        "operationId" : "list_8",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "bankAccountId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatementPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      },
       "post" : {
         "operationId" : "save_5",
         "parameters" : [ {
@@ -8597,6 +9060,24 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Statement"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      }
+    },
+    "/api/v1/bank-statements/open-count" : {
+      "get" : {
+        "operationId" : "openCount",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpenLines"
                 }
               }
             },
@@ -8675,6 +9156,135 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PreviewRows"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      }
+    },
+    "/api/v1/bank-statements/{id}" : {
+      "get" : {
+        "operationId" : "get_20",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Statement"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      }
+    },
+    "/api/v1/bank-statements/{id}/lines" : {
+      "get" : {
+        "operationId" : "lines",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tab",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "MATCHED", "CHECK", "NO_MATCH", "DONE", "SET_ASIDE" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseStatementLineItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      }
+    },
+    "/api/v1/bank-statements/{id}/match" : {
+      "post" : {
+        "operationId" : "match",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Statement"
                 }
               }
             },
@@ -8874,7 +9484,7 @@
     },
     "/api/v1/bills" : {
       "get" : {
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -10263,7 +10873,7 @@
     },
     "/api/v1/dues" : {
       "get" : {
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -11251,7 +11861,7 @@
     },
     "/api/v1/flat-link-proposals" : {
       "get" : {
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -12307,7 +12917,7 @@
     },
     "/api/v1/me/inbox-items" : {
       "get" : {
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -12678,7 +13288,7 @@
     },
     "/api/v1/my-bills" : {
       "get" : {
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -13225,7 +13835,7 @@
     },
     "/api/v1/my-flats" : {
       "get" : {
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "responses" : {
           "200" : {
             "content" : {
@@ -14098,7 +14708,7 @@
     },
     "/api/v1/notifications" : {
       "get" : {
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",

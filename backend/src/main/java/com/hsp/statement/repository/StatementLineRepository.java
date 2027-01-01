@@ -5,15 +5,17 @@ import com.hsp.statement.entity.LineKind;
 import com.hsp.statement.entity.LineState;
 import com.hsp.statement.entity.StatementLine;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
 /** The money-in lines of the society. Only {@code com.hsp.statement} uses it (guard rail {@code STATEMENT_STAYS_ALONE}). */
 @Transactional(readOnly = true)
-public interface StatementLineRepository extends HspRepository<StatementLine, UUID> {
+public interface StatementLineRepository extends HspRepository<StatementLine, UUID>, JpaSpecificationExecutor<StatementLine> {
 
     record KeyOf(String lineKey, int occurrence) {}
 
@@ -33,4 +35,20 @@ public interface StatementLineRepository extends HspRepository<StatementLine, UU
     @Query("select new com.hsp.statement.repository.StatementLineRepository$MatchedLine(l.id, l.statementId, l.flatId, l.kind, coalesce(l.referenceTyped, l.reference), l.receivedFrom,"
             + " l.amount - l.recordedAmount, l.hold) from StatementLine l where l.statementId in :statements and l.state = com.hsp.statement.entity.LineState.MATCHED order by l.txnDate, l.rowNo, l.id")
     List<MatchedLine> findMatched(Collection<UUID> statements);
+
+    List<StatementLine> findByStatementIdAndStateIn(UUID statementId, Collection<LineState> states);
+
+    /** A line of a bank account with its reference, the typed one first. */
+    record WithReference(UUID id, UUID statementId, LocalDate date, int rowNumber, String reference, LineState state) {}
+
+    /** At most {@link com.hsp.common.entity.ValuesPerCall#MOST} references. */
+    @Query("select new com.hsp.statement.repository.StatementLineRepository$WithReference(l.id, l.statementId, l.txnDate, l.rowNo, coalesce(l.referenceTyped, l.reference), l.state) from StatementLine l"
+            + " where l.bankAccountId = :account and (l.referenceTyped in :references or (l.referenceTyped is null and l.reference in :references))")
+    List<WithReference> findWithReference(UUID account, Collection<String> references);
+
+    @Query("select l from StatementLine l where l.bankAccountId = :account and l.state in :states"
+            + " and (l.referenceTyped in :references or (l.referenceTyped is null and l.reference in :references))")
+    List<StatementLine> findOpenWithReference(UUID account, Collection<String> references, Collection<LineState> states);
+
+    long countByStateIn(Collection<LineState> states);
 }

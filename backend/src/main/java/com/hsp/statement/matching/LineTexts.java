@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * What is taken out of one bank text (design 5.3). What is removed leaves a {@code |}, so that the words beside it never become neighbours ({@code A <reference> 302} is not
@@ -128,6 +129,11 @@ public record LineTexts(String reference, String upiId, String payerName, LineKi
             }
         }
         return null;
+    }
+
+    /** The bill numbers in the text, as F-004 writes them: {@code 2026-27/000123}. */
+    public Set<String> billNumbers() {
+        return BILL.matcher(words).results().map(m -> m.group(1) + "/" + m.group(2)).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private static List<String> words(String text) {
