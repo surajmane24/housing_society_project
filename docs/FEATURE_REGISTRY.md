@@ -529,12 +529,29 @@
 | `PaymentMode.WITH_REFERENCE` | UPI and bank transfer: one space of references | `com.hsp.billing.entity` | F-012.1 T-6 |
 | Tables `bank_account`, `bank_statement`, `statement_line`, `statement_line_part`, `remembered_payer`, `statement_record_run`; `hsp_rls.purge_statement_texts()` | All with row level security; no `DELETE` for the application | `V43__bank_statements.sql` | F-012.1 T-1 |
 
+### F-012.1, part 2a (T-7 to T-12, backend)
+
+| Component | What it does / how to reuse | Location | Added in |
+|---|---|---|---|
+| `TextRules.fileName`, `TextRules.cut`, `RequestKeys.fileHash` | A file name that is safe to store and show; a text cut to a length in code points; the hash of a file that was looked at. Taken out of `FlatImportService`, which uses them now | `com.hsp.common.text`, `.web` | F-012.1 T-7 |
+| `StatementFileGate` | One file at a time on this server; the next one waits, then 429. Only for statements; take it out of the module when a second feature reads large files | `com.hsp.statement.service` | F-012.1 T-7 |
+| `StatementUploadService` | Look at a file, other columns, save it (E5 to E7). Every line once per bank account | `com.hsp.statement.service` | F-012.1 T-7 |
+| `MatchFactsLoader`, `StatementMatchService` | The data of the society for `LineMatcher`, and the matching of stored lines. `rematchWithTwins` after every change of a line: what a line is depends on the lines with the same reference | `com.hsp.statement.service` | F-012.1 T-8 |
+| `LineChanges` | Every transaction that changes more than one line: one after the other in a society, three tries after a version conflict. The billing lock comes before it, never after it | `com.hsp.statement.service` | F-012.1 T-8 |
+| `PaymentQueryService.byIds` | Payments by id, also reversed ones | `com.hsp.billing.service` | F-012.1 T-8 |
+| `RecordRunService`, `LineRecorder` | A long job in steps that the screen moves forward, without a transaction around it and with room for the others between two lines. The pattern for any later job that needs the billing lock many times | `com.hsp.statement.service` | F-012.1 T-10 |
+| `RememberedPayers` | Who paid for which flat: learn, forget, list, delete. Whether it is sure is decided by `LineMatcher.isSure` | `com.hsp.statement.service` | F-012.1 T-11 |
+| `PaymentReversedListener` | The example for a listener to `PaymentReversed`: in the transaction of the reversal, never a throw when nothing is found | `com.hsp.statement.service` | F-012.1 T-11 |
+| `StatementCleanupJob` | 04:15 IST: bank texts after 12 months, payers after 24 | `com.hsp.statement.service` | F-012.1 T-12 |
+| Column `statement_line.known_payment_id` | The payment that hides a line, so that its reversal finds the line | `V44__statement_known_payment.sql` | F-012.1 T-7 |
+
 ### Test helpers and fixtures of F-012.1
 
 | Component | What it does | Location | Added in |
 |---|---|---|---|
-| `made-up-statement.xlsx` / `.csv`, `expected.json`, `match-cases.json` | The made-up statement and 263 made-up lines, each with its right answer. `NoRealDataTest` refuses forms of real data. **Never add a real statement: the repository is public** | `packages/shared/test-fixtures/bank-statement/` | F-012.1 T-3, T-5 |
+| `made-up-statement.xlsx` / `.csv`, `expected.json`, `match-cases.json` | The made-up statement and 307 made-up lines, each with its right answer. `NoRealDataTest` refuses forms of real data. **Never add a real statement: the repository is public** | `packages/shared/test-fixtures/bank-statement/` | F-012.1 T-3, T-5 |
 | `StatementTestData` | Rows of all six tables for integration tests | `src/test/java/com/hsp/statement` | F-012.1 T-1 |
+| `StatementsApi`, `StatementWorld` | The calls of the statement tests, and the made-up society of the sample (3 flats with owners and a bill of 3,500.00 on 15-Dec-2026). `booksAreRight()` is the check for every test that records: no payment without its line, no line that says something else than its payments | `src/test/java/com/hsp/statement` | F-012.1 T-7, T-8 |
 | `wholeApp.ts` | Loads every page of the phone app before the first test starts; import it in a test that draws the router | `mobile/src/test` | F-012.1 (B-146) |
 | `tablesCutOff` | Browser check: no table is cut at this width | `web/e2e/support.ts` | F-012.1 T-0 (B-129) |
 

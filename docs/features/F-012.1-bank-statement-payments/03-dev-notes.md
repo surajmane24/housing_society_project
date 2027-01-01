@@ -1,6 +1,6 @@
 # F-012.1 Bank statement upload and payment matching: Developer notes
 
-**Author:** developer · **Date:** 2027-01-01 · **Round:** 1, part 1 (B-143, B-146, T-0 to T-6)
+**Author:** developer · **Date:** 2027-01-01 · **Round:** 1, part 1 (B-143, B-146, T-0 to T-6); part 2a (T-6a to T-12) from section 11 on
 
 The design was approved by the product owner on 2027-01-01, with four choices: a remembered UPI ID is a sure sign and a remembered name only a hint; "received from" is the main owner of the flat; the amount alone is a hint only when at most 3 flats owe it; every recorded payment sends the usual message. The defaults of Q1 to Q20 are used; they were not approved one by one.
 
@@ -19,8 +19,8 @@ The design was approved by the product owner on 2027-01-01, with four choices: a
 - [x] T-8 facts, matching, statements and lines (E8, E9, E11 to E13, E19)
 - [x] T-9 changes of a line, deleting a statement (E10, E14 to E18)
 - [x] T-10 recording (E20 to E23)
-- [ ] T-11 remembered payers, reversals (E24, E25)
-- [ ] T-12 clean-up job, log test, audit test
+- [x] T-11 remembered payers, reversals (E24, E25)
+- [x] T-12 clean-up job, log test, audit test
 - [ ] T-13 to T-18: part 2b. T-19 waits for Q12
 
 ## 2. The two tests that could hold up a merge
@@ -134,6 +134,123 @@ There is no screen of this feature yet. Tests without a database, in `backend/`:
 
 ## 10. Known limitations
 
-- No screen and no upload yet; E1 to E4 are the only addresses.
+- No screen yet (part 2b).
 - Headings, bank words and the place of a reference are guesses until real statements were seen (Q12).
-- T-7 must make the file name safe (C-13), and must check a layout that a person sends with `StatementLayout.problems`.
+- Both points for T-7 (safe file name, a layout that a person sends) are done, part 2a.
+
+# Part 2a (T-6a to T-12, backend)
+
+**Date:** 2027-01-01 · **Round:** 1, part 2a. Everything of this feature can be done through the API now; there is no screen yet (part 2b).
+
+## 11. What each task built
+
+| Task | Built | Commit |
+|---|---|---|
+| T-6a, first commit | the 8 changed answers of design 13.7 and the new cases in `match-cases.json`, `MatchSet` only | 46ff82a3 |
+| T-6a | the rule of 13.2 to 13.5: one payment stands for one line; a second line with the reference asks; a choice answers the questions of its moment; the cheque check with days | efa9d05c |
+| T-7 | `V44` (`known_payment_id`, `ALREADY_RECORDED` as a reason to set aside), `StatementFileGate`, E5 to E7, the layout remembered per bank account, every line once per bank account | d7755ad0 |
+| T-8 | `MatchFactsLoader`, `StatementMatchService`, `LineChanges`, `StatementLineViews`, `StatementGaps`; E8, E9, E11 to E13, E19 | 60ef624a |
+| T-9 | `StatementLineService`: E10, E14 to E18 | 5cc3b563 |
+| T-10 | `RecordRunService`, `LineRecorder`: E20 to E23; README: what happens to e-mails above the share of a society | 29263e11 |
+| T-11 | `RememberedPayers` (E24, E25), `PaymentReversedListener` | 465f2408 |
+| T-12 | `StatementCleanupJob` (04:15 IST), `StatementLogIT`, registry, these notes | the commit after it |
+
+**C-17, mails above the share of a society (read in the code of F-025, not tried with a mail server):** each recorded line makes the usual message. When the society has used its e-mails of the day (at least 200), the rest is skipped for good with "limit of this society" in the notification log; it is not sent the next day. The message in the app is there for everybody. The payments do not depend on it.
+
+**Tests changed because the rule changed (named by the design, none weakened):** `LineMatcherTest.theReferenceGoesBeforeAChoice`, `aPaymentNearAChoice`, `paymentsOfTheLineItselfDoNotCount` (T-6a). `ArchitectureRulesTest` knows the two new upload addresses; `HealthAndFlywayIT` expects V44.
+
+## 12. Money is counted once: which test proves what
+
+All of them are real requests on several threads with a real database. After each round `StatementWorld.booksAreRight()` asks the database: no payment without its part, no part without its payment, every line says exactly what its payments say.
+
+| Case | Test | Seen |
+|---|---|---|
+| The same file saved twice at the same moment | `StatementKnownLinesIT` | 10 rounds, 13 lines each time |
+| Two Treasurers press "Record" for the same statement at the same moment | `RecordOnceIT.twoPeoplePressAtTheSameMoment` | 8 rounds of 12 lines, every line one payment; in 6 of 8 rounds both had recorded some of them |
+| The same press three times at once, then the same step three times at once | `RecordOnceIT.theSamePressTwiceIsOneRun` | 6 rounds: one run, one payment a line |
+| A colleague types the same payments by hand during the run | `RecordOnceIT.aPaymentTypedDuringTheRun` | 5 rounds: the line or the hand, never both |
+| A colleague changes the lines during the run | `RecordOnceIT.aLineIsChangedDuringTheRun` | 5 rounds; a changed line leaves the run |
+| The run is stopped (billing is busy before and in the middle) and goes on | `RecordOnceIT.aStoppedRunGoesOn` | stopped after 3 of 12, then 12 of 12 |
+| A fault inside a split; a fault in the commit itself; the answer is lost after the commit | `LineRecorderIT.aSplitIsRecordedAsAWholeOrNotAtAll`, `aFaultInTheCommitLeavesNothing` | nothing half done; the next step goes on |
+| Another person starts a run while one was left behind | `LineRecorderIT.aRunBelongsToThePersonWhoStartedIt` | the lines move to the new run |
+| Two people choose flats for one line at the same moment | `StatementLineChangeIT.whoeverComesSecondIsTold` | 10 rounds: one 200, one 409, one choice |
+| A receipt is reversed while the statement is matched | `RememberedPayerIT.aReversalWhileTheStatementIsOpened` | 8 rounds: the line always asks again |
+| 500 lines while a colleague works (AC-7.6) | `RecordLockIT` | 500 lines in 23 s on GitHub and 47 s on a laptop; beside it 50 payments and a charge, none refused, the longest 129 ms (GitHub) and 221 ms (laptop) |
+
+## 13. Deviations and decisions of part 2a
+
+| # | Design | Built | Why |
+|---|---|---|---|
+| 13 | 13.8 does not name it | V44 also extends the CHECK of the reasons to set aside | `ALREADY_RECORDED` (13.4) would be refused by V43 |
+| 14 | E7, E21: `Idempotency-Key` | the stored key is made of the sent key and of what is saved or confirmed with it | The same key with another file or other figures is another press and never a silent "saved" |
+| 15 | E6: rows as lists in a list | `rows: [{cells: [...]}]` | The build rule of B-051 (`RequestListRulesTest`) allows no list directly in a list, because its length cannot be checked |
+| 16 | `Line` of 4.3 | also `openAmount` and, in `known`, the other line | After one payment of a split was reversed only that part is open; 13.8 |
+| 17 | "received from" is the main owner (D-11), nothing about a split | each payment of a split gets the main owner of **its own** flat; the line shows the first; one flat without an owner: a person types a name | Otherwise the name of one family stands on the receipt of another (privacy) |
+| 18 | `RecordRun` has recorded, failed, remaining | also `otherLines` | A line that another run took over is none of the three |
+| 19 | Nothing about two runs | a new run takes over the lines that wait in an older one | A run that somebody left behind must not block a statement. Only one run at a time has a line |
+| 20 | Nothing about a change during a run | a line that a person or a new matching changes leaves the run | Only what was confirmed is recorded |
+| 21 | 5.5: changes of a line take only the line row | they also take one lock of the society for lines (`LineChanges`), a reversal takes it after the billing lock; recording never takes it | A change matches its twins too; without the lock two changes could wait for each other |
+| 22 | A-4: one update for the lines with `known_payment_id` | also lines "Already recorded" with the **reference** of the reversed payment | Several payments can add up to one line, and the line stores only the nearest |
+| 23 | AC-9.1: "Check" after a reversal | it stays "Check" until a person chooses; HSP's own proposal is only a suggestion then (`RECEIPT_REVERSED` in `LineMatcher`) | The next matching would else put the money back on the same wrong flat, ticked |
+| 24 | 5.5 step 7 | a flat that is gone also takes the choice back | Else the line stays ready and fails every time |
+| 25 | `ACCOUNT_DIGITS_DIFFER` with the digits | the warning does not give the digits that were found | They are not stored and not needed: the screen says that they differ. Part 2b: a text without {{found}} |
+
+Numbers 17, 19, 20, 22 and 23 touch money or privacy. Each goes to the careful side; the architect has not seen them.
+
+**From T-6a, also not seen by the architect:** (a) a doubtful label beside a sure sign for another flat keeps the line "Check"; (b) the number that is added to a label (`A-101 & 102`) makes the line ask, also in a chain; (c) silent in the design: a number **before** a label (`101 & A-102`), `A-101 102`, a label glued to other letters (`A/C101` is still C-101), `M. B 302` counts as a label.
+
+## 14. Findings that somebody has to decide
+
+| # | Finding | For |
+|---|---|---|
+| F-6 | **AC-7.6 and F-004 contradict each other.** Payments, reversals, charges and opening balances wait up to 3 s for the billing lock. Cancelling a bill, the billing settings, the charge heads and a manual bill run do **not** wait (F-004, D-2): when a run holds the lock at that moment they say "Billing is busy" at once. During a long run somebody may have to press again. Seen in `RecordLockIT`: cancelling a bill during the run was refused once before it worked on GitHub (run 53155635404), not at all in the local run. Not changed, because it is a decision of F-004. Proposal: these four wait like payments do (`acquireWaiting`) | architect |
+| F-7 | A receipt is reversed "by mistake" more than 12 months after the upload: the texts of the line are gone, so the remembered payer cannot be found and is **not** forgotten for that flat (AC-8.6). The Treasurer can delete it in the list (E25) | architect, low |
+| F-8 | An unknown fault at one line (not a rule, a fault of the server) stops the step with an error, and the same line comes first again. A person can put the line on "not now"; then the run goes on. Nothing is recorded twice | architect, low |
+| F-4 | `NoticeTimingIT`: green in every run of this part; "all notices, first page" 297 and 252 ms in 53155635404 and 53153906498 (limit 3,000). It was not red again, so the cause of the one red run is still not known | manager |
+
+## 15. Test results of part 2a
+
+| Where | What | Result |
+|---|---|---|
+| Local, unit | build rules, messages, matching (307 made-up lines: 108 with a sure sign for one flat, **108 Matched, 0 to a wrong flat**) | 434 green |
+| Local, database | `StatementPreviewIT` 9, `StatementKnownLinesIT` 8, `StatementMatchIT` 10, `StatementLineChangeIT` 10, `LineRecorderIT` 12, `RecordOnceIT` 5, `RecordLockIT` 1, `RememberedPayerIT` 10, `StatementLogIT` 2, `StatementPermissionMatrixIT` 5, `StatementSchemaIT` 6, `SocietyWaitsIT` 6, `FlatImport*IT` 30 | green |
+| GitHub | 53084589812 (T-6a), 53153906498 (T-9) ten of ten jobs green; 53149605852 (T-7) and 53151762530 (T-8) **red** in `RequestListRulesTest`: number 15 above, repaired in T-9 | |
+| GitHub, last commit | see `HANDOFF.md` | |
+
+**Not run:** the full suites locally (GitHub runs them); any screen; a real statement (Q12); a mail server for C-17; time and memory of the largest file (T-18). The time of 500 lines was seen on a laptop only.
+
+## 16. Self-verification, part 2a
+
+"API" means: done and tested through the address, the screen comes in part 2b.
+
+| ID | Status | Evidence |
+|---|---|---|
+| AC-1.4 | ⚠️ screen only | T-14 |
+| AC-2.1 to AC-2.7 | ✅ API | `StatementPreviewIT`, `StatementKnownLinesIT` |
+| AC-3.1 to AC-3.5 | ✅ API | `StatementPreviewIT` |
+| AC-3.6 | ✅ API | `StatementMatchIT.otherPaymentsOfTheBooksAsk`, `LineRecorderIT.whatChangedMeanwhileIsNotRecorded` (365 days ago is recorded) |
+| AC-4.1, AC-4.2 | ✅ API | `StatementKnownLinesIT` |
+| AC-4.3 to AC-4.7 | ✅ API | `StatementMatchIT`, `LineRecorderIT.whatChangedMeanwhileIsNotRecorded` |
+| AC-5.1 to AC-5.8 | ✅ API | `StatementMatchIT.everyLineOfTheSampleIsWhatTheWorkedExampleSays`, `openLinesFollowTheDataOfTheSociety` |
+| AC-6.1 to AC-6.4, AC-6.6 to AC-6.8 | ✅ API | `StatementMatchIT`, `StatementLineChangeIT` |
+| AC-6.5 | ✅ API (never recorded), ⚠️ the filled form is T-16 | `LineRecorderIT.chequeAndCashLinesAreNeverReady` |
+| AC-7.1 to AC-7.5, AC-7.7, AC-7.8 | ✅ API | `LineRecorderIT`, `RecordOnceIT`, `StatementMatchIT.anotherSocietySeesNothing` |
+| AC-7.6 | ⚠️ payments and charges yes; four changes of bills do not wait (F-6) | `RecordLockIT` |
+| AC-8.1 to AC-8.6 | ✅ API (F-7) | `RememberedPayerIT` |
+| AC-8.7 | ✅ | `StatementSchemaIT.theCleanUpTakesTheTextsAndKeepsTheMoney`, `StatementCleanupJob` |
+| AC-9.1 to AC-9.3 | ✅ API | `RememberedPayerIT` |
+| AC-9.4 | ✅ | rule `STATEMENT_STAYS_ALONE` |
+| AC-10.1 to AC-10.4 | ✅ API | `StatementMatchIT.theListIsNewestFirstWithTheGaps`, `StatementGapsTest`, `StatementLineChangeIT.aStatementIsDeletedWithItsTexts` |
+| AC-11.1 | ✅ | `StatementPermissionMatrixIT` (every address, every role), 404 for another society in each test class |
+| AC-11.2 | ✅ | `StatementPreviewIT`, `StatementKnownLinesIT`: nothing of the file is stored |
+| AC-11.3 | ✅ | `StatementLogIT.withoutItsTextsALineIsStillKnown`, `StatementSchemaIT` |
+| AC-11.4 | ✅ API | `LineRecorderIT.residentsReadNoBankText` |
+| AC-11.5, AC-11.6 | ✅ | `StatementLogIT` (log at TRACE) |
+| AC-11.7 | ⚠️ screen only | T-15 |
+| AC-11.8 | ✅ limits, ⚠️ memory in T-18 | `StatementPreviewIT`, `StatementFileGateTest` |
+| AC-11.9 | ⚠️ the error texts are there in en, hi, mr (drafts) | T-13 |
+| AC-12.1, 12.2 | ⚠️ made-up lines only | `LineMatcherSetTest` |
+| AC-12.3, 12.4 | ✅ | `MatchSetCoverageTest`, `NoRealDataTest` |
+| AC-12.5 | ⚠️ seen once on a laptop, measured in T-18 | `RecordLockIT` |
+
+**Self-check list:** (1) Every viewer: no address of this feature is open to a resident; what he reads of such a payment holds no bank text (`residentsReadNoBankText`); the receipts of a split carry the owner of their own flat (number 17). (2) Trap list of the design: money only through `PaymentService.record` (build rule); the form is validated by the recorder; the billing lock is the first statement of the transaction of a line; `next` refuses to run inside a transaction; the pause is outside; the reason of a refusal is stored in a second transaction; V43 is untouched; a reversal without a line works as before. (3) Deviations: section 13. (4) Inputs: amounts with three decimals, zero, negative, empty, too large; references and names with control and direction characters, line breaks, HTML, other digits (`StatementLineChangeIT`). (5) Screens: none yet. (6) Nothing weakened: section 11. (7) Clean push: see `HANDOFF.md`.

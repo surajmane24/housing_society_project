@@ -250,3 +250,65 @@
 > 4. Your task: **T-6a first** (two commits: the changed and new answers of `match-cases.json`, then the rule; push them together), then T-7 to T-18 in that order with the additions of section 13.9, one commit per task, each pushed. T-19 waits for Q12.
 > 5. Watch out: an answer of the test set is written before the code and is never bent to the code; a case that the rule of section 13 cannot meet goes back to the architect. One payment stands for one line: a second line with its reference asks. Step 4 ignores only payments from another line of the **same statement**, not of the same bank account. "Already recorded" is worked out again and opens when its payment is reversed. `LineRecorder` calls `LineMatcher.match`, it has no rule of its own. V43 is not edited. Everything of the earlier notes about recording, logs and the lock still holds.
 > 6. Finish with `plan-check`, `handoff` (→ tester) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2027-01-01 — developer (part 2a) → developer (part 2b)
+
+**Status:** T-6a to T-12 are finished: everything of this feature works through the API. The status of the feature stays **In development**; part 2b is T-13 to T-18. T-19 waits for two real statements (Q12).
+
+### What was done
+- T-6a to T-12, one commit each (T-6a two), see `03-dev-notes.md` section 11. All 25 addresses E1 to E25 exist, each with `PAYMENTS_MANAGE`.
+- Money is counted once: section 12 of the notes says which concurrency test proves which case.
+- 307 made-up lines: 108 with a sure sign for one flat, 108 Matched, none to a wrong flat. No real statement was seen.
+
+### What the screens need to know (T-13 to T-17)
+1. **The order of calls.** Opening a statement: E11 (`POST …/match`), which answers with the statement and its counts, then E12 for the tab. Before the confirmation: E11 again, then E20; send `payments`, `total` and `stamp` of E20 back unchanged with E21. A 409 `STATEMENT_SELECTION_CHANGED` carries the new figures in `summary`: show them and ask again. Then E22 one after the other until `finished`; never two at once.
+2. `stopped: BILLING_BUSY` is no error: show "Continue", which is E22 again. Asking again is always safe, also after a lost connection or a 500.
+3. One `Idempotency-Key` for one press. A new confirmation is a new key.
+4. `RecordRun.otherLines`: lines that another person recorded or took over. No failure; say it in words.
+5. Every change of a line (E14 to E18) answers with the new line; its `version` is needed for the next change. Changing one line can change **other lines with the same reference**, so read the tab and the counts again after each change.
+6. `rows` of E6 is `[{cells: [...]}]`; the sample rows of E5 can be sent back, without `rowNumber`.
+7. `lastFailure` of a line and `reason` of a result are the ten codes of `LineFailure`; `PAYMENT_RULE` has the code of F-005 in `code`. Texts are T-13.
+8. `RECEIPT_REVERSED`: the line asks until a person chooses; the old flat is only a suggestion. `known` has the receipt, or for `REFERENCE_ON_OTHER_LINE` the other line with its statement (a link).
+9. `ACCOUNT_DIGITS_DIFFER` does not give the digits that were found: the draft of the text with {{found}} needs other words.
+10. `receivedFrom` of a split is the owner of the first flat, but each receipt gets the owner of its own flat. Say so beside the field.
+11. Bank text, payer and UPI ID are plain text, never HTML and never a link, also in `title` and `aria-label`; not into the address of a page, and not into the log of the browser. The search text goes into the query of E12 as the design has it.
+12. E19 answers 404 for a payment that a person typed: that is the normal case, show nothing.
+13. The clean-up after 12 months gives `textsRemoved: true` with empty texts.
+
+### For T-18 (browser test, speed)
+- `StatementWorld` and the sample give the made-up society. `made-up-statement.csv` needs a real bill number in the place of `2026-27/000123`.
+- Seen once on a laptop, not a measurement: 500 lines in 23 s on GitHub and 47 s on a laptop; beside it 50 payments and a charge, none refused, the longest 129 ms (GitHub) and 221 ms (laptop). AC-12.5 (500 in 120 s on GitHub, 5,000 rows with 2,000 flats in 30 s) and the memory of the largest file are open.
+
+### Open questions / blockers
+- **None blocks part 2b.** For the architect: F-6 (bill changes do not wait for the lock, AC-7.6 against F-004), F-7, F-8, the deviations 13 to 25, above all 17, 19, 20, 22 and 23, and the four points of T-6a (notes, sections 13 and 14).
+- For the manager: F-4 (`NoticeTimingIT`), notes section 14.
+- Waiting for the product owner, none approved one by one: Q1 to Q25. Q12 (two real statements, made anonymous) blocks only T-19.
+
+### Verification
+- ✅ T-6a to T-12 with their tests; the table of all criteria is in section 16 of the notes.
+- ⚠️ AC-7.6 in part (F-6). ⚠️ Everything that needs a screen. ❌ Not run: real statements, a mail server, the speed and memory of T-18, the full suites locally.
+- GitHub: 53155635404 (T-10) and 53153906498 (T-9) are green in all ten jobs; the run of the last commit of the branch must be green too before you start.
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `developer` (part 2b) |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the GitHub run of the last commit of the branch is green |
+| **Command** | `/next-step F-012.1` (→ developer) |
+| **Waiting on you** | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q21 to Q25 |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, part 2b (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` with section 13 → `02-design.md` sections 4, 7, 10, 12, 13 → `03-dev-notes.md` sections 11 to 16 → the last note in `HANDOFF.md` ("What the screens need to know") → `docs/FEATURE_REGISTRY.md` (section F-012.1, `ListPage`, `DataTable`, `describeFailedRead`).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
+> 3. Check before starting: the last GitHub run of the branch is green, the working tree is clean. If not, stop and report.
+> 4. Your task: T-13 to T-18 in that order, one commit per task, each pushed. T-19 waits for Q12.
+> 5. Watch out: texts in en, hi and mr in the same commit; every screen at 390 and 1280 px in three languages; the order of the calls of a record run; bank text is plain text everywhere; no rule of the matching or of the ticks in the browser, the server says it; no real bank statement in the repository.
+> 6. Finish with `plan-check`, `handoff` (→ tester) and your own ▶ START NEXT AGENT block.
