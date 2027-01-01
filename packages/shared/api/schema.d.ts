@@ -166,6 +166,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank-statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["save_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statements/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statements/preview-rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewRows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bill-runs": {
         parameters: {
             query?: never;
@@ -189,7 +237,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["preview_4"];
+        get: operations["preview_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2670,6 +2718,12 @@ export interface components {
         BankAccountList: {
             items: components["schemas"]["BankAccountItem"][];
         };
+        BankAccountRef: {
+            /** Format: uuid */
+            id?: string;
+            last4?: string;
+            name?: string;
+        };
         BankAccountUpdate: {
             active: boolean;
             last4: string;
@@ -3268,6 +3322,24 @@ export interface components {
              * @example 1234.50
              */
             spent?: string | null;
+        };
+        Columns: {
+            /** Format: int32 */
+            amount?: number;
+            /** Format: int32 */
+            balance?: number;
+            /** Format: int32 */
+            date?: number;
+            /** Format: int32 */
+            drCr?: number;
+            /** Format: int32 */
+            moneyIn?: number;
+            /** Format: int32 */
+            moneyOut?: number;
+            /** Format: int32 */
+            reference?: number;
+            /** Format: int32 */
+            text?: number;
         };
         ComplaintAssigneeForm: {
             /** Format: uuid */
@@ -5512,6 +5584,14 @@ export interface components {
              */
             rate?: string;
         };
+        PreviewRows: {
+            lines?: components["schemas"]["ReadLine"][];
+        };
+        PreviewRowsRequest: {
+            headings?: string[];
+            layout: components["schemas"]["StatementLayout"];
+            rows: string[][];
+        };
         Problem: {
             /** @example VALIDATION_FAILED */
             code: string;
@@ -5596,6 +5676,78 @@ export interface components {
              * @example 1234.50
              */
             unitRate?: string;
+        };
+        RawRow: {
+            cells?: string[];
+            /** Format: int32 */
+            rowNumber?: number;
+        };
+        ReadCounts: {
+            /** Format: int32 */
+            alreadyKnown?: number;
+            /** Format: int32 */
+            moneyIn?: number;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            moneyInSum?: string;
+            /** Format: int32 */
+            moneyOut?: number;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            moneyOutSum?: string;
+            /** Format: int32 */
+            newLines?: number;
+            /** Format: int32 */
+            rowsRead?: number;
+            skipped?: components["schemas"]["SkippedRows"][];
+        };
+        ReadLine: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            balance?: string;
+            /** Format: date */
+            date?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            moneyIn?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            moneyOut?: string;
+            /** @enum {string} */
+            problem?: "NO_DATE" | "TOTAL_ROW" | "NO_AMOUNT" | "NOT_READABLE" | "FORMULA";
+            reference?: string;
+            /** Format: int32 */
+            rowNumber?: number;
+            text?: string;
+        };
+        ReadyToRecord: {
+            /** Format: int32 */
+            flats?: number;
+            /** Format: int32 */
+            needReference?: number;
+            /** Format: int32 */
+            payments?: number;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            total?: string;
         };
         RefreshRequest: {
             refreshToken?: string;
@@ -5796,6 +5948,13 @@ export interface components {
             /** @enum {string} */
             reason?: "REMINDED_RECENTLY" | "NOBODY";
         };
+        SkippedRows: {
+            firstRowNumbers?: number[];
+            /** @enum {string} */
+            reason?: "NO_DATE" | "TOTAL_ROW" | "NO_AMOUNT" | "NOT_READABLE" | "FORMULA";
+            /** Format: int32 */
+            rows?: number;
+        };
         SocietyNotificationSettingsUpdate: {
             autoDuesReminders: boolean;
             /** Format: int32 */
@@ -5867,6 +6026,84 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        Statement: {
+            /** Format: int32 */
+            alreadyKnownAtUpload?: number;
+            bankAccount?: components["schemas"]["BankAccountRef"];
+            counts?: components["schemas"]["StatementCounts"];
+            fileName?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int64 */
+            lines?: number;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            linesSum?: string;
+            /** Format: date */
+            periodFrom?: string;
+            /** Format: date */
+            periodTo?: string;
+            ready?: components["schemas"]["ReadyToRecord"];
+            /** Format: date-time */
+            uploadedAt?: string;
+            uploadedByName?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        StatementCounts: {
+            /** Format: int64 */
+            alreadyRecorded?: number;
+            /** Format: int64 */
+            check?: number;
+            /** Format: int64 */
+            done?: number;
+            /** Format: int64 */
+            matched?: number;
+            /** Format: int64 */
+            noMatch?: number;
+            /** Format: int64 */
+            open?: number;
+            /** Format: int64 */
+            recorded?: number;
+            /** Format: int64 */
+            setAside?: number;
+        };
+        StatementLayout: {
+            /** @enum {string} */
+            amountForm: "TWO_COLUMNS" | "ONE_COLUMN_DRCR_COLUMN" | "ONE_COLUMN_CR_SUFFIX";
+            columns: components["schemas"]["Columns"];
+            /** Format: int32 */
+            headingRow: number;
+        };
+        StatementPreview: {
+            counts?: components["schemas"]["ReadCounts"];
+            fileHash?: string;
+            /** @enum {string} */
+            fileType?: "XLSX" | "CSV";
+            firstRows?: components["schemas"]["RawRow"][];
+            headings?: string[];
+            layout?: components["schemas"]["StatementLayout"];
+            /** @enum {string} */
+            layoutSource?: "REMEMBERED" | "PROPOSED" | "GIVEN" | "CHOOSE_ROW";
+            /** Format: date */
+            periodFrom?: string;
+            /** Format: date */
+            periodTo?: string;
+            sampleLines?: components["schemas"]["ReadLine"][];
+            sampleRows?: components["schemas"]["RawRow"][];
+            warnings?: components["schemas"]["StatementWarning"][];
+        };
+        StatementWarning: {
+            /** @enum {string} */
+            code?: "BALANCE_BREAK" | "ACCOUNT_DIGITS_DIFFER" | "OTHER_SHEETS_IGNORED" | "NO_MONEY_IN" | "LAYOUT_CHANGED" | "REFERENCE_REPEATS";
+            /** Format: int32 */
+            count?: number;
+            /** Format: int32 */
+            rowNumber?: number;
         };
         TenancyRequest: {
             /** Format: date */
@@ -6339,6 +6576,94 @@ export interface operations {
             };
         };
     };
+    save_5: {
+        parameters: {
+            query: {
+                bankAccountId: string;
+                fileHash: string;
+                layout: string;
+                accountDigitsConfirmed?: boolean;
+            };
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Statement"];
+                };
+            };
+        };
+    };
+    preview_4: {
+        parameters: {
+            query: {
+                bankAccountId: string;
+                layout?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatementPreview"];
+                };
+            };
+        };
+    };
+    previewRows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewRowsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviewRows"];
+                };
+            };
+        };
+    };
     list_7: {
         parameters: {
             query?: {
@@ -6392,7 +6717,7 @@ export interface operations {
             };
         };
     };
-    preview_4: {
+    preview_5: {
         parameters: {
             query: {
                 month: string;

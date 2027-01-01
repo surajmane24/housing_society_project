@@ -98,6 +98,21 @@
         "required" : [ "items" ],
         "type" : "object"
       },
+      "BankAccountRef" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "last4" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "BankAccountUpdate" : {
         "properties" : {
           "active" : {
@@ -1323,6 +1338,51 @@
           }
         },
         "required" : [ "received" ],
+        "type" : "object"
+      },
+      "Columns" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "balance" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "date" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "drCr" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "moneyIn" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "moneyOut" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "reference" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "text" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "ComplaintAssigneeForm" : {
@@ -6459,6 +6519,49 @@
         },
         "type" : "object"
       },
+      "PreviewRows" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReadLine"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "PreviewRowsRequest" : {
+        "properties" : {
+          "headings" : {
+            "items" : {
+              "maxLength" : 120,
+              "minLength" : 0,
+              "type" : "string"
+            },
+            "maxItems" : 40,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "layout" : {
+            "$ref" : "#/components/schemas/StatementLayout"
+          },
+          "rows" : {
+            "items" : {
+              "items" : {
+                "type" : "string"
+              },
+              "maxItems" : 40,
+              "minItems" : 0,
+              "type" : "array"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "layout", "rows" ],
+        "type" : "object"
+      },
       "Problem" : {
         "properties" : {
           "code" : {
@@ -6619,6 +6722,128 @@
             "type" : "string"
           },
           "unitRate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RawRow" : {
+        "properties" : {
+          "cells" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "rowNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ReadCounts" : {
+        "properties" : {
+          "alreadyKnown" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "moneyIn" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "moneyInSum" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "moneyOut" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "moneyOutSum" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "newLines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rowsRead" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skipped" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SkippedRows"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ReadLine" : {
+        "properties" : {
+          "balance" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "moneyIn" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "moneyOut" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "problem" : {
+            "enum" : [ "NO_DATE", "TOTAL_ROW", "NO_AMOUNT", "NOT_READABLE", "FORMULA" ],
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "rowNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReadyToRecord" : {
+        "properties" : {
+          "flats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "needReference" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "payments" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
             "description" : "Money as a decimal string (never a JSON number). Currency INR.",
             "example" : "1234.50",
             "format" : "decimal",
@@ -7093,6 +7318,26 @@
         },
         "type" : "object"
       },
+      "SkippedRows" : {
+        "properties" : {
+          "firstRowNumbers" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "reason" : {
+            "enum" : [ "NO_DATE", "TOTAL_ROW", "NO_AMOUNT", "NOT_READABLE", "FORMULA" ],
+            "type" : "string"
+          },
+          "rows" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "SocietyNotificationSettingsUpdate" : {
         "properties" : {
           "autoDuesReminders" : {
@@ -7300,6 +7545,193 @@
           }
         },
         "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "Statement" : {
+        "properties" : {
+          "alreadyKnownAtUpload" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "bankAccount" : {
+            "$ref" : "#/components/schemas/BankAccountRef"
+          },
+          "counts" : {
+            "$ref" : "#/components/schemas/StatementCounts"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "linesSum" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "periodFrom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "periodTo" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ready" : {
+            "$ref" : "#/components/schemas/ReadyToRecord"
+          },
+          "uploadedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "uploadedByName" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "StatementCounts" : {
+        "properties" : {
+          "alreadyRecorded" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "check" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "done" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "matched" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "noMatch" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "open" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "recorded" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "setAside" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "StatementLayout" : {
+        "properties" : {
+          "amountForm" : {
+            "enum" : [ "TWO_COLUMNS", "ONE_COLUMN_DRCR_COLUMN", "ONE_COLUMN_CR_SUFFIX" ],
+            "type" : "string"
+          },
+          "columns" : {
+            "$ref" : "#/components/schemas/Columns"
+          },
+          "headingRow" : {
+            "format" : "int32",
+            "maximum" : 40,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amountForm", "columns", "headingRow" ],
+        "type" : "object"
+      },
+      "StatementPreview" : {
+        "properties" : {
+          "counts" : {
+            "$ref" : "#/components/schemas/ReadCounts"
+          },
+          "fileHash" : {
+            "type" : "string"
+          },
+          "fileType" : {
+            "enum" : [ "XLSX", "CSV" ],
+            "type" : "string"
+          },
+          "firstRows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RawRow"
+            },
+            "type" : "array"
+          },
+          "headings" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "layout" : {
+            "$ref" : "#/components/schemas/StatementLayout"
+          },
+          "layoutSource" : {
+            "enum" : [ "REMEMBERED", "PROPOSED", "GIVEN", "CHOOSE_ROW" ],
+            "type" : "string"
+          },
+          "periodFrom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "periodTo" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "sampleLines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReadLine"
+            },
+            "type" : "array"
+          },
+          "sampleRows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RawRow"
+            },
+            "type" : "array"
+          },
+          "warnings" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StatementWarning"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "StatementWarning" : {
+        "properties" : {
+          "code" : {
+            "enum" : [ "BALANCE_BREAK", "ACCOUNT_DIGITS_DIFFER", "OTHER_SHEETS_IGNORED", "NO_MONEY_IN", "LAYOUT_CHANGED", "REFERENCE_REPEATS" ],
+            "type" : "string"
+          },
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rowNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "TenancyRequest" : {
@@ -8102,6 +8534,156 @@
         "tags" : [ "bank-account-controller" ]
       }
     },
+    "/api/v1/bank-statements" : {
+      "post" : {
+        "operationId" : "save_5",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "bankAccountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "fileHash",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "layout",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "accountDigitsConfirmed",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Statement"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      }
+    },
+    "/api/v1/bank-statements/preview" : {
+      "post" : {
+        "operationId" : "preview_4",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "bankAccountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "layout",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatementPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      }
+    },
+    "/api/v1/bank-statements/preview-rows" : {
+      "post" : {
+        "operationId" : "previewRows",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreviewRowsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviewRows"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      }
+    },
     "/api/v1/bill-runs" : {
       "get" : {
         "operationId" : "list_7",
@@ -8195,7 +8777,7 @@
     },
     "/api/v1/bill-runs/preview" : {
       "get" : {
-        "operationId" : "preview_4",
+        "operationId" : "preview_5",
         "parameters" : [ {
           "in" : "query",
           "name" : "month",

@@ -78,6 +78,18 @@ public enum ErrorCode {
     BANK_ACCOUNT_HAS_STATEMENTS(HttpStatus.CONFLICT),
     /** F-012.1: property {@code reason} ({@code StatementFiles.Refusal}); the text says what to do. */
     STATEMENT_FILE_REFUSED(HttpStatus.BAD_REQUEST),
+    /** F-012.1: statements are uploaded only to an account that is switched on (AC-1.3). */
+    BANK_ACCOUNT_INACTIVE(HttpStatus.CONFLICT),
+    /** F-012.1: this server is reading as many statement files as it may (D-13); property {@code retryAfterSeconds}. 429 and not 503: nothing is broken. */
+    STATEMENT_READER_BUSY(HttpStatus.TOO_MANY_REQUESTS),
+    /** F-012.1: the file to save is not the one that was looked at (D-3). */
+    STATEMENT_FILE_CHANGED(HttpStatus.CONFLICT),
+    /** F-012.1: field errors on {@code layout.*}. */
+    STATEMENT_LAYOUT_INVALID(HttpStatus.BAD_REQUEST),
+    /** F-012.1: the file names another account number; it is saved only after a confirmation (AC-2.7). */
+    STATEMENT_ACCOUNT_DIGITS(HttpStatus.CONFLICT),
+    /** F-012.1: a statement of this bank account is being saved; nobody waits for the lock (D-4). */
+    STATEMENT_UPLOAD_BUSY(HttpStatus.CONFLICT),
     NO_LATE_FEE(HttpStatus.CONFLICT),
     LATE_FEE_ALREADY_WAIVED(HttpStatus.CONFLICT),
     /** F-005: a flat with a bill, payment or opening balance cannot be deleted. */

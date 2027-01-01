@@ -98,6 +98,18 @@ public final class TextRules {
         return out.toString();
     }
 
+    /** The name of a file that somebody sent, for an answer, a row or an audit row: no path, no control characters, at most {@code max} characters. */
+    public static String fileName(String name, int max) {
+        String n = name == null ? "" : name.strip();
+        int slash = Math.max(n.lastIndexOf('/'), n.lastIndexOf('\\'));
+        return cut(replaceUnsafe(slash >= 0 ? n.substring(slash + 1) : n), max);
+    }
+
+    /** At most {@code max} characters as the database counts them; half an emoji is never left. Null stays null. */
+    public static String cut(String text, int max) {
+        return text == null || length(text) <= max ? text : text.substring(0, text.offsetByCodePoints(0, max));
+    }
+
     /** The text without its refused characters, and whether anything was removed (F-010 {@link #neutralise}). */
     public record Neutralised(String text, boolean changed) {}
 

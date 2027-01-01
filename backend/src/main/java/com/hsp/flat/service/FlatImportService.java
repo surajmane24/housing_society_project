@@ -13,6 +13,7 @@ import com.hsp.common.spreadsheet.SpreadsheetException;
 import com.hsp.common.spreadsheet.SpreadsheetReader;
 import com.hsp.common.spreadsheet.SpreadsheetWriter;
 import com.hsp.common.text.TextRules;
+import com.hsp.common.web.RequestKeys;
 import com.hsp.flat.dto.ImportCounts;
 import com.hsp.flat.dto.ImportPreview;
 import com.hsp.flat.dto.ImportResult;
@@ -33,11 +34,8 @@ import com.hsp.society.service.SocietyService;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -135,7 +133,7 @@ public class FlatImportService {
     }
 
     private ImportPreview preview(String fileName, byte[] data, FlatImportPlan plan) {
-        return new ImportPreview(cleanName(fileName), sha256(data), plan.ignoredSheets, plan.counts(), plan.errorCount(), plan.warningCount(),
+        return new ImportPreview(TextRules.fileName(fileName, 100), RequestKeys.fileHash(data), plan.ignoredSheets, plan.counts(), plan.errorCount(), plan.warningCount(),
                 first(plan.errors()), first(plan.warnings()), plan.canImport());
     }
 
@@ -201,7 +199,7 @@ public class FlatImportService {
         }
         societies.lock(societyId);
         callers.requireStillAllowed(caller, Permission.FLATS_IMPORT);
-        if (fileHash == null || !sha256(data).equalsIgnoreCase(fileHash.strip())) {
+        if (fileHash == null || !RequestKeys.fileHash(data).equalsIgnoreCase(fileHash.strip())) {
             throw new HspException(ErrorCode.IMPORT_FILE_CHANGED, "The file is not the one that was checked");
         }
         FlatImportPlan plan = validator.validate(read(data));
@@ -212,8 +210,8 @@ public class FlatImportService {
         ImportCounts counts = plan.counts();
         long ms = (System.nanoTime() - started) / 1_000_000;
         Map<String, Object> detail = new LinkedHashMap<>();
-        detail.put("fileName", cleanName(fileName));
-        detail.put("fileHash", sha256(data));
+        detail.put("fileName", TextRules.fileName(fileName, 100));
+        detail.put("fileHash", RequestKeys.fileHash(data));
         detail.put("counts", counts);
         detail.put("durationMs", ms);
         audit.record(AuditAction.IMPORT, societyId, new AuditLog.Target("flat_import", null), detail);
@@ -295,21 +293,5 @@ public class FlatImportService {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    static String sha256(byte[] data) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /** The file name for an answer and an audit row: no control characters, no path, at most 100 characters. */
-    static String cleanName(String name) {
-        String n = name == null ? "" : name.strip();
-        int slash = Math.max(n.lastIndexOf('/'), n.lastIndexOf('\\'));
-        n = TextRules.replaceUnsafe(slash >= 0 ? n.substring(slash + 1) : n);
-        return n.length() > 100 ? n.substring(0, 100) : n;
     }
 }

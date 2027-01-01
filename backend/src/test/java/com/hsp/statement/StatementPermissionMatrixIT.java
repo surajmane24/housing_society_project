@@ -3,15 +3,20 @@ package com.hsp.statement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.hsp.common.security.Permission;
 import com.hsp.common.testsupport.AbstractPermissionMatrixIT;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /** F-012.1 AC-11.1: every address of this feature for all six roles and without a login. Each task that adds an address adds its line here. */
@@ -22,11 +27,21 @@ class StatementPermissionMatrixIT extends AbstractPermissionMatrixIT {
     @Override
     protected List<Action> actions() {
         String accounts = "/api/v1/bank-accounts";
+        String statements = "/api/v1/bank-statements";
         return List.of(
                 new Action("list the bank accounts", Permission.PAYMENTS_MANAGE, id -> get(accounts)),
                 new Action("add a bank account", Permission.PAYMENTS_MANAGE, id -> json(post(accounts), "{\"name\":\"Current\",\"last4\":\"4321\"}")),
                 new Action("change a bank account", Permission.PAYMENTS_MANAGE, id -> json(put(accounts + "/" + id), "{\"name\":\"Current\",\"last4\":\"4321\",\"active\":true,\"version\":0}")),
-                new Action("delete a bank account", Permission.PAYMENTS_MANAGE, id -> delete(accounts + "/" + id + "?version=0")));
+                new Action("delete a bank account", Permission.PAYMENTS_MANAGE, id -> delete(accounts + "/" + id + "?version=0")),
+                new Action("look at a statement file", Permission.PAYMENTS_MANAGE, id -> file(statements + "/preview", id)),
+                new Action("read sample rows", Permission.PAYMENTS_MANAGE, id -> json(post(statements + "/preview-rows"), "{\"layout\":{\"headingRow\":1,\"amountForm\":\"TWO_COLUMNS\",\"columns\":{\"date\":0,\"text\":1,\"moneyIn\":2}},\"rows\":[[\"a\"]]}")),
+                new Action("save a statement", Permission.PAYMENTS_MANAGE, id -> file(statements, id).param("fileHash", "x").param("layout", "{}").header("Idempotency-Key", id)));
+    }
+
+    private static MockMultipartHttpServletRequestBuilder file(String address, UUID account) {
+        MockMultipartHttpServletRequestBuilder b = multipart(address).file(new MockMultipartFile("file", "a.csv", "text/csv", "a,b,c".getBytes(StandardCharsets.US_ASCII)));
+        b.param("bankAccountId", account.toString());
+        return b;
     }
 
     /** No address of the module without a line above. */

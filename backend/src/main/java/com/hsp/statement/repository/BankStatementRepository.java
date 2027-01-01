@@ -3,6 +3,7 @@ package com.hsp.statement.repository;
 import com.hsp.common.entity.HspRepository;
 import com.hsp.statement.entity.BankStatement;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 public interface BankStatementRepository extends HspRepository<BankStatement, UUID> {
 
     record PerAccount(UUID bankAccountId, long statements) {}
+
+    Optional<BankStatement> findByRequestKey(UUID requestKey);
 
     long countByBankAccountId(UUID bankAccountId);
 

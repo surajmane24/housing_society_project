@@ -52,8 +52,13 @@ public final class RequestKeys {
     /** SHA-256 (64 hex characters) of the parts, joined with U+001F; a null part counts as an empty text. Pass amounts as plain text. */
     public static String sha256(Object... parts) {
         String text = Arrays.stream(parts).map(v -> v == null ? "" : String.valueOf(v)).collect(Collectors.joining("\u001f"));
+        return fileHash(text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** SHA-256 (64 hex characters) of an uploaded file: the file to save must be the one that was looked at (ADR-010). */
+    public static String fileHash(byte[] file) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }

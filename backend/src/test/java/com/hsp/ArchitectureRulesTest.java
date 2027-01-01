@@ -101,7 +101,8 @@ class ArchitectureRulesTest {
             }
         }
         assertThat(found).isEqualTo(Map.of("ExpenseFileController.upload", true, "NoticeFileController.upload", true, "ComplaintPhotoController.uploadPhoto", true,
-                "FlatImportController.preview", true, "FlatImportController.errorFile", true, "FlatImportController.run", true));
+                "FlatImportController.preview", true, "FlatImportController.errorFile", true, "FlatImportController.run", true, "StatementController.preview", true,
+                "StatementController.save", true));
     }
 
     private static final Pattern FEATURE = Pattern.compile("^com\\.hsp\\.([a-z0-9]+)\\.");
