@@ -1,0 +1,37 @@
+package com.hsp.statement.matching;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+
+/** F-012.1 AC-12.1, AC-12.3: the set is large enough and holds every kind the requirements name, and every sign and state of the matching. */
+class MatchSetCoverageTest {
+
+    @Test
+    void holdsTwoHundredDifferentLines() {
+        assertThat(MatchSet.cases()).hasSizeGreaterThanOrEqualTo(200);
+        assertThat(MatchSet.cases().stream().map(c -> c.path("id").asInt())).doesNotHaveDuplicates();
+        long different = MatchSet.cases().stream().map(c -> c.path("society").asString() + c.path("text").asString().replaceAll("63370000[0-9]{4}", "") + c.path("amount").asString() + c.path("date").asString()).distinct().count();
+        assertThat(different).isGreaterThanOrEqualTo(200);
+    }
+
+    @Test
+    void holdsEveryKindOfTheRequirements() {
+        Map<String, Long> kinds = MatchSet.cases().stream().flatMap(c -> MatchSet.list(c.path("kinds")).stream()).map(JsonNode::asString).collect(Collectors.groupingBy(k -> k, Collectors.counting()));
+        assertThat(kinds).containsKeys("LABEL_DASH", "LABEL_NO_DASH", "BILL", "SAME_NUMBER_TWO_WINGS", "DIGITS_IN_REFERENCE", "DIGITS_IN_PHONE", "RELATIVE", "ONE_PAYER_TWO_FLATS", "PART", "OVER", "TYPED_BEFORE",
+                "EQUAL_LINES", "CHEQUE", "CASH", "INTEREST", "GATEWAY", "NEFT", "IMPS", "UPI");
+    }
+
+    @Test
+    void holdsEverySignAndEveryState() {
+        List<JsonNode> expected = MatchSet.cases().stream().map(c -> c.path("expected")).toList();
+        assertThat(expected.stream().map(e -> e.path("state").asString())).contains("MATCHED", "CHECK", "NO_MATCH", "ALREADY_RECORDED", "DATE_NOT_ALLOWED");
+        assertThat(expected.stream().flatMap(e -> MatchSet.list(e.path("signs")).stream()).flatMap(s -> MatchSet.list(s.path("signs")).stream()).map(JsonNode::asString)).contains("BILL_NUMBER", "FLAT_LABEL",
+                "REMEMBERED_UPI", "FLAT_NUMBER", "NAME", "AMOUNT", "REMEMBERED_NAME", "REMEMBERED_SEVERAL", "REMEMBERED_OLD");
+        assertThat(expected.stream().map(e -> e.path("known").path("why").asString(""))).contains("SAME_REFERENCE", "REFERENCE_OTHER_AMOUNT", "SAME_FLAT_AMOUNT_NEAR", "CHEQUE_NUMBER");
+    }
+}

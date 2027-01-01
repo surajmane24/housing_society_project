@@ -1,0 +1,7526 @@
+{
+ "note": "Made-up lines of bank statements with the right answer, written before the matcher existed (F-012.1 AC-12.1 to AC-12.4). Nothing comes from a real statement. An answer is changed only when the rule changes, never to make a test green.",
+ "today": "2026-12-15",
+ "societies": {
+  "sample": {
+   "flats": [
+    {
+     "wing": "A",
+     "number": "301",
+     "names": [
+      "Vijay Kulkarni"
+     ],
+     "dues": "3500.00"
+    },
+    {
+     "wing": "A",
+     "number": "302",
+     "names": [
+      "Leela Menon"
+     ],
+     "dues": "3500.00"
+    },
+    {
+     "wing": "B",
+     "number": "302",
+     "names": [
+      "Raju Patil"
+     ],
+     "dues": "3500.00"
+    }
+   ],
+   "liveBills": {
+    "2026-27/000123": "A-301",
+    "2026-27/000124": "A-302"
+   },
+   "payments": [],
+   "rememberedPayers": []
+  },
+  "hill": {
+   "flats": [
+    {
+     "wing": "A",
+     "number": "101",
+     "names": [
+      "Asha Nair"
+     ],
+     "dues": "1200.00"
+    },
+    {
+     "wing": "A",
+     "number": "102",
+     "names": [
+      "Bhavna Shah"
+     ],
+     "dues": "2100.00"
+    },
+    {
+     "wing": "A",
+     "number": "201",
+     "names": [
+      "Chetan Joshi"
+     ],
+     "dues": "0.00"
+    },
+    {
+     "wing": "A",
+     "number": "202",
+     "names": [
+      "Deepa Iyer",
+      "Nikhil Rao"
+     ],
+     "dues": "4300.00"
+    },
+    {
+     "wing": "B",
+     "number": "101",
+     "names": [
+      "Esha Gupta"
+     ],
+     "dues": "5400.00"
+    },
+    {
+     "wing": "B",
+     "number": "102",
+     "names": [
+      "Farhan Khan"
+     ],
+     "dues": "0.00"
+    },
+    {
+     "wing": "B",
+     "number": "201",
+     "names": [
+      "Gita Bose"
+     ],
+     "dues": "6500.00"
+    },
+    {
+     "wing": "B",
+     "number": "202",
+     "names": [
+      "Harish Pillai"
+     ],
+     "dues": "7600.00",
+     "occupancyChanged": "2026-11-01"
+    },
+    {
+     "wing": "C",
+     "number": "101",
+     "names": [
+      "Indu Verma"
+     ],
+     "dues": "8700.00",
+     "occupancyChanged": "2026-11-01"
+    },
+    {
+     "wing": "C",
+     "number": "102",
+     "names": [
+      "Jatin Mehta"
+     ],
+     "dues": "0.00"
+    },
+    {
+     "wing": "C",
+     "number": "5",
+     "names": [
+      "Kavita Desai"
+     ],
+     "dues": "900.00"
+    },
+    {
+     "wing": "C",
+     "number": "12",
+     "names": [
+      "Lalit Saxena"
+     ],
+     "dues": "950.00"
+    }
+   ],
+   "liveBills": {
+    "2026-27/000201": "A-101",
+    "2026-27/000202": "A-102",
+    "2026-27/000203": "B-101",
+    "2026-27/000204": "C-12",
+    "2025-26/000950": "B-202"
+   },
+   "payments": [
+    {
+     "receipt": "R/2026-27/000031",
+     "flat": "A-102",
+     "amount": "777.00",
+     "receivedOn": "2026-12-05",
+     "mode": "UPI",
+     "reference": "633700009001",
+     "chequeNumber": null
+    },
+    {
+     "receipt": "R/2026-27/000032",
+     "flat": "B-101",
+     "amount": "1000.00",
+     "receivedOn": "2026-12-06",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700009002",
+     "chequeNumber": null
+    },
+    {
+     "receipt": "R/2026-27/000033",
+     "flat": "B-102",
+     "amount": "500.00",
+     "receivedOn": "2026-12-06",
+     "mode": "BANK_TRANSFER",
+     "reference": "633700009002",
+     "chequeNumber": null
+    },
+    {
+     "receipt": "R/2026-27/000034",
+     "flat": "B-201",
+     "amount": "650.00",
+     "receivedOn": "2026-12-02",
+     "mode": "CHEQUE",
+     "reference": null,
+     "chequeNumber": "004512"
+    },
+    {
+     "receipt": "R/2026-27/000035",
+     "flat": "C-102",
+     "amount": "888.00",
+     "receivedOn": "2026-12-07",
+     "mode": "UPI",
+     "reference": "633700009004",
+     "chequeNumber": null
+    },
+    {
+     "receipt": "R/2026-27/000036",
+     "flat": "A-201",
+     "amount": "444.00",
+     "receivedOn": "2026-12-08",
+     "mode": "CASH",
+     "reference": null,
+     "chequeNumber": null
+    }
+   ],
+   "rememberedPayers": [
+    {
+     "kind": "UPI_ID",
+     "payer": "son@bank",
+     "flats": {
+      "A-101": "2026-11-05"
+     }
+    },
+    {
+     "kind": "UPI_ID",
+     "payer": "two@bank",
+     "flats": {
+      "A-102": "2026-11-05",
+      "B-102": "2026-11-06"
+     }
+    },
+    {
+     "kind": "UPI_ID",
+     "payer": "old@bank",
+     "flats": {
+      "B-202": "2026-10-01"
+     }
+    },
+    {
+     "kind": "UPI_ID",
+     "payer": "same.day@bank",
+     "flats": {
+      "C-101": "2026-11-01"
+     }
+    },
+    {
+     "kind": "NAME",
+     "payer": "PRAKASH NAIR",
+     "flats": {
+      "A-101": "2026-11-05"
+     }
+    },
+    {
+     "kind": "NAME",
+     "payer": "GLOBAL TRADERS",
+     "flats": {
+      "B-201": "2026-11-05",
+      "C-101": "2026-11-05"
+     }
+    },
+    {
+     "kind": "NAME",
+     "payer": "OLD TENANT",
+     "flats": {
+      "B-202": "2026-10-01"
+     }
+    }
+   ]
+  },
+  "digits": {
+   "flats": [
+    {
+     "wing": "1",
+     "number": "302",
+     "names": [
+      "Mohan Das"
+     ],
+     "dues": "1500.00"
+    },
+    {
+     "wing": "2",
+     "number": "302",
+     "names": [
+      "Nisha Paul"
+     ],
+     "dues": "1600.00"
+    },
+    {
+     "wing": "1",
+     "number": "12",
+     "names": [
+      "Omkar Sen"
+     ],
+     "dues": "1700.00"
+    },
+    {
+     "wing": "2",
+     "number": "101",
+     "names": [
+      "Pooja Roy"
+     ],
+     "dues": "1800.00"
+    },
+    {
+     "wing": "13",
+     "number": "02",
+     "names": [
+      "Qadir Ali"
+     ],
+     "dues": "1900.00"
+    },
+    {
+     "wing": "1",
+     "number": "101",
+     "names": [
+      "Rekha Jain"
+     ],
+     "dues": "2000.00"
+    }
+   ],
+   "liveBills": {
+    "2026-27/000301": "1-302"
+   },
+   "payments": [],
+   "rememberedPayers": []
+  },
+  "odd": {
+   "flats": [
+    {
+     "wing": "A",
+     "number": "101A",
+     "names": [
+      "Sanjay Roy"
+     ],
+     "dues": "1100.00"
+    },
+    {
+     "wing": "A",
+     "number": "101",
+     "names": [
+      "Tara Singh"
+     ],
+     "dues": "1150.00"
+    },
+    {
+     "wing": "A",
+     "number": "12/B",
+     "names": [
+      "Uma Kale"
+     ],
+     "dues": "1250.00"
+    },
+    {
+     "wing": "A",
+     "number": "G-1",
+     "names": [
+      "Varun Bhat"
+     ],
+     "dues": "1350.00"
+    },
+    {
+     "wing": "T1",
+     "number": "101",
+     "names": [
+      "Yash Modi"
+     ],
+     "dues": "1450.00"
+    },
+    {
+     "wing": "SHOP",
+     "number": "5",
+     "names": [
+      "Zoya Traders"
+     ],
+     "dues": "5000.00"
+    },
+    {
+     "wing": "B",
+     "number": "302",
+     "names": [
+      "Amar Lele"
+     ],
+     "dues": "1550.00"
+    },
+    {
+     "wing": "B",
+     "number": "302-1",
+     "names": [
+      "Bina Sule"
+     ],
+     "dues": "1650.00"
+    },
+    {
+     "wing": "WEST",
+     "number": "7",
+     "names": [],
+     "dues": "1750.00"
+    },
+    {
+     "wing": "1",
+     "number": "A302",
+     "names": [
+      "Charu Dave"
+     ],
+     "dues": "1850.00"
+    }
+   ],
+   "liveBills": {},
+   "payments": [],
+   "rememberedPayers": []
+  },
+  "many": {
+   "flats": [
+    {
+     "wing": "A",
+     "number": "1",
+     "names": [],
+     "dues": "2500.00"
+    },
+    {
+     "wing": "A",
+     "number": "2",
+     "names": [],
+     "dues": "2500.00"
+    },
+    {
+     "wing": "A",
+     "number": "3",
+     "names": [],
+     "dues": "2500.00"
+    },
+    {
+     "wing": "A",
+     "number": "4",
+     "names": [],
+     "dues": "2500.00"
+    },
+    {
+     "wing": "A",
+     "number": "5",
+     "names": [],
+     "dues": "2500.00"
+    },
+    {
+     "wing": "A",
+     "number": "6",
+     "names": [],
+     "dues": "2500.00"
+    },
+    {
+     "wing": "A",
+     "number": "7",
+     "names": [],
+     "dues": "2500.00"
+    },
+    {
+     "wing": "A",
+     "number": "8",
+     "names": [],
+     "dues": "2500.00"
+    },
+    {
+     "wing": "A",
+     "number": "9",
+     "names": [],
+     "dues": "2500.00"
+    },
+    {
+     "wing": "A",
+     "number": "10",
+     "names": [],
+     "dues": "2500.00"
+    },
+    {
+     "wing": "B",
+     "number": "2",
+     "names": [
+      "Dev Anand Rao"
+     ],
+     "dues": "2500.00"
+    },
+    {
+     "wing": "B",
+     "number": "10",
+     "names": [
+      "Ela Gokhale"
+     ],
+     "dues": "3100.00"
+    }
+   ],
+   "liveBills": {},
+   "payments": [],
+   "rememberedPayers": []
+  },
+  "towers": {
+   "flats": [
+    {
+     "wing": "A",
+     "number": "302",
+     "names": [],
+     "dues": "1000.00"
+    },
+    {
+     "wing": "B",
+     "number": "302",
+     "names": [],
+     "dues": "2000.00"
+    },
+    {
+     "wing": "C",
+     "number": "302",
+     "names": [],
+     "dues": "2000.00"
+    },
+    {
+     "wing": "D",
+     "number": "302",
+     "names": [
+      "Firoz Irani"
+     ],
+     "dues": "2000.00"
+    },
+    {
+     "wing": "E",
+     "number": "302",
+     "names": [],
+     "dues": "2000.00"
+    },
+    {
+     "wing": "E",
+     "number": "303",
+     "names": [],
+     "dues": "6000.00"
+    }
+   ],
+   "liveBills": {},
+   "payments": [],
+   "rememberedPayers": []
+  }
+ },
+ "cases": [
+  {
+   "id": 1,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1200.00",
+   "referenceColumn": "633700000101",
+   "text": "UPI/CR/633700000101/ASHA NAIR/ABCD/asha@bank/A-101 DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000101"
+   }
+  },
+  {
+   "id": 2,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000102",
+   "text": "UPI/CR/633700000102/SOMEBODY/ABCD/some@bank/a-101 dec",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000102"
+   }
+  },
+  {
+   "id": 3,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH",
+    "NEFT"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "2100.00",
+   "referenceColumn": "633700000103",
+   "text": "NEFT CR 633700000103 BHAVNA SHAH A-102",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-102",
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000103"
+   }
+  },
+  {
+   "id": 4,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH",
+    "NEFT"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000104",
+   "text": "NEFT CR 633700000104 CHETAN JOSHI A/201",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-201",
+    "signs": [
+     {
+      "flat": "A-201",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000104"
+   }
+  },
+  {
+   "id": 5,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH",
+    "IMPS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "4300.00",
+   "referenceColumn": "633700000105",
+   "text": "IMPS/633700000105/DEEPA I/ABCD/A202",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-202",
+    "signs": [
+     {
+      "flat": "A-202",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000105"
+   }
+  },
+  {
+   "id": 6,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000106",
+   "text": "BY TRANSFER A 202 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-202",
+    "signs": [
+     {
+      "flat": "A-202",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000106"
+   }
+  },
+  {
+   "id": 7,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000107",
+   "text": "FLAT NO.B-101 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-101",
+    "signs": [
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000107"
+   }
+  },
+  {
+   "id": 8,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000108",
+   "text": "FLAT NO B101.",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-101",
+    "signs": [
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000108"
+   }
+  },
+  {
+   "id": 9,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000109",
+   "text": "MAINTENANCE (B-102) NOV",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-102",
+    "signs": [
+     {
+      "flat": "B-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000109"
+   }
+  },
+  {
+   "id": 10,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000110",
+   "text": "B-102,B-102 NOV AND DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-102",
+    "signs": [
+     {
+      "flat": "B-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000110"
+   }
+  },
+  {
+   "id": 11,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000111",
+   "text": "C-5 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-5",
+    "signs": [
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000111"
+   }
+  },
+  {
+   "id": 12,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000112",
+   "text": "C5 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-5",
+    "signs": [
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000112"
+   }
+  },
+  {
+   "id": 13,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000113",
+   "text": "MAINT C 5",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-5",
+    "signs": [
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000113"
+   }
+  },
+  {
+   "id": 14,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000114",
+   "text": "C/5",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-5",
+    "signs": [
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000114"
+   }
+  },
+  {
+   "id": 15,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000115",
+   "text": "MAINT C12 DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-12",
+    "signs": [
+     {
+      "flat": "C-12",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000115"
+   }
+  },
+  {
+   "id": 16,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000116",
+   "text": "C-12-DEC-MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-12",
+    "signs": [
+     {
+      "flat": "C-12",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000116"
+   }
+  },
+  {
+   "id": 17,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000117",
+   "text": "UPI/CR/633700000117/X Y/ABCD/x@bank/FLAT/C-102",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-102",
+    "signs": [
+     {
+      "flat": "C-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000117"
+   }
+  },
+  {
+   "id": 18,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH",
+    "IMPS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000118",
+   "text": "IMPS-633700000118-SOMEBODY-ABCD-B-201-MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-201",
+    "signs": [
+     {
+      "flat": "B-201",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000118"
+   }
+  },
+  {
+   "id": 19,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000119",
+   "text": "RTGS CR 633700000119 SOMEBODY c202",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000119"
+   }
+  },
+  {
+   "id": 20,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000120",
+   "text": "RTGS CR 633700000120 SOMEBODY b202",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-202",
+    "signs": [
+     {
+      "flat": "B-202",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000120"
+   }
+  },
+  {
+   "id": 21,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000121",
+   "text": "A-101/MAINTENANCE/DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000121"
+   }
+  },
+  {
+   "id": 22,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000122",
+   "text": "A-101:B WING NOT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000122"
+   }
+  },
+  {
+   "id": 23,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000123",
+   "text": "FROM KAVITA FOR C-5/-",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-5",
+    "signs": [
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000123"
+   }
+  },
+  {
+   "id": 24,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000124",
+   "text": "A-101-B MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000124"
+   }
+  },
+  {
+   "id": 25,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000125",
+   "text": "SOCIETY DUES FOR #A-202",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-202",
+    "signs": [
+     {
+      "flat": "A-202",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000125"
+   }
+  },
+  {
+   "id": 26,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH",
+    "UPI",
+    "RELATIVE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "3500.00",
+   "referenceColumn": "633700000126",
+   "text": "UPI/CR/633700000126/SUNITA RAO/ABCD/sunita@bank/A-302 JAN",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000126"
+   }
+  },
+  {
+   "id": 27,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH",
+    "IMPS",
+    "DIGITS_IN_PHONE",
+    "RELATIVE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "3500.00",
+   "referenceColumn": "633700000127",
+   "text": "IMPS/633700000127/KIRAN M/ABCD/5550000302/B302 JAN MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-302",
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000127"
+   }
+  },
+  {
+   "id": 28,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000128",
+   "text": "MAINT A-101A",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101A",
+    "signs": [
+     {
+      "flat": "A-101A",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000128"
+   }
+  },
+  {
+   "id": 29,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000129",
+   "text": "MAINT A101A",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101A",
+    "signs": [
+     {
+      "flat": "A-101A",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000129"
+   }
+  },
+  {
+   "id": 30,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000130",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000130"
+   }
+  },
+  {
+   "id": 31,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000131",
+   "text": "MAINT A-12/B DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-12/B",
+    "signs": [
+     {
+      "flat": "A-12/B",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000131"
+   }
+  },
+  {
+   "id": 32,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000132",
+   "text": "MAINT A12/B DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-12/B",
+    "signs": [
+     {
+      "flat": "A-12/B",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000132"
+   }
+  },
+  {
+   "id": 33,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000133",
+   "text": "MAINT A-G-1",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-G-1",
+    "signs": [
+     {
+      "flat": "A-G-1",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000133"
+   }
+  },
+  {
+   "id": 34,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000134",
+   "text": "MAINT T1-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "T1-101",
+    "signs": [
+     {
+      "flat": "T1-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000134"
+   }
+  },
+  {
+   "id": 35,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000135",
+   "text": "MAINT T1/101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "T1-101",
+    "signs": [
+     {
+      "flat": "T1-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000135"
+   }
+  },
+  {
+   "id": 36,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000136",
+   "text": "SHOP 5 DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "SHOP-5",
+    "signs": [
+     {
+      "flat": "SHOP-5",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000136"
+   }
+  },
+  {
+   "id": 37,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000137",
+   "text": "SHOP5 DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "SHOP-5",
+    "signs": [
+     {
+      "flat": "SHOP-5",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000137"
+   }
+  },
+  {
+   "id": 38,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000138",
+   "text": "SHOP-5 DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "SHOP-5",
+    "signs": [
+     {
+      "flat": "SHOP-5",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000138"
+   }
+  },
+  {
+   "id": 39,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000139",
+   "text": "WEST 7 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "WEST-7",
+    "signs": [
+     {
+      "flat": "WEST-7",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000139"
+   }
+  },
+  {
+   "id": 40,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000140",
+   "text": "B-302-1 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-302-1",
+    "signs": [
+     {
+      "flat": "B-302-1",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000140"
+   }
+  },
+  {
+   "id": 41,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000141",
+   "text": "B302-1 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-302-1",
+    "signs": [
+     {
+      "flat": "B-302-1",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000141"
+   }
+  },
+  {
+   "id": 42,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000142",
+   "text": "B-302 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-302",
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000142"
+   }
+  },
+  {
+   "id": 43,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000143",
+   "text": "1A302 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "1-A302",
+    "signs": [
+     {
+      "flat": "1-A302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000143"
+   }
+  },
+  {
+   "id": 44,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000144",
+   "text": "1-A302 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "1-A302",
+    "signs": [
+     {
+      "flat": "1-A302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000144"
+   }
+  },
+  {
+   "id": 45,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000145",
+   "text": "MAINT 1-302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "1-302",
+    "signs": [
+     {
+      "flat": "1-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000145"
+   }
+  },
+  {
+   "id": 46,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000146",
+   "text": "MAINT 2/302 DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "2-302",
+    "signs": [
+     {
+      "flat": "2-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000146"
+   }
+  },
+  {
+   "id": 47,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH",
+    "UPI"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000147",
+   "text": "UPI/CR/633700000147/QADIR ALI/ABCD/q@bank/13-02",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "13-02",
+    "signs": [
+     {
+      "flat": "13-02",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000147"
+   }
+  },
+  {
+   "id": 48,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000148",
+   "text": "FLAT 1-12 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "1-12",
+    "signs": [
+     {
+      "flat": "1-12",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000148"
+   }
+  },
+  {
+   "id": 49,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000149",
+   "text": "FLAT/2-101/DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "2-101",
+    "signs": [
+     {
+      "flat": "2-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000149"
+   }
+  },
+  {
+   "id": 50,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "many",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000150",
+   "text": "A-1 DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-1",
+    "signs": [
+     {
+      "flat": "A-1",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000150"
+   }
+  },
+  {
+   "id": 51,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "many",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000151",
+   "text": "A-10 DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-10",
+    "signs": [
+     {
+      "flat": "A-10",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000151"
+   }
+  },
+  {
+   "id": 52,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "many",
+   "date": "2026-12-10",
+   "amount": "2500.00",
+   "referenceColumn": "633700000152",
+   "text": "B 10 DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-10",
+    "signs": [
+     {
+      "flat": "B-10",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000152"
+   }
+  },
+  {
+   "id": 53,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "many",
+   "date": "2026-12-10",
+   "amount": "3100.00",
+   "referenceColumn": "633700000153",
+   "text": "A2 DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-2",
+    "signs": [
+     {
+      "flat": "A-2",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000153"
+   }
+  },
+  {
+   "id": 54,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "towers",
+   "date": "2026-12-10",
+   "amount": "1000.00",
+   "referenceColumn": "633700000154",
+   "text": "MAINT E-302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "E-302",
+    "signs": [
+     {
+      "flat": "E-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000154"
+   }
+  },
+  {
+   "id": 55,
+   "group": "flat labels written in the forms of D-8",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "towers",
+   "date": "2026-12-10",
+   "amount": "1000.00",
+   "referenceColumn": "633700000155",
+   "text": "MAINT E303",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "E-303",
+    "signs": [
+     {
+      "flat": "E-303",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000155"
+   }
+  },
+  {
+   "id": 56,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000156",
+   "text": "FLATB101",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000156"
+   }
+  },
+  {
+   "id": 57,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000157",
+   "text": "C-05 MAINT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000157"
+   }
+  },
+  {
+   "id": 58,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000158",
+   "text": "C-51 MAINT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000158"
+   }
+  },
+  {
+   "id": 59,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000159",
+   "text": "C125 MAINT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000159"
+   }
+  },
+  {
+   "id": 60,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000160",
+   "text": "A-1011",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000160"
+   }
+  },
+  {
+   "id": 61,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000161",
+   "text": "AA-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000161"
+   }
+  },
+  {
+   "id": 62,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000162",
+   "text": "A - 101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000162"
+   }
+  },
+  {
+   "id": 63,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000163",
+   "text": "A.101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000163"
+   }
+  },
+  {
+   "id": 64,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000164",
+   "text": "A_101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000164"
+   }
+  },
+  {
+   "id": 65,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000165",
+   "text": "D-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000165"
+   }
+  },
+  {
+   "id": 66,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000166",
+   "text": "101-A",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000166"
+   }
+  },
+  {
+   "id": 67,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000167",
+   "text": "FLAT 101 A WING",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000167"
+   }
+  },
+  {
+   "id": 68,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000168",
+   "text": "A-101/102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000168"
+   }
+  },
+  {
+   "id": 69,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000169",
+   "text": "C-5-3 MAINT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000169"
+   }
+  },
+  {
+   "id": 70,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000170",
+   "text": "B-302-2 MAINT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000170"
+   }
+  },
+  {
+   "id": 71,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000171",
+   "text": "MAINT T1101",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000171"
+   }
+  },
+  {
+   "id": 72,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000172",
+   "text": "MAINT T1 101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "T1-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000172"
+   }
+  },
+  {
+   "id": 73,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000173",
+   "text": "WORKSHOP 5",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "SHOP-5",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000173"
+   }
+  },
+  {
+   "id": 74,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000174",
+   "text": "WORKSHOP5",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000174"
+   }
+  },
+  {
+   "id": 75,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000175",
+   "text": "MAINT 1302 DEC",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000175"
+   }
+  },
+  {
+   "id": 76,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_NO_DASH",
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000176",
+   "text": "MAINT 1 302 DEC",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "1-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "2-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000176"
+   }
+  },
+  {
+   "id": 77,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000177",
+   "text": "MAINT 1302-2 DEC",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000177"
+   }
+  },
+  {
+   "id": 78,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000178",
+   "text": "PAID ON 1/12",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "1-12",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000178"
+   }
+  },
+  {
+   "id": 79,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_NO_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000179",
+   "text": "PAID ON 01/12/2026",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000179"
+   }
+  },
+  {
+   "id": 80,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000180",
+   "text": "PAID ON 1-12-2026",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000180"
+   }
+  },
+  {
+   "id": 81,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000181",
+   "text": "TOWER 5-1-302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "1-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "2-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000181"
+   }
+  },
+  {
+   "id": 82,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000182",
+   "text": "1302 21-302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "1-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "2-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000182"
+   }
+  },
+  {
+   "id": 83,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "many",
+   "date": "2026-12-10",
+   "amount": "3100.00",
+   "referenceColumn": "633700000183",
+   "text": "A-11 DEC",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-10",
+      "signs": [
+       "AMOUNT"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000183"
+   }
+  },
+  {
+   "id": 84,
+   "group": "almost a label, which must not be a sure sign",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "towers",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000184",
+   "text": "F-302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000184"
+   }
+  },
+  {
+   "id": 85,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS",
+    "UPI"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "3500.00",
+   "referenceColumn": "633700000185",
+   "text": "UPI/CR/633700000185/RAO/ABCD/rao@bank/MAINT 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER",
+       "AMOUNT"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER",
+       "AMOUNT"
+      ]
+     },
+     {
+      "flat": "A-301",
+      "signs": [
+       "AMOUNT"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000185"
+   }
+  },
+  {
+   "id": 86,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000186",
+   "text": "MAINT 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000186"
+   }
+  },
+  {
+   "id": 87,
+   "group": "flat number without the wing",
+   "kinds": [
+    "PART"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000187",
+   "text": "MAINT 301",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-301",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000187"
+   }
+  },
+  {
+   "id": 88,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS",
+    "NEFT"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "7000.00",
+   "referenceColumn": "633700000188",
+   "text": "NEFT CR 633700000188 MEENA JOSHI FLAT 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000188"
+   }
+  },
+  {
+   "id": 89,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000189",
+   "text": "FLAT NO 202",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-202",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-202",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000189"
+   }
+  },
+  {
+   "id": 90,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "4300.00",
+   "referenceColumn": "633700000190",
+   "text": "FLAT NO 202",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-202",
+      "signs": [
+       "FLAT_NUMBER",
+       "AMOUNT"
+      ]
+     },
+     {
+      "flat": "B-202",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000190"
+   }
+  },
+  {
+   "id": 91,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "7600.00",
+   "referenceColumn": "633700000191",
+   "text": "FLAT NO 202",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-202",
+      "signs": [
+       "FLAT_NUMBER",
+       "AMOUNT"
+      ]
+     },
+     {
+      "flat": "A-202",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000191"
+   }
+  },
+  {
+   "id": 92,
+   "group": "flat number without the wing",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000192",
+   "text": "FLAT 5 MAINT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000192"
+   }
+  },
+  {
+   "id": 93,
+   "group": "flat number without the wing",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "900.00",
+   "referenceColumn": "633700000193",
+   "text": "FLAT 5 MAINT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_NUMBER",
+       "AMOUNT"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000193"
+   }
+  },
+  {
+   "id": 94,
+   "group": "flat number without the wing",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000194",
+   "text": "DEC 12 MAINT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-12",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000194"
+   }
+  },
+  {
+   "id": 95,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000195",
+   "text": "FLAT 101 AND 5",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000195"
+   }
+  },
+  {
+   "id": 96,
+   "group": "flat number without the wing",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000196",
+   "text": "FLAT 2020",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000196"
+   }
+  },
+  {
+   "id": 97,
+   "group": "flat number without the wing",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000197",
+   "text": "FLAT 101ST",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000197"
+   }
+  },
+  {
+   "id": 98,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000198",
+   "text": "HARISH PILLAI FLAT 202",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-202",
+      "signs": [
+       "FLAT_NUMBER",
+       "NAME"
+      ]
+     },
+     {
+      "flat": "A-202",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000198"
+   }
+  },
+  {
+   "id": 99,
+   "group": "flat number without the wing",
+   "kinds": [
+    "PART"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000199",
+   "text": "MAINT 02",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "13-02",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000199"
+   }
+  },
+  {
+   "id": 100,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000200",
+   "text": "MAINT 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "1-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "2-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000200"
+   }
+  },
+  {
+   "id": 101,
+   "group": "flat number without the wing",
+   "kinds": [
+    "PART"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000201",
+   "text": "FLAT 101A",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101A",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000201"
+   }
+  },
+  {
+   "id": 102,
+   "group": "flat number without the wing",
+   "kinds": [
+    "PART"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000202",
+   "text": "FLAT 12/B",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-12/B",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000202"
+   }
+  },
+  {
+   "id": 103,
+   "group": "flat number without the wing",
+   "kinds": [
+    "PART"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000203",
+   "text": "FLAT G-1",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-G-1",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000203"
+   }
+  },
+  {
+   "id": 104,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "many",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000204",
+   "text": "MAINT 2",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-2",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-2",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000204"
+   }
+  },
+  {
+   "id": 105,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "many",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000205",
+   "text": "FLAT 10 AND 2 AND 9",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-2",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "A-9",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "A-10",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000205"
+   }
+  },
+  {
+   "id": 106,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "towers",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000206",
+   "text": "MAINT 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000206"
+   }
+  },
+  {
+   "id": 107,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "towers",
+   "date": "2026-12-10",
+   "amount": "2000.00",
+   "referenceColumn": "633700000207",
+   "text": "MAINT 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "D-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000207"
+   }
+  },
+  {
+   "id": 108,
+   "group": "flat number without the wing",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "towers",
+   "date": "2026-12-10",
+   "amount": "2000.00",
+   "referenceColumn": "633700000208",
+   "text": "FIROZ IRANI MAINT 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "D-302",
+      "signs": [
+       "FLAT_NUMBER",
+       "NAME"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000208"
+   }
+  },
+  {
+   "id": 109,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE",
+    "UPI"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000302",
+   "text": "UPI/CR/633700000302/ANIL S/ABCD/anil@bank/PAYMENT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000302"
+   }
+  },
+  {
+   "id": 110,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE",
+    "UPI"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "302633700000",
+   "text": "UPI/CR/302633700000/ANIL S/ABCD/anil@bank/PAYMENT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "302633700000"
+   }
+  },
+  {
+   "id": 111,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_PHONE",
+    "IMPS"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000209",
+   "text": "IMPS/633700000209/ANIL S/ABCD/5550000302/PAYMENT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000209"
+   }
+  },
+  {
+   "id": 112,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_PHONE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000210",
+   "text": "CALL +915550000302 ANIL",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000210"
+   }
+  },
+  {
+   "id": 113,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_PHONE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000211",
+   "text": "CALL 05550000302 ANIL",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000211"
+   }
+  },
+  {
+   "id": 114,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "UPI"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000212",
+   "text": "UPI/CR/633700000212/ANIL S/ABCD/anil302@bank/PAYMENT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000212"
+   }
+  },
+  {
+   "id": 115,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "UPI"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000213",
+   "text": "UPI/CR/633700000213/ANIL S/ABCD/302@bank/PAYMENT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000213"
+   }
+  },
+  {
+   "id": 116,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "UPI"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000214",
+   "text": "UPI/CR/633700000214/ANIL S/ABCD/a-302@bank/PAYMENT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000214"
+   }
+  },
+  {
+   "id": 117,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "UPI"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000215",
+   "text": "UPI/CR/633700000215/ANIL S/ABCD/anil.302@bank/PAYMENT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000215"
+   }
+  },
+  {
+   "id": 118,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "NEFT"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000216",
+   "text": "NEFT CR 633700000216 ABCD0000302 ANIL",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000216"
+   }
+  },
+  {
+   "id": 119,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "NEFT"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000217",
+   "text": "NEFT CR 633700000217 XABC0A00302 ANIL",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000217"
+   }
+  },
+  {
+   "id": 120,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000218",
+   "text": "ACCOUNT 00000000302 ANIL",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000218"
+   }
+  },
+  {
+   "id": 121,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000219",
+   "text": "ACCOUNT XXXXXXXX302 ANIL",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000219"
+   }
+  },
+  {
+   "id": 122,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000220",
+   "text": "FOR 13302 ANIL",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000220"
+   }
+  },
+  {
+   "id": 123,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000221",
+   "text": "FOR 3021 ANIL",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000221"
+   }
+  },
+  {
+   "id": 124,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000222",
+   "text": "ACCOUNT 0000302-302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000222"
+   }
+  },
+  {
+   "id": 125,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE",
+    "NEFT"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "UTR-633700000302",
+   "text": "NEFT CR UTR-633700000302 ANIL",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "UTR633700000302"
+   }
+  },
+  {
+   "id": 126,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE",
+    "NEFT"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "004512",
+   "text": "NEFT 00004512302 ANIL",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "004512"
+   }
+  },
+  {
+   "id": 127,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000223",
+   "text": "BLOCK A 633700000223 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000223"
+   }
+  },
+  {
+   "id": 128,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000224",
+   "text": "BLOCK A/633700000224/302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000224"
+   }
+  },
+  {
+   "id": 129,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000225",
+   "text": "BLOCK A 01-12-2026 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000225"
+   }
+  },
+  {
+   "id": 130,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000226",
+   "text": "BLOCK A some@bank 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000226"
+   }
+  },
+  {
+   "id": 131,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "NEFT"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000227",
+   "text": "PAID 30/2/2026 NEFT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000227"
+   }
+  },
+  {
+   "id": 132,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "DIGITS_IN_REFERENCE",
+    "NEFT"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "ABCDN52026120000101",
+   "text": "NEFT CR ABCDN52026120000101 SOMEBODY",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "ABCDN52026120000101"
+   }
+  },
+  {
+   "id": 133,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000228",
+   "text": "MAINT FOR 5-12-2026",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000228"
+   }
+  },
+  {
+   "id": 134,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000229",
+   "text": "MAINT FOR 12-DEC-2026",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000229"
+   }
+  },
+  {
+   "id": 135,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000230",
+   "text": "MAINT FOR 5.12.26",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000230"
+   }
+  },
+  {
+   "id": 136,
+   "group": "digits that are only a part of something else (AC-5.6)",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000231",
+   "text": "MAINT FOR 05 DEC 2026",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000231"
+   }
+  },
+  {
+   "id": 137,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL",
+    "NEFT"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1200.00",
+   "referenceColumn": "633700000232",
+   "text": "NEFT CR 633700000232 SOMEBODY BILL 2026-27/000201",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000232"
+   }
+  },
+  {
+   "id": 138,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000233",
+   "text": "BILL 2026-27-000202",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-102",
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000233"
+   }
+  },
+  {
+   "id": 139,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000234",
+   "text": "BILL 2026-27 000203",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-101",
+    "signs": [
+     {
+      "flat": "B-101",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000234"
+   }
+  },
+  {
+   "id": 140,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000235",
+   "text": "BILL NO.2026-27/000204.",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-12",
+    "signs": [
+     {
+      "flat": "C-12",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000235"
+   }
+  },
+  {
+   "id": 141,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000236",
+   "text": "UPI/CR/633700000236/SOMEBODY/ABCD/some@bank/2026-27/000201",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000236"
+   }
+  },
+  {
+   "id": 142,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000237",
+   "text": "ARREARS 2025-26/000950",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-202",
+    "signs": [
+     {
+      "flat": "B-202",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000237"
+   }
+  },
+  {
+   "id": 143,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000238",
+   "text": "2026-27/000201 A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "BILL_NUMBER",
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000238"
+   }
+  },
+  {
+   "id": 144,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000239",
+   "text": "2026-27/000201 A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     },
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000239"
+   }
+  },
+  {
+   "id": 145,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000240",
+   "text": "2026-27/000201 2026-27/000202",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     },
+     {
+      "flat": "A-102",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000240"
+   }
+  },
+  {
+   "id": 146,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000241",
+   "text": "2026-27/000201 AND 2026-27/000201",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000241"
+   }
+  },
+  {
+   "id": 147,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000242",
+   "text": "BILL 2026-27/000299",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000242"
+   }
+  },
+  {
+   "id": 148,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000243",
+   "text": "BILL 2026-27/0002011",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000243"
+   }
+  },
+  {
+   "id": 149,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000244",
+   "text": "BILL 2026-27/000201A",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000244"
+   }
+  },
+  {
+   "id": 150,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000245",
+   "text": "BILL 12026-27/000201",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000245"
+   }
+  },
+  {
+   "id": 151,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000246",
+   "text": "BILL 000201",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000246"
+   }
+  },
+  {
+   "id": 152,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000247",
+   "text": "BILL 2026/000201",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000247"
+   }
+  },
+  {
+   "id": 153,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000248",
+   "text": "BILL 2025-26/000201",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000248"
+   }
+  },
+  {
+   "id": 154,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL",
+    "NEFT",
+    "RELATIVE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "3500.00",
+   "referenceColumn": "633700000249",
+   "text": "NEFT CR 633700000249 ASHOK K BILL 2026-27/000123",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-301",
+    "signs": [
+     {
+      "flat": "A-301",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000249"
+   }
+  },
+  {
+   "id": 155,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL",
+    "NEFT",
+    "PART"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1000.00",
+   "referenceColumn": "633700000250",
+   "text": "NEFT CR 633700000250 ASHOK K BILL 2026-27/000124",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000250"
+   }
+  },
+  {
+   "id": 156,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL",
+    "LABEL_DASH"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "3500.00",
+   "referenceColumn": "633700000251",
+   "text": "CANCELLED BILL 2026-27/000125 A-302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000251"
+   }
+  },
+  {
+   "id": 157,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000252",
+   "text": "BILL 2026-27/000301",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "1-302",
+    "signs": [
+     {
+      "flat": "1-302",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000252"
+   }
+  },
+  {
+   "id": 158,
+   "group": "bill numbers",
+   "kinds": [
+    "BILL"
+   ],
+   "society": "digits",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000253",
+   "text": "BILL 2026-27/000302 2-302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "2-302",
+    "signs": [
+     {
+      "flat": "2-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000253"
+   }
+  },
+  {
+   "id": 159,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "UPI"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "3500.00",
+   "referenceColumn": "633700000254",
+   "text": "UPI/CR/633700000254/RAJU PATIL/ABCD/raju@bank/MAINTENANCE",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "NAME",
+       "AMOUNT"
+      ]
+     },
+     {
+      "flat": "A-301",
+      "signs": [
+       "AMOUNT"
+      ]
+     },
+     {
+      "flat": "A-302",
+      "signs": [
+       "AMOUNT"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000254"
+   }
+  },
+  {
+   "id": 160,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "UPI"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "3500.00",
+   "referenceColumn": "633700000255",
+   "text": "UPI/CR/633700000255/ANIL S/ABCD/anil@bank/PAYMENT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-301",
+      "signs": [
+       "AMOUNT"
+      ]
+     },
+     {
+      "flat": "A-302",
+      "signs": [
+       "AMOUNT"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "AMOUNT"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000255"
+   }
+  },
+  {
+   "id": 161,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1200.00",
+   "referenceColumn": "633700000256",
+   "text": "BY TRANSFER",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "AMOUNT"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000256"
+   }
+  },
+  {
+   "id": 162,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1200.50",
+   "referenceColumn": "633700000257",
+   "text": "BY TRANSFER",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000257"
+   }
+  },
+  {
+   "id": 163,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "8700.00",
+   "referenceColumn": "633700000258",
+   "text": "INDU VERMA",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-101",
+      "signs": [
+       "NAME",
+       "AMOUNT"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000258"
+   }
+  },
+  {
+   "id": 164,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000259",
+   "text": "INDU VERMA",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-101",
+      "signs": [
+       "NAME"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000259"
+   }
+  },
+  {
+   "id": 165,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000260",
+   "text": "INDU  VERMA",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-101",
+      "signs": [
+       "NAME"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000260"
+   }
+  },
+  {
+   "id": 166,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000261",
+   "text": "INDUVERMA",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000261"
+   }
+  },
+  {
+   "id": 167,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000262",
+   "text": "INDU VERMANI",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000262"
+   }
+  },
+  {
+   "id": 168,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000263",
+   "text": "INDU K VERMA",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000263"
+   }
+  },
+  {
+   "id": 169,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000264",
+   "text": "I VERMA",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000264"
+   }
+  },
+  {
+   "id": 170,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000265",
+   "text": "VERMA INDU",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000265"
+   }
+  },
+  {
+   "id": 171,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000266",
+   "text": "UPI/CR/633700000266/NIKHIL RAO/ABCD/nikhil@bank/RENT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-202",
+      "signs": [
+       "NAME"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000266"
+   }
+  },
+  {
+   "id": 172,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "5400.00",
+   "referenceColumn": "633700000267",
+   "text": "ASHA NAIR",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "NAME"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "AMOUNT"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000267"
+   }
+  },
+  {
+   "id": 173,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000268",
+   "text": "ASHA NAIR AND ESHA GUPTA",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "NAME"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "NAME"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000268"
+   }
+  },
+  {
+   "id": 174,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "UPI",
+    "LABEL_DASH",
+    "RELATIVE"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "8700.00",
+   "referenceColumn": "633700000269",
+   "text": "UPI/CR/633700000269/GITA BOSE/ABCD/gita@bank/A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000269"
+   }
+  },
+  {
+   "id": 175,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "many",
+   "date": "2026-12-10",
+   "amount": "2500.00",
+   "referenceColumn": "633700000270",
+   "text": "BY TRANSFER",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000270"
+   }
+  },
+  {
+   "id": 176,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "many",
+   "date": "2026-12-10",
+   "amount": "2500.00",
+   "referenceColumn": "633700000271",
+   "text": "DEV ANAND RAO",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-2",
+      "signs": [
+       "NAME"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000271"
+   }
+  },
+  {
+   "id": 177,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "many",
+   "date": "2026-12-10",
+   "amount": "2500.00",
+   "referenceColumn": "633700000272",
+   "text": "MAINT 2",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-2",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-2",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000272"
+   }
+  },
+  {
+   "id": 178,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "many",
+   "date": "2026-12-10",
+   "amount": "3100.00",
+   "referenceColumn": "633700000273",
+   "text": "BY TRANSFER",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-10",
+      "signs": [
+       "AMOUNT"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000273"
+   }
+  },
+  {
+   "id": 179,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "PART"
+   ],
+   "society": "towers",
+   "date": "2026-12-10",
+   "amount": "2000.00",
+   "referenceColumn": "633700000274",
+   "text": "BY TRANSFER",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000274"
+   }
+  },
+  {
+   "id": 180,
+   "group": "the amount and the name are never sure",
+   "kinds": [
+    "SAME_NUMBER_TWO_WINGS"
+   ],
+   "society": "towers",
+   "date": "2026-12-10",
+   "amount": "6000.00",
+   "referenceColumn": "633700000275",
+   "text": "MAINT 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000275"
+   }
+  },
+  {
+   "id": 181,
+   "group": "the amount never takes a sure sign away (AC-5.7)",
+   "kinds": [
+    "LABEL_DASH",
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "500.00",
+   "referenceColumn": "633700000276",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000276"
+   }
+  },
+  {
+   "id": 182,
+   "group": "the amount never takes a sure sign away (AC-5.7)",
+   "kinds": [
+    "LABEL_DASH",
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "0.01",
+   "referenceColumn": "633700000277",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000277"
+   }
+  },
+  {
+   "id": 183,
+   "group": "the amount never takes a sure sign away (AC-5.7)",
+   "kinds": [
+    "LABEL_DASH",
+    "OVER"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "9999999.99",
+   "referenceColumn": "633700000278",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000278"
+   }
+  },
+  {
+   "id": 184,
+   "group": "the amount never takes a sure sign away (AC-5.7)",
+   "kinds": [
+    "LABEL_DASH",
+    "OVER"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "5000.00",
+   "referenceColumn": "633700000279",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000279"
+   }
+  },
+  {
+   "id": 185,
+   "group": "the amount never takes a sure sign away (AC-5.7)",
+   "kinds": [
+    "LABEL_DASH",
+    "OVER"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "5000.00",
+   "referenceColumn": "633700000280",
+   "text": "MAINT A-201",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-201",
+    "signs": [
+     {
+      "flat": "A-201",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000280"
+   }
+  },
+  {
+   "id": 186,
+   "group": "the amount never takes a sure sign away (AC-5.7)",
+   "kinds": [
+    "BILL",
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "600.00",
+   "referenceColumn": "633700000281",
+   "text": "BILL 2026-27/000201 PART",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000281"
+   }
+  },
+  {
+   "id": 187,
+   "group": "two flats",
+   "kinds": [
+    "ONE_PAYER_TWO_FLATS",
+    "UPI"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "7000.00",
+   "referenceColumn": "633700000282",
+   "text": "UPI/CR/633700000282/DEEPA N/ABCD/deepa@bank/A-302 B-302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000282"
+   }
+  },
+  {
+   "id": 188,
+   "group": "two flats",
+   "kinds": [
+    "ONE_PAYER_TWO_FLATS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "3300.00",
+   "referenceColumn": "633700000283",
+   "text": "A-101 AND A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000283"
+   }
+  },
+  {
+   "id": 189,
+   "group": "two flats",
+   "kinds": [
+    "ONE_PAYER_TWO_FLATS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "3300.00",
+   "referenceColumn": "633700000284",
+   "text": "A101+A102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000284"
+   }
+  },
+  {
+   "id": 190,
+   "group": "two flats",
+   "kinds": [
+    "ONE_PAYER_TWO_FLATS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "3300.00",
+   "referenceColumn": "633700000285",
+   "text": "A-101/A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000285"
+   }
+  },
+  {
+   "id": 191,
+   "group": "two flats",
+   "kinds": [
+    "ONE_PAYER_TWO_FLATS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "3300.00",
+   "referenceColumn": "633700000286",
+   "text": "C-12, B-101, A-101, C-5",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000286"
+   }
+  },
+  {
+   "id": 192,
+   "group": "two flats",
+   "kinds": [
+    "ONE_PAYER_TWO_FLATS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "3300.00",
+   "referenceColumn": "633700000287",
+   "text": "B-101 B101 A-101 B/101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000287"
+   }
+  },
+  {
+   "id": 193,
+   "group": "two flats",
+   "kinds": [
+    "ONE_PAYER_TWO_FLATS",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "3300.00",
+   "referenceColumn": "633700000288",
+   "text": "UPI/CR/633700000288/SOMEBODY/ABCD/two@bank/NOV",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "REMEMBERED_SEVERAL"
+      ]
+     },
+     {
+      "flat": "B-102",
+      "signs": [
+       "REMEMBERED_SEVERAL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000288"
+   }
+  },
+  {
+   "id": 194,
+   "group": "two flats",
+   "kinds": [
+    "ONE_PAYER_TWO_FLATS",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "2100.00",
+   "referenceColumn": "633700000289",
+   "text": "UPI/CR/633700000289/SOMEBODY/ABCD/two@bank/NOV",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "AMOUNT",
+       "REMEMBERED_SEVERAL"
+      ]
+     },
+     {
+      "flat": "B-102",
+      "signs": [
+       "REMEMBERED_SEVERAL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000289"
+   }
+  },
+  {
+   "id": 195,
+   "group": "two flats",
+   "kinds": [
+    "ONE_PAYER_TWO_FLATS",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000290",
+   "text": "UPI/CR/633700000290/SOMEBODY/ABCD/two@bank/B-102",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-102",
+    "signs": [
+     {
+      "flat": "B-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000290"
+   }
+  },
+  {
+   "id": 196,
+   "group": "two flats",
+   "kinds": [
+    "ONE_PAYER_TWO_FLATS",
+    "NEFT"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000291",
+   "text": "NEFT/633700000291/GLOBAL TRADERS/ABCD",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-201",
+      "signs": [
+       "REMEMBERED_SEVERAL"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "REMEMBERED_SEVERAL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000291"
+   }
+  },
+  {
+   "id": 197,
+   "group": "remembered payers",
+   "kinds": [
+    "RELATIVE",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1200.00",
+   "referenceColumn": "633700000292",
+   "text": "UPI/CR/633700000292/ROHAN N/ABCD/son@bank/JAN",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000292"
+   }
+  },
+  {
+   "id": 198,
+   "group": "remembered payers",
+   "kinds": [
+    "RELATIVE",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000293",
+   "text": "UPI/CR/633700000293/ROHAN N/ABCD/SON@BANK/JAN",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000293"
+   }
+  },
+  {
+   "id": 199,
+   "group": "remembered payers",
+   "kinds": [
+    "RELATIVE",
+    "UPI",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000294",
+   "text": "UPI/CR/633700000294/ROHAN N/ABCD/son@bank/A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000294"
+   }
+  },
+  {
+   "id": 200,
+   "group": "remembered payers",
+   "kinds": [
+    "RELATIVE",
+    "UPI",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000295",
+   "text": "UPI/CR/633700000295/ROHAN N/ABCD/son@bank/B-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000295"
+   }
+  },
+  {
+   "id": 201,
+   "group": "remembered payers",
+   "kinds": [
+    "RELATIVE",
+    "UPI",
+    "BILL"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000296",
+   "text": "UPI/CR/633700000296/ROHAN N/ABCD/son@bank/2026-27/000202",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "A-102",
+      "signs": [
+       "BILL_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000296"
+   }
+  },
+  {
+   "id": 202,
+   "group": "remembered payers",
+   "kinds": [
+    "RELATIVE",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000297",
+   "text": "UPI/CR/633700000297/ROHAN N/ABCD/son@bankx/JAN",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000297"
+   }
+  },
+  {
+   "id": 203,
+   "group": "remembered payers",
+   "kinds": [
+    "RELATIVE",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000298",
+   "text": "UPI/CR/633700000298/ROHAN N/ABCD/my.son@bank/JAN",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000298"
+   }
+  },
+  {
+   "id": 204,
+   "group": "remembered payers",
+   "kinds": [
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000299",
+   "text": "UPI/CR/633700000299/SOMEBODY/ABCD/old@bank/JAN",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-202",
+      "signs": [
+       "REMEMBERED_OLD"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000299"
+   }
+  },
+  {
+   "id": 205,
+   "group": "remembered payers",
+   "kinds": [
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "7600.00",
+   "referenceColumn": "633700000300",
+   "text": "UPI/CR/633700000300/SOMEBODY/ABCD/old@bank/JAN",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-202",
+      "signs": [
+       "AMOUNT",
+       "REMEMBERED_OLD"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000300"
+   }
+  },
+  {
+   "id": 206,
+   "group": "remembered payers",
+   "kinds": [
+    "UPI",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000301",
+   "text": "UPI/CR/633700000301/SOMEBODY/ABCD/old@bank/A-102",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-102",
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000301"
+   }
+  },
+  {
+   "id": 207,
+   "group": "remembered payers",
+   "kinds": [
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000302",
+   "text": "UPI/CR/633700000302/SOMEBODY/ABCD/same.day@bank/JAN",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-101",
+    "signs": [
+     {
+      "flat": "C-101",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000302"
+   }
+  },
+  {
+   "id": 208,
+   "group": "remembered payers",
+   "kinds": [
+    "RELATIVE",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000303",
+   "text": "UPI/CR/633700000303/PRAKASH NAIR/ABCD/new@bank/JAN",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "REMEMBERED_NAME"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000303"
+   }
+  },
+  {
+   "id": 209,
+   "group": "remembered payers",
+   "kinds": [
+    "RELATIVE",
+    "IMPS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000304",
+   "text": "IMPS/633700000304/Prakash Nair/ABCD",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "REMEMBERED_NAME"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000304"
+   }
+  },
+  {
+   "id": 210,
+   "group": "remembered payers",
+   "kinds": [
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000305",
+   "text": "UPI/CR/633700000305/OLD TENANT/ABCD/new@bank/JAN",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-202",
+      "signs": [
+       "REMEMBERED_OLD"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000305"
+   }
+  },
+  {
+   "id": 211,
+   "group": "remembered payers",
+   "kinds": [
+    "RELATIVE",
+    "NEFT"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000306",
+   "text": "PRAKASH NAIR BY NEFT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000306"
+   }
+  },
+  {
+   "id": 212,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "777.00",
+   "referenceColumn": "633700009001",
+   "text": "UPI/CR/633700009001/SOMEBODY/ABCD/some@bank/A-102",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_REFERENCE",
+     "receipt": "R/2026-27/000031"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700009001"
+   }
+  },
+  {
+   "id": 213,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "NEFT"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "777.00",
+   "referenceColumn": "633700009001",
+   "text": "NEFT CR 633700009001 SOMEBODY",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_REFERENCE",
+     "receipt": "R/2026-27/000031"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700009001"
+   }
+  },
+  {
+   "id": 214,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "NEFT",
+    "ONE_PAYER_TWO_FLATS"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1500.00",
+   "referenceColumn": "633700009002",
+   "text": "NEFT CR 633700009002 SOMEBODY",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_REFERENCE",
+     "receipt": "R/2026-27/000032"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700009002"
+   }
+  },
+  {
+   "id": 215,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "NEFT"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1000.00",
+   "referenceColumn": "633700009002",
+   "text": "NEFT CR 633700009002 SOMEBODY",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "REFERENCE_OTHER_AMOUNT",
+     "receipt": "R/2026-27/000032"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700009002"
+   }
+  },
+  {
+   "id": 216,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "NEFT",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "778.00",
+   "referenceColumn": "633700009001",
+   "text": "NEFT CR 633700009001 SOMEBODY A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "REFERENCE_OTHER_AMOUNT",
+     "receipt": "R/2026-27/000031"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700009001"
+   }
+  },
+  {
+   "id": 217,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "NEFT"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "777.00",
+   "referenceColumn": "633700009001",
+   "text": "NEFT CR 633700009001 SOMEBODY B-101",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_REFERENCE",
+     "receipt": "R/2026-27/000031"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700009001"
+   }
+  },
+  {
+   "id": 218,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "CHEQUE"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "650.00",
+   "referenceColumn": "004512",
+   "text": "CHQ DEP 004512",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "CHEQUE_NUMBER",
+     "receipt": "R/2026-27/000034"
+    },
+    "kind": "CHEQUE",
+    "reference": "004512"
+   }
+  },
+  {
+   "id": 219,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "CHEQUE"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "650.00",
+   "referenceColumn": null,
+   "text": "CLG 004512 B-201",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "CHEQUE_NUMBER",
+     "receipt": "R/2026-27/000034"
+    },
+    "kind": "CHEQUE",
+    "reference": null
+   }
+  },
+  {
+   "id": 220,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "CHEQUE"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "651.00",
+   "referenceColumn": null,
+   "text": "CLG 004512 B-201",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-201",
+    "signs": [
+     {
+      "flat": "B-201",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "CHEQUE",
+    "reference": null
+   }
+  },
+  {
+   "id": 221,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "CHEQUE"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "650.00",
+   "referenceColumn": null,
+   "text": "CLG 1004512",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "CHEQUE",
+    "reference": null
+   }
+  },
+  {
+   "id": 222,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "CHEQUE"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "650.00",
+   "referenceColumn": null,
+   "text": "CLG 004513",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "CHEQUE",
+    "reference": null
+   }
+  },
+  {
+   "id": 223,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "888.00",
+   "referenceColumn": "633700000307",
+   "text": "MAINT C-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "SAME_FLAT_AMOUNT_NEAR",
+     "receipt": "R/2026-27/000035"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000307"
+   }
+  },
+  {
+   "id": 224,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-04",
+   "amount": "888.00",
+   "referenceColumn": "633700000308",
+   "text": "MAINT C-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "SAME_FLAT_AMOUNT_NEAR",
+     "receipt": "R/2026-27/000035"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000308"
+   }
+  },
+  {
+   "id": 225,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-11",
+   "amount": "888.00",
+   "referenceColumn": "633700000309",
+   "text": "MAINT C-102",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-102",
+    "signs": [
+     {
+      "flat": "C-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000309"
+   }
+  },
+  {
+   "id": 226,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-03",
+   "amount": "888.00",
+   "referenceColumn": "633700000310",
+   "text": "MAINT C-102",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-102",
+    "signs": [
+     {
+      "flat": "C-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000310"
+   }
+  },
+  {
+   "id": 227,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "888.01",
+   "referenceColumn": "633700000311",
+   "text": "MAINT C-102",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-102",
+    "signs": [
+     {
+      "flat": "C-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000311"
+   }
+  },
+  {
+   "id": 228,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "888.00",
+   "referenceColumn": "633700000312",
+   "text": "MAINT B-102",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-102",
+    "signs": [
+     {
+      "flat": "B-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000312"
+   }
+  },
+  {
+   "id": 229,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "888.00",
+   "referenceColumn": "633700000313",
+   "text": "JATIN MEHTA",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-102",
+      "signs": [
+       "NAME"
+      ]
+     }
+    ],
+    "known": {
+     "why": "SAME_FLAT_AMOUNT_NEAR",
+     "receipt": "R/2026-27/000035"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000313"
+   }
+  },
+  {
+   "id": 230,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "444.00",
+   "referenceColumn": "633700000314",
+   "text": "MAINT A-201",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-201",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": {
+     "why": "SAME_FLAT_AMOUNT_NEAR",
+     "receipt": "R/2026-27/000036"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700000314"
+   }
+  },
+  {
+   "id": 231,
+   "group": "already in the books (US-4)",
+   "kinds": [
+    "TYPED_BEFORE",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "888.00",
+   "referenceColumn": "633700009004",
+   "text": "UPI/CR/633700009004/JATIN MEHTA/ABCD/j@bank/C-102",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_REFERENCE",
+     "receipt": "R/2026-27/000035"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700009004"
+   }
+  },
+  {
+   "id": 232,
+   "group": "dates that are not allowed (AC-3.6); today is 2026-12-15",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-16",
+   "amount": "1234.00",
+   "referenceColumn": "633700000315",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "DATE_NOT_ALLOWED",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000315"
+   }
+  },
+  {
+   "id": 233,
+   "group": "dates that are not allowed (AC-3.6); today is 2026-12-15",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-15",
+   "amount": "1234.00",
+   "referenceColumn": "633700000316",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000316"
+   }
+  },
+  {
+   "id": 234,
+   "group": "dates that are not allowed (AC-3.6); today is 2026-12-15",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2025-12-15",
+   "amount": "1234.00",
+   "referenceColumn": "633700000317",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000317"
+   }
+  },
+  {
+   "id": 235,
+   "group": "dates that are not allowed (AC-3.6); today is 2026-12-15",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2025-12-14",
+   "amount": "1234.00",
+   "referenceColumn": "633700000318",
+   "text": "MAINT A-101",
+   "expected": {
+    "state": "DATE_NOT_ALLOWED",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000318"
+   }
+  },
+  {
+   "id": 236,
+   "group": "dates that are not allowed (AC-3.6); today is 2026-12-15",
+   "kinds": [
+    "TYPED_BEFORE",
+    "NEFT"
+   ],
+   "society": "hill",
+   "date": "2025-12-14",
+   "amount": "777.00",
+   "referenceColumn": "633700009001",
+   "text": "NEFT CR 633700009001",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_REFERENCE",
+     "receipt": "R/2026-27/000031"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700009001"
+   }
+  },
+  {
+   "id": 237,
+   "group": "two equal lines on one day, without a reference",
+   "kinds": [
+    "EQUAL_LINES",
+    "LABEL_NO_DASH"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1000.00",
+   "referenceColumn": null,
+   "text": "BY TRANSFER MAINT A301",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-301",
+    "signs": [
+     {
+      "flat": "A-301",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": null
+   }
+  },
+  {
+   "id": 238,
+   "group": "two equal lines on one day, without a reference",
+   "kinds": [
+    "EQUAL_LINES",
+    "LABEL_NO_DASH"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1000.00",
+   "referenceColumn": null,
+   "text": "BY TRANSFER MAINT A301",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-301",
+    "signs": [
+     {
+      "flat": "A-301",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": null
+   }
+  },
+  {
+   "id": 239,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "CHEQUE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "3500.00",
+   "referenceColumn": "004512",
+   "text": "CHQ DEP 004512",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-301",
+      "signs": [
+       "AMOUNT"
+      ]
+     },
+     {
+      "flat": "A-302",
+      "signs": [
+       "AMOUNT"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "AMOUNT"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "CHEQUE",
+    "reference": "004512"
+   }
+  },
+  {
+   "id": 240,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "CHEQUE"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "004513",
+   "text": "MICR CLEARING 004513 A-302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "CHEQUE",
+    "reference": "004513"
+   }
+  },
+  {
+   "id": 241,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "CASH"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "2000.00",
+   "referenceColumn": null,
+   "text": "CASH DEP BRANCH 0001",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "CASH",
+    "reference": null
+   }
+  },
+  {
+   "id": 242,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "CASH"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "3500.00",
+   "referenceColumn": null,
+   "text": "CASH DEP CDM A-302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "CASH",
+    "reference": null
+   }
+  },
+  {
+   "id": 243,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "CASH"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": null,
+   "text": "CASHBACK OFFER",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": null
+   }
+  },
+  {
+   "id": 244,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "INTEREST"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "812.00",
+   "referenceColumn": null,
+   "text": "INT.PD 01-09-2026 TO 30-11-2026",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": null
+   }
+  },
+  {
+   "id": 245,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "INTEREST"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "812.00",
+   "referenceColumn": null,
+   "text": "CREDIT INTEREST CAPITALISED",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": null
+   }
+  },
+  {
+   "id": 246,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "GATEWAY"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "9840.50",
+   "referenceColumn": "PGS20261211",
+   "text": "PAYMENT GATEWAY SETTLEMENT 11DEC",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "PGS20261211"
+   }
+  },
+  {
+   "id": 247,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "GATEWAY"
+   ],
+   "society": "sample",
+   "date": "2026-12-10",
+   "amount": "9840.50",
+   "referenceColumn": null,
+   "text": "GATEWAY PAYOUT SETL0000001 302 ORDERS",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": null
+   }
+  },
+  {
+   "id": 248,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "15000.00",
+   "referenceColumn": "633700000319",
+   "text": "HALL RENT WEDDING",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000319"
+   }
+  },
+  {
+   "id": 249,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000320",
+   "text": "<b>A-101</b>",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000320"
+   }
+  },
+  {
+   "id": 250,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000321",
+   "text": "=A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000321"
+   }
+  },
+  {
+   "id": 251,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000322",
+   "text": "रखरखाव A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000322"
+   }
+  },
+  {
+   "id": 252,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000323",
+   "text": "रखरखाव डिसेंबर",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000323"
+   }
+  },
+  {
+   "id": 253,
+   "group": "cheque, cash, interest, pay-out of a gateway and other money",
+   "kinds": [
+    "PART"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000324",
+   "text": "",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000324"
+   }
+  },
+  {
+   "id": 254,
+   "group": "without a reference column: the reference stands in the text",
+   "kinds": [
+    "UPI",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": null,
+   "text": "UPI/CR/633700000777/SOMEBODY/ABCD/some@bank/A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000777"
+   }
+  },
+  {
+   "id": 255,
+   "group": "without a reference column: the reference stands in the text",
+   "kinds": [
+    "NEFT",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": null,
+   "text": "NEFT CR ABCDN52026120400009 SOMEBODY B-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-101",
+    "signs": [
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "ABCDN52026120400009"
+   }
+  },
+  {
+   "id": 256,
+   "group": "without a reference column: the reference stands in the text",
+   "kinds": [
+    "TYPED_BEFORE",
+    "UPI"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "777.00",
+   "referenceColumn": null,
+   "text": "UPI/CR/633700009001/SOMEBODY/ABCD/some@bank",
+   "expected": {
+    "state": "ALREADY_RECORDED",
+    "flat": null,
+    "signs": [],
+    "known": {
+     "why": "SAME_REFERENCE",
+     "receipt": "R/2026-27/000031"
+    },
+    "kind": "TRANSFER",
+    "reference": "633700009001"
+   }
+  },
+  {
+   "id": 257,
+   "group": "without a reference column: the reference stands in the text",
+   "kinds": [
+    "UPI",
+    "LABEL_DASH"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": null,
+   "text": "UPI/CR/SOMEBODY/ABCD/shop555000000001@bank/A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": null
+   }
+  },
+  {
+   "id": 258,
+   "group": "without a reference column: the reference stands in the text",
+   "kinds": [
+    "DIGITS_IN_REFERENCE"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": null,
+   "text": "TRANSFER 20261204 MAINT",
+   "expected": {
+    "state": "NO_MATCH",
+    "flat": null,
+    "signs": [],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": null
+   }
+  }
+ ]
+}
