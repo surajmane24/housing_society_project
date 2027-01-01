@@ -1,5 +1,5 @@
 {
- "note": "Made-up lines of bank statements with the right answer, written before the matcher existed (F-012.1 AC-12.1 to AC-12.4). Nothing comes from a real statement. An answer is changed only when the rule changes, never to make a test green. The answers 24, 207, 212, 213, 214, 217, 236 and 256 changed with the rule of design section 13 (2027-01-01); the cases from 264 on and those changes were written before that rule was built.",
+ "note": "Made-up lines of bank statements with the right answer, written before the matcher existed (F-012.1 AC-12.1 to AC-12.4). Nothing comes from a real statement. An answer is changed only when the rule changes, never to make a test green. The answers 24, 207, 212, 213, 214, 217, 236 and 256 changed with the rule of design section 13 (2027-01-01); the cases from 264 on and those changes were written before that rule was built. The cases from 308 on belong to design section 14.4 and were written before its rule was built; no older answer changed with them.",
  "today": "2026-12-15",
  "societies": {
   "sample": {
@@ -9295,6 +9295,662 @@
     "known": null,
     "kind": "TRANSFER",
     "reference": "633700000435"
+   }
+  },
+  {
+   "id": 308,
+   "group": "a short form glued to a number is an account or a person, no flat (design 14.4, Y-1)",
+   "kinds": [
+    "SHORT_FORM_GLUED"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000436",
+   "text": "TRF FROM A/C101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000436"
+   }
+  },
+  {
+   "id": 309,
+   "group": "a short form glued to a number is an account or a person, no flat (design 14.4, Y-1)",
+   "kinds": [
+    "SHORT_FORM_GLUED"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000437",
+   "text": "BY TRANSFER A/C1204",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-1204",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000437"
+   }
+  },
+  {
+   "id": 310,
+   "group": "a short form glued to a number is an account or a person, no flat (design 14.4, Y-1)",
+   "kinds": [
+    "SHORT_FORM_GLUED"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000438",
+   "text": "BY TRANSFER S/B302 MAINT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000438"
+   }
+  },
+  {
+   "id": 311,
+   "group": "a short form glued to a number is an account or a person, no flat (design 14.4, Y-1)",
+   "kinds": [
+    "SHORT_FORM_GLUED",
+    "NEFT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000439",
+   "text": "NEFT A/C B 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000439"
+   }
+  },
+  {
+   "id": 312,
+   "group": "a short form glued to a number is an account or a person, no flat (design 14.4, Y-1)",
+   "kinds": [
+    "SHORT_FORM_GLUED"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000440",
+   "text": "TRF A/C 55 C-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "C-101",
+    "signs": [
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000440"
+   }
+  },
+  {
+   "id": 313,
+   "group": "a short form glued to a number is an account or a person, no flat (design 14.4, Y-1)",
+   "kinds": [
+    "SHORT_FORM_GLUED"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000441",
+   "text": "MAINT C/O A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000441"
+   }
+  },
+  {
+   "id": 314,
+   "group": "a short form glued to a number is an account or a person, no flat (design 14.4, Y-1)",
+   "kinds": [
+    "SHORT_FORM_GLUED"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000442",
+   "text": "PAID BY S/O B 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000442"
+   }
+  },
+  {
+   "id": 315,
+   "group": "a dot behind an initial is no border (design 14.4, Y-2)",
+   "kinds": [
+    "INITIAL_DOT",
+    "NEFT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000443",
+   "text": "NEFT CR RAO M. B 302 MAINT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000443"
+   }
+  },
+  {
+   "id": 316,
+   "group": "a dot behind an initial is no border (design 14.4, Y-2)",
+   "kinds": [
+    "INITIAL_DOT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000444",
+   "text": "SUNIL M.B 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000444"
+   }
+  },
+  {
+   "id": 317,
+   "group": "a dot behind an initial is no border (design 14.4, Y-2)",
+   "kinds": [
+    "INITIAL_DOT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000445",
+   "text": "TRF A.C 101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000445"
+   }
+  },
+  {
+   "id": 318,
+   "group": "a dot behind an initial is no border (design 14.4, Y-2)",
+   "kinds": [
+    "INITIAL_DOT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000446",
+   "text": "FLAT NO. B 302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-302",
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000446"
+   }
+  },
+  {
+   "id": 319,
+   "group": "a dot behind an initial is no border (design 14.4, Y-2)",
+   "kinds": [
+    "INITIAL_DOT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000447",
+   "text": "MAINT. B 302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-302",
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000447"
+   }
+  },
+  {
+   "id": 320,
+   "group": "a number in front of a label is money for two flats (design 14.4, Y-3)",
+   "kinds": [
+    "NUMBER_BEFORE_LABEL"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000448",
+   "text": "101 & A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000448"
+   }
+  },
+  {
+   "id": 321,
+   "group": "a number in front of a label is money for two flats (design 14.4, Y-3)",
+   "kinds": [
+    "NUMBER_BEFORE_LABEL"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000449",
+   "text": "101, A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000449"
+   }
+  },
+  {
+   "id": 322,
+   "group": "a number in front of a label is money for two flats (design 14.4, Y-3)",
+   "kinds": [
+    "NUMBER_BEFORE_LABEL"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000450",
+   "text": "101 AND A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000450"
+   }
+  },
+  {
+   "id": 323,
+   "group": "a number in front of a label is money for two flats (design 14.4, Y-3)",
+   "kinds": [
+    "NUMBER_BEFORE_LABEL"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000451",
+   "text": "101 + A-102",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000451"
+   }
+  },
+  {
+   "id": 324,
+   "group": "a number in front of a label is money for two flats (design 14.4, Y-3)",
+   "kinds": [
+    "NUMBER_BEFORE_LABEL"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000452",
+   "text": "999 & A-102",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-102",
+    "signs": [
+     {
+      "flat": "A-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000452"
+   }
+  },
+  {
+   "id": 325,
+   "group": "the flat of a sure sign is suggested first (design 14.4, Y-4)",
+   "kinds": [
+    "SURE_FIRST"
+   ],
+   "society": "hill",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000453",
+   "text": "C-102 & 101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-102",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     },
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000453"
+   }
+  },
+  {
+   "id": 326,
+   "group": "known limits (design 14.4)",
+   "kinds": [
+    "KNOWN_LIMIT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000454",
+   "text": "A-101 102",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000454"
+   }
+  },
+  {
+   "id": 327,
+   "group": "known limits (design 14.4)",
+   "kinds": [
+    "KNOWN_LIMIT"
+   ],
+   "society": "again",
+   "date": "2026-12-10",
+   "amount": "1240.00",
+   "referenceColumn": "633700000455",
+   "text": "SUNIL M B302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-302",
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000455"
    }
   }
  ]
