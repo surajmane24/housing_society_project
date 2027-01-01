@@ -8,8 +8,9 @@ import { useTranslation } from 'react-i18next';
 import { PlainLine, PlainText, WholeDates } from '@/components/text/PlainText';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { handOverPayment } from '@/lib/paymentHandOver';
 import {
-  chequeFormLink,
+  chequeForm,
   effectCountsOthers,
   isDivided,
   isOpen,
@@ -349,7 +350,11 @@ export function ActionsCell({ line, ask, send, locked }: CellProps) {
         <>
           {line.kind === 'CHEQUE' && flat?.label && (
             <Link
-              href={chequeFormLink(line, flat.id)}
+              href={`/dues/${flat.id}/pay`}
+              onClick={(e) => {
+                // opened in another tab the form is empty (Q31); then nothing may wait in this one
+                if (!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) handOverPayment(flat.id, chequeForm(line));
+              }}
               aria-label={`${t('statements.line.recordCheque')}: ${nameOf(line)}`}
               className={buttonVariants({ size: 'sm' })}
             >

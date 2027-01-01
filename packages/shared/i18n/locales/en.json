@@ -2860,7 +2860,7 @@
       "title": "Recording",
       "stoppedTitle": "The recording stopped",
       "finishedTitle": "The recording is finished",
-      "keepOpen": "Please keep this page open until it is finished.",
+      "keepOpen": "Keep this page open until it is finished. If you leave it, the recording stops. What is recorded stays, and \"Record\" goes on with the rest.",
       "failedLines": "{{count}} lines could not be recorded. They are still open, and the reason stands on each of them.",
       "failedLines_one": "{{count}} line could not be recorded. It is still open, and the reason stands on it.",
       "changedLines_one": "{{count}} line was changed during the run and was not recorded. Look at it and record again.",

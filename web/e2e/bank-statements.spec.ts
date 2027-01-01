@@ -234,6 +234,49 @@ for (const size of [
   });
 }
 
+/** Uploads the sample and gives its cheque (row 14) to A-301. */
+async function chequeWithItsFlat(page: Page) {
+  await page.goto('/bank-statements/upload');
+  await page.getByLabel(/Statement from the bank/).setInputFiles({ ...EXCEL, buffer: sampleFile('xlsx') });
+  await button(page, 'Use these columns').click();
+  await button(page, 'Continue').click();
+  await page.waitForURL(/\/bank-statements\/[0-9a-f-]{36}$/);
+  await openTab(page, 'CHECK', 5);
+  await button(row(page, 14), /^Choose A-301/).click();
+  await expect(page.getByTestId('tab-MATCHED')).toContainText('6');
+  await openTab(page, 'MATCHED', 6);
+}
+
+test('a cheque fills the payment form inside the tab, and no address holds or fills it (A-12)', async ({ page }) => {
+  await chequeWithItsFlat(page);
+  const form = `/dues/${flatId('A-301')}/pay`;
+  const addresses: string[] = [];
+  page.on('framenavigated', (frame) => addresses.push(frame.url()));
+  page.on('request', (request) => addresses.push(request.url()));
+  await row(page, 14)
+    .getByRole('link', { name: /^Record cheque/ })
+    .filter({ visible: true })
+    .click();
+  await page.waitForURL((url) => url.pathname === form);
+  await expect(page.getByLabel('Amount')).toHaveValue('3500.00');
+  await expect(page.getByLabel('Received on')).toHaveValue(sampleDay(6));
+  await expect(page.getByLabel('Mode')).toHaveValue('CHEQUE');
+  await expect(page.getByLabel('Cheque number')).toHaveValue('004512');
+  await expect(page.getByLabel('Cheque date')).toHaveValue('');
+  expect(new URL(page.url()).search).toBe('');
+  expect(addresses.filter((a) => /004512|3500\.00|CHEQUE/.test(a))).toEqual([]);
+  expect(await page.evaluate(() => window.sessionStorage.length)).toBe(0);
+
+  await page.reload();
+  await expect(page.getByLabel('Received from')).toHaveValue('Vijay Kulkarni');
+  await expect(page.getByLabel('Amount')).toHaveValue('');
+  await page.goto(`${form}?amount=3500.00&receivedOn=${sampleDay(6)}&mode=CHEQUE&chequeNumber=004512`);
+  await expect(page.getByLabel('Received from')).toHaveValue('Vijay Kulkarni');
+  await expect(page.getByLabel('Amount')).toHaveValue('');
+  await expect(page.getByLabel('Mode')).toHaveValue('UPI');
+  expect(sql('SELECT count(*) FROM payment')).toBe('0');
+});
+
 /** What has the focus: its name, and whether one can see that it has it. */
 const focused = (page: Page) =>
   page.evaluate(() => {

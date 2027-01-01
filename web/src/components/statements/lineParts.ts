@@ -1,5 +1,6 @@
 import type { StatementLine, StatementLineState, StatementTab } from '@hsp/shared/api';
 import { paise } from '@hsp/shared/validation';
+import type { HandedOver } from '@/lib/paymentHandOver';
 
 /** What a person can ask for in a dialog about one line. */
 export type LineDialogKind = 'flat' | 'split' | 'reference' | 'name' | 'aside';
@@ -40,9 +41,10 @@ const TAB_OF: Record<StatementLineState, StatementTab> = {
 };
 export const tabOf = (line: StatementLine) => TAB_OF[line.state];
 
-/** The form "Record payment" with what the statement says of a cheque (AC-6.5); the cheque date and the bank are not in it. */
-export function chequeFormLink(line: StatementLine, flatId: string): string {
-  const values = new URLSearchParams({ amount: line.openAmount, receivedOn: line.date, mode: 'CHEQUE' });
-  if (line.chequeNumber) values.set('chequeNumber', line.chequeNumber);
-  return `/dues/${flatId}/pay?${values.toString()}`;
-}
+/** What the statement says of a cheque, for the form "Record payment" (AC-6.5); the cheque date and the bank are not in it. */
+export const chequeForm = (line: StatementLine): HandedOver => ({
+  amount: line.openAmount,
+  receivedOn: line.date,
+  mode: 'CHEQUE',
+  ...(line.chequeNumber ? { chequeNumber: line.chequeNumber } : {}),
+});

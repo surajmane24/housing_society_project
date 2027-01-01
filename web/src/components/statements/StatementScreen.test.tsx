@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeServer, json, problem, renderApp } from '@/test/renderApp';
@@ -370,14 +370,24 @@ describe('one statement (S-65): what a person decides', () => {
     );
   });
 
-  it('a cheque has no tick and no split, but the filled payment form as soon as its flat is known (AC-6.5)', async () => {
+  it('a cheque has no tick and no split, but the payment form as soon as its flat is known; its values stay out of the address (AC-6.5, A-12)', async () => {
     const cheque = { kind: 'CHEQUE', mode: 'CHEQUE', chequeNumber: '004512', ticked: false, needs: [] };
     open({ MATCHED: [line(1, cheque)], CHECK: [checkLine(2, cheque)] });
     const link = (await screen.findAllByRole('link', { name: /^Record cheque/ }))[0]!;
-    expect(link).toHaveAttribute(
-      'href',
-      `/dues/${flat(1, '').id}/pay?amount=3500.00&receivedOn=2026-12-03&mode=CHEQUE&chequeNumber=004512`,
-    );
+    expect(link).toHaveAttribute('href', `/dues/${flat(1, '').id}/pay`);
+    expect(window.sessionStorage.length).toBe(0);
+    // in a new tab the form opens empty (Q31), so nothing is left behind in this one
+    fireEvent.click(link, { ctrlKey: true });
+    expect(window.sessionStorage.length).toBe(0);
+    fireEvent.click(link);
+    expect(JSON.parse(window.sessionStorage.getItem('hsp.paymentForm') ?? '')).toEqual({
+      flatId: flat(1, '').id,
+      amount: '3500.00',
+      receivedOn: '2026-12-03',
+      mode: 'CHEQUE',
+      chequeNumber: '004512',
+    });
+    window.sessionStorage.clear();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: /^(Divide|Change reference|Change name)/ })).toBeNull();
     await openTab('CHECK');
@@ -637,7 +647,7 @@ describe('one statement (S-65): the recording (US-7)', () => {
       { [START]: () => json(run(), 201), [NEXT]: () => new Promise<Response>((done) => (go = done)) },
     );
     await confirm();
-    await screen.findByText('Please keep this page open until it is finished.');
+    await screen.findByText(/^Keep this page open until it is finished\. If you leave it, the recording stops\./);
     expect(screen.getByRole('progressbar')).toHaveAttribute('max', '5');
     expect(await last(/^Divide/)).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Record' })).toBeNull();

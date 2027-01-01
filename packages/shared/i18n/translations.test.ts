@@ -36,3 +36,14 @@ describe.each([
     expect(devanagari).toBeGreaterThan(keys.size * 0.95);
   });
 });
+
+/** F-012.1 15.8: whoever records a statement is told that leaving the page stops it, loses nothing, and with which button it goes on. */
+it.each([
+  ['English', en],
+  ['Hindi', hi],
+  ['Marathi', mr],
+])('%s: "keep this page open" names the button that goes on', (_name, file) => {
+  const text = file.statements.run.keepOpen;
+  expect(text).toContain(`"${file.statements.record.button}"`);
+  expect(text.match(/[.।](?= |$)/g)).toHaveLength(3);
+});
