@@ -344,3 +344,38 @@ No Critical and no High finding. By ADR-008 nothing here blocks the sign-off. On
 
 ## ▶ START NEXT AGENT
 See the end of the note "security-tester → manager (final run)" in `HANDOFF.md`.
+
+# Part "Re-check of B-142": new advisories in `ws` and `glob`
+**Date:** 2027-01-01 · **Tested state:** `7875f8aa`, a finished install and build in an own copy, Node 24.24.0 · **Tester:** security-tester · Narrow check, not a repeat of the audit.
+
+## Verdict: PASS WITH RISKS
+No open Critical or High that can be reached in the product. For security, nothing in B-142 blocks the sign-off (ADR-008). Two Low points are new.
+
+## 1. The three questions
+| # | Question | Answer | Evidence |
+|---|---|---|---|
+| 1 | High or Critical left in the audit? | **No** | `pnpm audit --audit-level low`: "No known vulnerabilities found", 1,152 packages, no exception set. Installed: `ws` 7.5.16 and 8.23.4, `glob` 15.0.20, `path-scurry` 4.1.8, no older one beside them. Their checksums in the lock file are the ones of the npm registry. Difference of the lock file read in full: only these packages, `minipass` gone; no install script in them |
+| 2 | Do the packages `ws` or `glob` reach the shipped web or phone app? | **No** | Phone: no file of them among the 1,633 (Android) and 1,639 (iOS) sources of the exported bundles. Web: no built file list names them, and none of the 654 built JavaScript files for browser and server has code of `ws` |
+| 3 | The copy of `ws` inside Next.js 16.5.1 | **Weak version, not reachable in production** | Section 2 |
+
+## 2. The copy inside Next.js
+- **Version:** 8.2.3, from the package list of Next.js for 16.5.1. The copy itself carries no number. By that version both advisories of 2026-12-31 cover it (GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w), and so do older ones, five of them High. The second one needs compression, which Next.js leaves off for its development connection.
+- **Production: not loaded, not reachable.** Both ways to start were run with a recorder for loaded modules: `next start`, and the start call that the stand-alone server makes. Six addresses were asked for a WebSocket: none was opened, and the copy was never loaded. In the code only the development part uses it as a server. The one other place takes it as a client, only if Node has no `WebSocket` of its own; Node 24 has one, and our code opens none.
+- **`next dev`: loaded and reachable.** The same recorder saw it load, and a connection was opened. Pages of other websites are refused by their origin. A program in the same network is not, because `next dev` listens on all network addresses by default.
+- **A newer Next.js does not help yet.** 16.5.3 (latest) and 16.6.0-canary.41 carry the identical file. An override cannot change it.
+
+## 3. Findings
+| ID | Severity | Finding | Recommended |
+|---|---|---|---|
+| SEC-B142-1 | **Low** (published as High) | Somebody in the same network can make the development server of a developer hang or stop. No data of residents and no server of ours is touched | Let `next dev` listen on the own computer only; take the Next.js release that renews the copy. Until then keep production on Node 24 and never run `next dev` on a server |
+| SEC-B142-2 | **Low** | The production web server neither answers nor closes a request for a WebSocket on an address it does not know; still open after 6 s. Such connections can pile up. No crash and no data. By its settings our proxy ends them after 60 s; read, not tried | Refuse these requests at the proxy, together with the rest of SEC-G2-3 (B-120) |
+
+## 4. Not checked
+- The two weaknesses were not tried out against the copy; the judgement rests on its version and on whether it can be reached.
+- The real stand-alone image and the way through the proxy. The same start call was run on the normal build instead.
+- Copies inside test tools (Playwright, Vite, Vitest, React DevTools) and the copy of `glob` inside Next.js: seen, not judged. The audit cannot see any of them.
+- The app on a phone, and the CI run of this commit.
+- No automated test was added: the change has no code of ours.
+
+## ▶ START NEXT AGENT
+See the end of the note "security-tester → manager (B-142)" in `HANDOFF.md`.

@@ -35,7 +35,7 @@ Status values: `Pending` · `Running` · `Built` · `PASS` · `FAIL` · `Not run
 | 9 | tester, then security-tester | **Final run** (sections 7 and 7a) | **Tester part done** 2026-12-30: PASS WITH MINOR ISSUES (`04-test-report.md`, "Final run"): 121 of 121 criteria of batches 7 to 11 met; points 2, 3, 5 and 8 of 7a passed on the started server; point 6 partly, measured again on mains power the same day: **AC-B004.9 stays open for the architect** by the first condition of section 3 (one refusal at second 32; 7 of 192 refused, at gate G-1 7 of 191; the tester would keep D-37 with a corrected reason). **Architect 2026-12-30:** the acceptance of D-37 stays with a corrected reason and a corrected first condition, nothing to build (`02-design.md` section 17, and section 3 below); the Manager closes the item; the load test ran 15 minutes on battery, the run of 120 minutes was **stopped after 11 minutes** for lack of memory on the laptop, so P5, G1 and G2 are **not measured** (report, section 9). No Critical or Major defect. **Security tester part done** 2026-12-30: PASS WITH RISKS (`05-security-report.md`, "Final run"): no Critical, no High; points 1, 4 and 7 of 7a hold on the started server, but the raw results were not saved, so the Manager decides on that evidence; new O-F-1 (Low, B-134). **Step 9 closed. Next: manager (step 10)** |
 | 10 | manager | Review of the round | **Done 2026-12-30: approved on condition C-1** (`06-manager-review.md`, "Final sign-off"). 34 items closed, 60 of 62 in all; B-007 and B-024 stay open; none sent back. CI 52772912093 of the review was red in one older unit test: steps 10a and 10b |
 | 10a | developer | **B-139:** the test measures every try from the beginning of the sending; no lower limit, no other change (`06-manager-review.md`, 4.1) | **Done** 2026-12-30 (`03-dev-notes.md`, "Step 10a"): one test changed, no product code; CI 52779747619 green in all ten jobs; closed by the Manager |
-| 10b | manager | B-139 checked; one pull request to `housing_society_1` | **Done 2026-12-30: fix round signed off** (`06-manager-review.md`, 4.2). Five other tests: B-140. The pull request is opened when the run of this commit is green; the product owner merges |
+| 10b | manager | B-139 checked; one pull request to `housing_society_1` | **Done 2026-12-30: fix round signed off** (`06-manager-review.md`, 4.2). Five other tests: B-140. The pull request is opened when the run of this commit is green; the product owner merges. **Merged by the product owner on 2026-12-30: pull request #30, `f392bfe4`** |
 
 One developer run for each batch. Each item has its own commit (`P1: dev — B-0XX <what>`), notes go to `03-dev-notes.md` in this folder. CI is green before the next batch starts. If a batch is too large for one run, the developer stops after a finished item and the next run goes on there.
 
@@ -253,7 +253,9 @@ Security at the final run: B-048 and B-052 with an owner with and without a date
 6. **B-073, B-044, B-072, B-052, B-060:** the way of the warning; key and change of the key; plural in Templates; the API change of the bill breakdown; the new message type (Phase 1 rule for new types).
 7. **B-100** may be done with the change of the same code when it costs nothing; otherwise Phase 2.
 
-## 5. Defaults applied, product owner to review (none is approved)
+## 5. Defaults applied (D-1 to D-53)
+**APPROVED by the product owner on 2026-12-30, all 53 (D-1 to D-53), in writing: "I accept all".** This line is the state. "None is approved" and "product owner to review" in the table below, and at these 53 in older documents, were true when they were written. The defaults of the features have their own approval (section 8.3). D-14 approves the way (drafts, mails in English), not the Hindi and Marathi texts.
+
 | # | Item | Default |
 |---|---|---|
 | D-1 | B-052 | One row "Earlier dues of the flat" with the amount only, for monthly and one-time bills |
@@ -277,7 +279,7 @@ Security at the final run: B-048 and B-052 with an owner with and without a date
 | D-41 to D-45 | B-113, B-114, B-115, B-116, B-117 | Added by the architect 2026-12-28 after gate G-2; question and default of each in `02-design.md` section 15.9. None is approved. **Look first at D-41** (it changes D-7 and D-27): a login address is changed only when the message to the former mailbox has its place on today or one of the next two days; otherwise nothing is changed and the person reads when to try again; the operator's command needs no place. **D-42:** such a message is tried for 3 days from the change, 9 times; a place of the day belongs to a message, not to a try. **D-43:** a stop of the server waits up to 15 seconds for e-mails that are being sent; the container gets 60 seconds instead of 40. **D-44** (changes D-18): on the flat screens one action counts for each new person. **D-45:** the lines of `change-email` |
 | D-46 to D-53 | B-120, B-119, B-121, B-118, B-122, AC-B114.5 | Added by the architect 2026-12-29 in step 7f; question and default of each in `02-design.md` section 16.10. None is approved. **Look first at D-46:** one person has 4 requests at work on a server and 46 that wait up to 5 seconds, for every role, and the same holds for one network address without a login; what remains possible (several persons of several societies together, many addresses without a login, two servers) is accepted as Low. **D-47:** 3 changes of one society may wait for each other; the next reads "try again in a moment". **D-48:** a refused read is asked again by the app, a change never. **D-49:** the rest of B-119 is accepted. **D-50:** B-121. **D-51, D-52:** words. **D-53:** the notification log need not show the time of the next try |
 
-**Held back, no safe default:** mail provider and sender domain (F-025 Q18), F-012.1, public or private repository, required CI jobs (B-088).
+**Held back, no safe default:** mail provider and sender domain (F-025 Q18), required CI jobs (B-088). F-012.1: answered 2026-12-30, planned as the next feature. Public or private repository: answered 2026-12-30, public for now (section 8.3).
 
 ## 6. Not in this round
 | Items | Where |
@@ -342,6 +344,8 @@ They need about 2.5 GB of free memory for the definition and nothing heavy next 
 All items of section 3; the final run of section 7. State 2026-12-28: batches 1 to 4 closed at gate G-1 (10 items); 40 items, gate G-2 and the final run pending. After the reports of gate G-2: five more items (B-113 to B-117), repaired before the gate closes. **State 2026-12-29: gate G-2 closed, batches 1 to 6 closed (26 items), 36 items and the final run open.** **State 2026-12-30: signed off, 60 items closed, B-007 and B-024 open.**
 
 ### 8.3 Left after the round: only the product owner can do these. Not run, not passed
+State 2026-12-31, after his answers. The check of every phase-end condition: `06-manager-review.md`, part "Sign-off of Phase 1".
+
 | What | Needed before |
 |---|---|
 | Mail provider and own sender domain (Q18); then OC-1 to OC-8 and a login with a code from a real mailbox | First real society |
@@ -349,11 +353,12 @@ All items of section 3; the final run of section 7. State 2026-12-28: batches 1 
 | `HSP_OPERATOR_EMAIL` set and a warning seen in that real mailbox (B-073) | Anybody else reaches HSP |
 | An e-mail address for every Society Admin | First real society |
 | Phone checks: F-001 AC-7.3 and 7.5, DC-1 to DC-5 and DC-7 to DC-17, iPhone check (DC-6 is with F-026); DC-10 also needs a Firebase project and an Apple membership | First mobile release |
-| README setup on a clean Windows computer in under 30 minutes (B-036). The new computer of the pause can be that computer, if it never had HSP: `pause-handover.md` section 2 | Phase 1 sign-off, or moved by him |
-| Required CI jobs (B-088), ten names since batch 7: `backend`, `backend-integration-1`, `-2`, `-3`, `-4`, `frontend`, `e2e-1`, `e2e-2`, `e2e-3`, `server`; public or private repository | Phase 1 sign-off |
+| README setup on a clean Windows computer in under 30 minutes (B-036). **Not run, not passed** | **Moved by the product owner on 2026-12-30:** after Phase 1, after the features that are still pending, to be named by him |
+| Required CI jobs (B-088), ten names since batch 7: `backend`, `backend-integration-1`, `-2`, `-3`, `-4`, `frontend`, `e2e-1`, `e2e-2`, `e2e-3`, `server`. **Set by the product owner, read from GitHub 2027-01-01: done** | Phase 1 sign-off, given on 2027-01-01 |
+| Public or private repository | **Answered 2026-12-30: public for now,** because GitHub restricts CI on private repositories. Proposal: look at it again before the first real society |
 | Reading and approval of the Hindi and Marathi texts (F-025 Q19, B-024) | First real society |
-| Review of the defaults of F-006 (Q1 to Q13), F-007 (Q1 to Q19), F-008 (Q1 to Q25), F-009 (Q1 to Q32), F-012 (Q1 to Q23), F-025 (Q1 to Q17, Q19, N-1 to N-17) and section 5. First: F-025 Q9 with B-089 | Phase 1 sign-off |
-| F-012.1 (bank statement upload): planned or not | Before Phase 2 is planned |
+| Review of the defaults of F-006 (Q1 to Q13), F-007 (Q1 to Q19), F-008 (Q1 to Q25), F-009 (Q1 to Q32), F-012 (Q1 to Q23), F-025 (Q1 to Q17, Q19, N-1 to N-17). **APPROVED by the product owner on 2026-12-31, all 147:** [`defaults-to-review.md`](defaults-to-review.md). Not covered: the legal meaning of "defaulter" (B-141). Section 5 (D-1 to D-53) is approved since 2026-12-30 | Phase 1 sign-off |
+| F-012.1 (bank statement upload): planned or not | **Answered 2026-12-30: planned, the next feature** (`PROJECT_PLAN.md` section 3, Phase 2) |
 | Limit of the late fee, asked from the auditor of the society (F-005 Q9) | Late fee switched on |
 
 None of these stops the round.
