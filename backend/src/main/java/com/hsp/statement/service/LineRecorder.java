@@ -43,6 +43,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class LineRecorder {
 
     private final TransactionTemplate tx;
+    private final LineChanges changes;
     private final BillingLock lock;
     private final CallerCheck callers;
     private final StatementLineRepository lines;
@@ -51,11 +52,14 @@ class LineRecorder {
     private final StatementMatchService matching;
     private final FlatBillingFacts flats;
     private final PaymentService payments;
+    private final RememberedPayers payers;
     private final Validator validator;
 
-    LineRecorder(TransactionTemplate tx, BillingLock lock, CallerCheck callers, StatementLineRepository lines, StatementLinePartRepository parts, MatchFactsLoader loader, StatementMatchService matching,
-            FlatBillingFacts flats, PaymentService payments, Validator validator) {
+    LineRecorder(TransactionTemplate tx, LineChanges changes, BillingLock lock, CallerCheck callers, StatementLineRepository lines, StatementLinePartRepository parts, MatchFactsLoader loader, StatementMatchService matching,
+            FlatBillingFacts flats, PaymentService payments, RememberedPayers payers, Validator validator) {
+        this.payers = payers;
         this.tx = tx;
+        this.changes = changes;
         this.lock = lock;
         this.callers = callers;
         this.lines = lines;
@@ -85,7 +89,8 @@ class LineRecorder {
      */
     LineResult record(CurrentUser caller, UUID runId, UUID lineId, MatchFacts society) {
         try {
-            return tx.execute(status -> underTheLock(caller, runId, lineId, society));
+            // a remembered payer that a person deletes at this moment changes the row under our hands: then the whole line is done again
+            return changes.run(() -> underTheLock(caller, runId, lineId, society));
         } catch (Refused e) {
             tx.executeWithoutResult(status -> lines.lockById(lineId).filter(l -> isWaiting(l, runId)).ifPresent(l -> l.failed(e.reason.name())));
             return new LineResult(lineId, RunOutcome.FAILED, List.of(), e.reason, e.reason == LineFailure.PAYMENT_RULE ? e.code : null);
@@ -151,6 +156,7 @@ class LineRecorder {
             receipts.add(payment.receiptNumber());
         }
         line.recorded(open.stream().map(StatementLinePart::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add));
+        payers.learn(line, open.stream().map(StatementLinePart::getFlatId).toList());
         return new LineResult(line.getId(), RunOutcome.RECORDED, receipts, null, null);
     }
 
@@ -192,6 +198,7 @@ class LineRecorder {
             case REFERENCE_ON_OTHER_LINE, REFERENCE_OTHER_DATE, REFERENCE_OTHER_AMOUNT -> LineFailure.REFERENCE_USED;
             case CHEQUE_NUMBER, SAME_FLAT_AMOUNT_NEAR -> LineFailure.MAYBE_RECORDED;
             case SAME_REFERENCE -> LineFailure.ALREADY_RECORDED;
+            case RECEIPT_REVERSED -> LineFailure.CHANGED_MEANWHILE;
         };
     }
 

@@ -96,6 +96,23 @@ class LineMatcherTest {
         assertThat(LineMatcher.match(typed, facts(p)).state()).isEqualTo(LineState.MATCHED);
     }
 
+    /** AC-9.1: HSP must not put the money back where a person took it away. */
+    @Test
+    void aReversedPaymentAsksUntilAPersonChooses() {
+        UUID reversed = new UUID(9, 9);
+        MatchLine open = new MatchLine(LINE, STATEMENT, DAY, rupees("50"), LineTexts.of("MAINT A-1", "633700000001"), null, List.of(), null, reversed);
+        MatchResult r = LineMatcher.match(open, facts());
+        assertThat(r.state()).isEqualTo(LineState.CHECK);
+        assertThat(r.known()).isEqualTo(new Known(reversed, Why.RECEIPT_REVERSED, null));
+        assertThat(r.suggestions()).singleElement().satisfies(s -> assertThat(s.flatId()).isEqualTo(A));
+        MatchLine nothing = new MatchLine(LINE, STATEMENT, DAY, rupees("51"), LineTexts.of("SOMETHING", "633700000001"), null, List.of(), null, reversed);
+        assertThat(LineMatcher.match(nothing, facts()).state()).isEqualTo(LineState.CHECK);
+        KnownPayment typed = payment(1, B, "50.00", DAY, "633700000001", CHOSEN, null);
+        assertThat(LineMatcher.match(open, facts(typed)).state()).as("typed again by hand").isEqualTo(LineState.ALREADY_RECORDED);
+        MatchLine chosen = new MatchLine(LINE, STATEMENT, DAY, rupees("50"), LineTexts.of("MAINT A-1", "633700000001"), null, List.of(new Part(B, rupees("50"))), CHOSEN, null);
+        assertThat(LineMatcher.match(chosen, facts()).state()).isEqualTo(LineState.MATCHED);
+    }
+
     /** One of two parts is recorded already: its own payment is never "another one" (AC-9.3). */
     @Test
     void paymentsOfTheLineItselfDoNotCount() {

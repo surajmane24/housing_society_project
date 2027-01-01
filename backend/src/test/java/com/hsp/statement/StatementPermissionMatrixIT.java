@@ -51,6 +51,8 @@ class StatementPermissionMatrixIT extends AbstractPermissionMatrixIT {
                         "{\"payments\":1,\"total\":\"1.00\",\"stamp\":\"" + "0".repeat(64) + "\"}")),
                 new Action("the next lines of a run", Permission.PAYMENTS_MANAGE, id -> post("/api/v1/bank-statement-record-runs/" + id + "/next")),
                 new Action("read a run", Permission.PAYMENTS_MANAGE, id -> get("/api/v1/bank-statement-record-runs/" + id)),
+                new Action("list the remembered payers", Permission.PAYMENTS_MANAGE, id -> get("/api/v1/remembered-payers")),
+                new Action("delete a remembered payer", Permission.PAYMENTS_MANAGE, id -> delete("/api/v1/remembered-payers/" + id + "?version=0")),
                 new Action("forget the choice", Permission.PAYMENTS_MANAGE, id -> delete(lines + "/" + id + "/flats?version=0")),
                 new Action("change a line", Permission.PAYMENTS_MANAGE, id -> json(patch(lines + "/" + id), "{\"version\":0,\"hold\":true}")),
                 new Action("set a line aside", Permission.PAYMENTS_MANAGE, id -> json(post(lines + "/" + id + "/set-aside"), "{\"version\":0,\"reason\":\"INTEREST\"}")),

@@ -198,6 +198,23 @@ public class StatementLine extends BaseEntity {
         this.lastFailure = null;
     }
 
+    /** AC-9.1, AC-9.3: this much is open again, and only a person says for which flat. */
+    public void partReversed(BigDecimal paid, String asJson, UUID payment) {
+        this.recordedAmount = recordedAmount.subtract(paid);
+        notChosen();
+        openAgain(asJson, payment);
+    }
+
+    public void openAgain(String asJson, UUID payment) {
+        this.state = LineState.CHECK;
+        this.flatId = null;
+        this.match = asJson;
+        this.knownPaymentId = payment;
+        if (receivedFromSource == ReceivedFromSource.OWNER) {
+            receivedFrom(null, null);
+        }
+    }
+
     public void alreadyDone() {
         this.runOutcome = RunOutcome.ALREADY_DONE;
     }

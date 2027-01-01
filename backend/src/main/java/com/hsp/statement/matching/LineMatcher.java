@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -56,7 +57,11 @@ public final class LineMatcher {
             return chosen(line, facts, books);
         }
         MatchResult result = proposed(line, facts);
-        return books.question() == null ? result : check(result, books.question());
+        if (books.question() != null) {
+            return check(result, books.question());
+        }
+        // what HSP would propose is what was wrong before, so it only suggests (AC-9.1)
+        return line.reversed() == null || result.known() != null ? result : check(result, new Known(line.reversed(), Why.RECEIPT_REVERSED, null));
     }
 
     /**
@@ -181,7 +186,7 @@ public final class LineMatcher {
         facts.labels().standingAloneIn(text).forEach(f -> add(signs, f.id(), Sign.FLAT_LABEL));
         facts.labels().addedTo(text, facts.numbers()).forEach(f -> add(signs, f.id(), Sign.FLAT_NUMBER)); // then more than one flat is named, and the line asks
         List<Remembered> payer = facts.rememberedUpiId(line.texts().upiId());
-        if (payer.size() == 1 && !isOld(payer.getFirst(), facts) && facts.flat(payer.getFirst().flatId()) != null) {
+        if (isSure(payer, flat -> facts.flat(flat) == null ? null : facts.flat(flat).occupancyChanged()) && facts.flat(payer.getFirst().flatId()) != null) {
             add(signs, payer.getFirst().flatId(), Sign.REMEMBERED_UPI);
         }
         if (!signs.isEmpty()) {
@@ -217,7 +222,20 @@ public final class LineMatcher {
     /** AC-8.4. A change on the day of the last use counts: who left that day may pay for another flat now. */
     private static boolean isOld(Remembered r, MatchFacts facts) {
         FlatFacts flat = facts.flat(r.flatId());
-        return flat != null && flat.occupancyChanged() != null && !flat.occupancyChanged().isBefore(r.lastUsedOn());
+        return flat != null && isOld(r, flat.occupancyChanged());
+    }
+
+    private static boolean isOld(Remembered r, LocalDate changed) {
+        return changed != null && !changed.isBefore(r.lastUsedOn());
+    }
+
+    /**
+     * D-10: whether a remembered UPI ID is a sure sign: it paid for one flat only, and nobody of that flat changed since.
+     *
+     * @param occupancyChanged the day an owner or tenant of the flat last started or ended, or null
+     */
+    public static boolean isSure(List<Remembered> payer, Function<UUID, LocalDate> occupancyChanged) {
+        return payer.size() == 1 && !isOld(payer.getFirst(), occupancyChanged.apply(payer.getFirst().flatId()));
     }
 
     private static void add(Map<UUID, Set<Sign>> signs, UUID flat, Sign sign) {

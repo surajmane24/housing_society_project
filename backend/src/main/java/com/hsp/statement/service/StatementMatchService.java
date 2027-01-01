@@ -22,6 +22,7 @@ import com.hsp.statement.repository.StatementLineRepository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -105,7 +106,7 @@ public class StatementMatchService {
 
     Map<UUID, List<StatementLinePart>> partsOf(Collection<StatementLine> of) {
         Map<UUID, List<StatementLinePart>> out = new HashMap<>();
-        MatchFactsLoader.inSteps(of.stream().filter(l -> l.getChosenAt() != null || l.getRecordedAmount().signum() > 0).map(StatementLine::getId).toList(),
+        MatchFactsLoader.inSteps(of.stream().filter(l -> l.getChosenAt() != null || l.getRunId() != null).map(StatementLine::getId).toList(),
                 some -> parts.findOfLines(some).forEach(p -> out.computeIfAbsent(p.getLineId(), k -> new ArrayList<>()).add(p)));
         return out;
     }
@@ -113,8 +114,9 @@ public class StatementMatchService {
     /** What is still to be placed: after one payment of a split was reversed only that part (AC-9.3). */
     static MatchLine matchLine(StatementLine l, List<StatementLinePart> own) {
         List<Part> chosen = l.getChosenAt() == null ? List.of() : own.stream().filter(p -> p.getStatus() == PartStatus.PLANNED).map(p -> new Part(p.getFlatId(), p.getAmount())).toList();
+        UUID reversed = !chosen.isEmpty() ? null : own.stream().filter(p -> p.getStatus() == PartStatus.REVERSED_MISTAKE).max(Comparator.comparing(StatementLinePart::getPartNo)).map(StatementLinePart::getPaymentId).orElse(null);
         return new MatchLine(l.getId(), l.getStatementId(), l.getTxnDate(), l.openAmount(), LineTexts.of(l.getBankText(), l.getReference()), l.getReferenceTyped(), chosen,
-                chosen.isEmpty() ? null : l.getChosenAt());
+                chosen.isEmpty() ? null : l.getChosenAt(), reversed);
     }
 
     private static List<UUID> flatsOf(MatchLine l, MatchResult r) {

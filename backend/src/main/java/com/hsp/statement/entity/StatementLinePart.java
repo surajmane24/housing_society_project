@@ -58,6 +58,11 @@ public class StatementLinePart extends BaseEntity {
         this.status = PartStatus.RECORDED;
     }
 
+    /** @param byMistake the part is open again and gets a new part for its new payment; else the money never came and it stays done (AC-9.2) */
+    public void reversed(boolean byMistake) {
+        this.status = byMistake ? PartStatus.REVERSED_MISTAKE : PartStatus.REVERSED_FAILED;
+    }
+
     public UUID getLineId() {
         return lineId;
     }

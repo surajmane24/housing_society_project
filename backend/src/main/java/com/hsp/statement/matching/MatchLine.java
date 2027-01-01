@@ -14,8 +14,13 @@ import java.util.UUID;
  * @param referenceTyped what a person typed; it goes before the one in {@code texts}
  * @param chosen the flats a person chose, each with its amount; empty without a choice
  * @param chosenAt null without a choice
+ * @param reversed the last payment of this line that was reversed as a mistake, until a person chooses again; else null
  */
-public record MatchLine(UUID id, UUID statementId, LocalDate date, BigDecimal amount, LineTexts texts, String referenceTyped, List<Part> chosen, Instant chosenAt) {
+public record MatchLine(UUID id, UUID statementId, LocalDate date, BigDecimal amount, LineTexts texts, String referenceTyped, List<Part> chosen, Instant chosenAt, UUID reversed) {
+
+    public MatchLine(UUID id, UUID statementId, LocalDate date, BigDecimal amount, LineTexts texts, String referenceTyped, List<Part> chosen, Instant chosenAt) {
+        this(id, statementId, date, amount, texts, referenceTyped, chosen, chosenAt, null);
+    }
 
     public record Part(UUID flatId, BigDecimal amount) {}
 

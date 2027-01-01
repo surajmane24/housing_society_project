@@ -33,6 +33,11 @@ class LineChanges {
         waits.lock(societyId, () -> locks.tryLock(key), () -> locks.lock(key));
     }
 
+    /** For a reversal: whoever has the billing lock waits here without taking one of the few places, and is never refused. */
+    void lockUnderTheBillingLock(UUID societyId) {
+        locks.lock(key(societyId));
+    }
+
     private static String key(UUID societyId) {
         return "statement-lines:" + societyId;
     }

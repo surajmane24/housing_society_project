@@ -45,7 +45,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -493,7 +493,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -989,7 +989,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1327,7 +1327,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1695,7 +1695,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1887,7 +1887,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2079,7 +2079,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2399,7 +2399,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2756,6 +2756,38 @@ export interface paths {
         put?: never;
         post: operations["reactivate"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remembered-payers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_10"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remembered-payers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4697,7 +4729,7 @@ export interface components {
             /** Format: date */
             receivedOn?: string;
             /** @enum {string} */
-            why?: "SAME_REFERENCE" | "REFERENCE_ON_OTHER_LINE" | "REFERENCE_OTHER_DATE" | "REFERENCE_OTHER_AMOUNT" | "CHEQUE_NUMBER" | "SAME_FLAT_AMOUNT_NEAR";
+            why?: "SAME_REFERENCE" | "REFERENCE_ON_OTHER_LINE" | "REFERENCE_OTHER_DATE" | "REFERENCE_OTHER_AMOUNT" | "CHEQUE_NUMBER" | "SAME_FLAT_AMOUNT_NEAR" | "RECEIPT_REVERSED";
         };
         LinePart: {
             /**
@@ -5623,6 +5655,15 @@ export interface components {
             /** Format: int64 */
             totalItems: number;
         };
+        PageResponseRememberedPayerItem: {
+            items: components["schemas"]["RememberedPayerItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
         PageResponseResidentComplaintListItem: {
             items: components["schemas"]["ResidentComplaintListItem"][];
             /** Format: int32 */
@@ -6158,6 +6199,19 @@ export interface components {
         };
         RefreshRequest: {
             refreshToken?: string;
+        };
+        RememberedPayerItem: {
+            flat?: components["schemas"]["StatementFlat"];
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "UPI_ID" | "NAME";
+            /** Format: date */
+            lastUsedOn?: string;
+            payer?: string;
+            sure?: boolean;
+            /** Format: int64 */
+            version?: number;
         };
         ReminderRecipient: {
             email?: components["schemas"]["ChannelWill"];
@@ -6833,7 +6887,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -7681,7 +7735,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -8570,7 +8624,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -9202,7 +9256,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -9907,7 +9961,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -10236,7 +10290,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -10591,7 +10645,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -11198,7 +11252,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -11907,6 +11961,57 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PersonDetails"];
                 };
+            };
+        };
+    };
+    list_10: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                search?: string;
+                flatId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseRememberedPayerItem"];
+                };
+            };
+        };
+    };
+    delete_6: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

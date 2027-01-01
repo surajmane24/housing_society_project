@@ -78,5 +78,14 @@ public interface StatementLineRepository extends HspRepository<StatementLine, UU
     @Query("select new com.hsp.statement.repository.StatementLineRepository$Version(l.id, l.version) from StatementLine l where l.id in :ids")
     List<Version> versions(Collection<UUID> ids);
 
+    /** The lines that a payment hides; they say "Already recorded". */
+    @Query("select l from StatementLine l where l.state = com.hsp.statement.entity.LineState.ALREADY_RECORDED and l.knownPaymentId = :payment")
+    List<StatementLine> findHiddenBy(UUID payment);
+
+    /** Also those with its reference, where it was one of several payments. */
+    @Query("select l from StatementLine l where l.state = com.hsp.statement.entity.LineState.ALREADY_RECORDED"
+            + " and (l.knownPaymentId = :payment or l.referenceTyped = :reference or (l.referenceTyped is null and l.reference = :reference))")
+    List<StatementLine> findHiddenBy(UUID payment, String reference);
+
     long countByStateIn(Collection<LineState> states);
 }
