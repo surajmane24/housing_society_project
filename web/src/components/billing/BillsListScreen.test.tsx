@@ -147,8 +147,15 @@ describe('bills list (S-24; AC-11.3, 12.1, 12.5)', () => {
         }),
     });
     renderApp(<BillsListScreen />, { fetch: s.fetch });
-    expect(await screen.findByTestId('payment-status-2026-27/000001')).toHaveTextContent('Partly paid');
-    expect(screen.getByTestId('payment-status-2026-27/000003')).toHaveTextContent('Unpaid · Overdue'); // both words (AC-7.1)
+    // each twice: the column, and for a phone the line under the number (B-129)
+    const inBoth = (number: string) =>
+      screen.getAllByTestId(`payment-status-2026-27/${number}`).map((e) => e.textContent);
+    await screen.findByTestId('bills-summary');
+    expect(inBoth('000001')).toEqual(['Partly paid', 'Partly paid']);
+    expect(inBoth('000003')).toEqual(['Unpaid · Overdue', 'Unpaid · Overdue']); // both words (AC-7.1)
+    expect([...document.querySelectorAll('[data-stacked="outstanding"]')].at(-1)).toHaveTextContent(
+      'Unpaid: ₹2,337.50',
+    );
     expect(screen.getByTestId('bills-summary')).toHaveTextContent('unpaid ₹2,675.00');
     await userEvent.selectOptions(screen.getByLabelText('Payment'), 'UNPAID');
     await screen.findByTestId('bills-summary');

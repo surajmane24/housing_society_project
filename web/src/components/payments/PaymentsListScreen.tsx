@@ -48,6 +48,7 @@ export function PaymentsListScreen({
       key: 'receivedOn',
       header: t('payments.columns.receivedOn'),
       sortField: 'receivedOn',
+      wrap: 'nowrap',
       stackOnSmall: true,
       cell: (p) => (p.receivedOn ? formatDateOnly(p.receivedOn) : ''),
     },
@@ -73,6 +74,8 @@ export function PaymentsListScreen({
     {
       key: 'status',
       header: t('payments.columns.status'),
+      wrap: 'words',
+      stackOnSmall: true,
       cell: (p) => (p.status ? t(`payments.status.${p.status}`) : ''),
     },
   ];

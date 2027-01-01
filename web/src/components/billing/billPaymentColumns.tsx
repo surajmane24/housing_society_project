@@ -20,6 +20,7 @@ export function billPaymentColumns<T extends PaymentFields>(t: TFunction): Colum
       key: 'payment',
       header: t('billing.bills.columns.payment'),
       wrap: 'words',
+      stackOnSmall: true,
       cell: (b) =>
         b.paymentStatus ? (
           <span data-testid={`payment-status-${b.billNumber}`}>{billPaymentLabel(t, b.paymentStatus, b.overdue)}</span>
@@ -30,9 +31,11 @@ export function billPaymentColumns<T extends PaymentFields>(t: TFunction): Colum
     {
       key: 'outstanding',
       header: t('billing.bills.columns.outstanding'),
-      cell: (b) => (
-        <span className="block text-right whitespace-nowrap">{b.outstanding ? formatInr(b.outstanding) : ''}</span>
-      ),
+      align: 'right',
+      wrap: 'nowrap',
+      stackOnSmall: true, // what is still to pay stood outside the picture at 390 px (B-129)
+      stackLabel: true,
+      cell: (b) => (b.outstanding ? formatInr(b.outstanding) : null),
     },
   ];
 }

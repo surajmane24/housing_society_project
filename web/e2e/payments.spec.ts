@@ -8,6 +8,7 @@ import {
   cutWords,
   expect,
   fitsTheWidth,
+  tablesCutOff,
   logInAsAdmin,
   SCREENSHOTS_F004,
   setLanguage,
@@ -54,12 +55,16 @@ async function wordsOfThePaymentColumn(page: Page) {
     await expect(cells.filter({ hasText: text(code, 'payments.billStatus.OVERDUE') })).toHaveCount(1);
     expect(await cutWords(cells), `words cut in two in ${code}`).toEqual([]);
     expect(await fitsTheWidth(page), `bills in ${code} at 390 px`).toBe(true);
+    expect(await tablesCutOff(page), `bills in ${code} at 390 px`).toEqual([]);
     await shot(page, `S-24-bills-${code}`, SCREENSHOTS_F004);
     // B-043 (AC-B043.3): the status of an open due that is not late, in the same way
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/dues/${sql(`SELECT flat_id FROM bill WHERE bill_number = '${billNumber(1)}'`)}`);
-    const status = page.getByTestId('open-dues').locator('tbody td:last-child');
+    const status = page.getByTestId('open-dues').locator('[data-stacked="status"]');
+    await expect(status).toBeVisible();
     await expect(status).toHaveText([text(code, 'payments.billStatus.PARTLY_PAID')]);
+    await expect(page.getByTestId('flat-payments').getByRole('link')).toBeVisible();
+    expect(await tablesCutOff(page), `the account of a flat in ${code} at 390 px`).toEqual([]);
     expect(await cutWords(status), `the status of a due in ${code}`).toEqual([]);
   }
   move(40);

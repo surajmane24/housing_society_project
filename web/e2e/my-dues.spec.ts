@@ -3,7 +3,16 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { billNumber, recordPayment, setUpBillingAndGenerate } from './billing-world';
 import { clearLoginLimits, sql } from './db';
-import { expect, fitsTheWidth, logInAsAdmin, logInWithCode, SCREENSHOTS_F004, shot, test } from './support';
+import {
+  expect,
+  fitsTheWidth,
+  logInAsAdmin,
+  logInWithCode,
+  SCREENSHOTS_F004,
+  shot,
+  tablesCutOff,
+  test,
+} from './support';
 
 /**
  * F-005 US-15, US-16: what an owner, a tenant, a new owner "since" a later date and a family member see of dues and payments.
@@ -88,6 +97,15 @@ test('S-33: owner, tenant, new owner and family member', async ({ page, request 
   await expect(page.getByTestId('my-dues-BL-101')).toHaveCount(0);
   await shot(page, 'S-33-my-dues-owner', SCREENSHOTS_F004);
   expect(await fitsTheWidth(page)).toBe(true);
+  // B-129: on a phone no amount, date or status of the three lists stands outside its table
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await tablesCutOff(page), 'my dues at 390 px').toEqual([]);
+  await page.goto('/my-bills');
+  await expect(page.getByRole('link', { name: /Open bill/ }).first()).toBeVisible();
+  expect(await tablesCutOff(page), 'my bills at 390 px').toEqual([]);
+  await page.goto('/my-dues');
+  await expect(page.getByRole('link', { name: /Open receipt/ })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole('link', { name: /Open receipt/ }).click();
   await expect(page.getByTestId('receipt-title')).toBeVisible();
   await expect(page.getByRole('button', { name: /Reverse/ })).toHaveCount(0);

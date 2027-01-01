@@ -160,7 +160,8 @@ test('AC-7.1: the My bills list shows the payment status', async ({ page, reques
     page
       .getByRole('row')
       .filter({ hasText: 'BL-101' })
-      .getByText(/Unpaid|Overdue/),
+      .getByText(/Unpaid|Overdue/)
+      .filter({ visible: true }),
   ).toBeVisible({ timeout: 3_000 });
 });
 

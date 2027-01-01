@@ -191,6 +191,15 @@ export async function fitsTheWidth(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 }
 
+/** The tables of the page that must be moved sideways to see all of them, by what they show first (B-129). Expected: none. */
+export async function tablesCutOff(page: Page): Promise<string[]> {
+  return page
+    .locator('[data-slot="table-container"]')
+    .evaluateAll((all) =>
+      all.filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => (t as HTMLElement).innerText.slice(0, 80)),
+    );
+}
+
 /** The words inside these elements that are cut in two by the end of a line (B-087). Texts that are not shown and the entries of a selection field do not count. */
 export function cutWords(where: Locator): Promise<string[]> {
   return where.evaluateAll((elements) =>

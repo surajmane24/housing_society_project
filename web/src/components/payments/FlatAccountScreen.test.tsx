@@ -19,7 +19,12 @@ describe('flat account (S-28; AC-6.1, 6.4)', () => {
     expect(screen.getByTestId('advance')).toHaveTextContent('₹0.00');
     expect(screen.getByText(/01-Dec-2026 \(19 days overdue\)/)).toBeInTheDocument();
     expect(screen.getByTestId('open-dues')).toHaveTextContent('2026-27/000001');
-    expect(screen.getByText('Overdue', { selector: 'span' })).toBeInTheDocument();
+    // the column, and for a phone the line under the due with what is still to pay and the day (B-129)
+    expect(screen.getAllByText('Overdue', { selector: 'span' })).toHaveLength(2);
+    const stacked = ['dueDate', 'outstanding', 'status'].map(
+      (key) => document.querySelector(`[data-stacked="${key}"]`)?.textContent,
+    );
+    expect(stacked).toEqual(['Due date: 01-Dec-2026', 'Still to pay: ₹2,337.50', 'Overdue']);
     expect(screen.getByRole('link', { name: 'Record payment' })).toHaveAttribute('href', '/dues/f1/pay');
   });
 

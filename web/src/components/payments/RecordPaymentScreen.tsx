@@ -175,7 +175,7 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
             {(account.data.dues ?? []).length === 0 ? (
               <p className="text-muted-foreground text-sm">{t('payments.account.noDues')}</p>
             ) : (
-              <OpenDuesList dues={account.data.dues ?? []} stackOnSmall />
+              <OpenDuesList dues={account.data.dues ?? []} />
             )}
           </CardContent>
         </Card>

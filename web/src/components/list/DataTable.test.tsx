@@ -83,3 +83,24 @@ describe('DataTable on small screens (BUG-6, BUG-7)', () => {
     expect(within(first).queryByText('+91 ******1201')).toBeNull();
   });
 });
+
+describe('a stacked line on a phone (B-129)', () => {
+  const draw = (extra: Partial<Column<Row>>) => {
+    renderApp(<DataTable columns={columns(extra)} rows={rows} rowKey={(r) => r.id} />, { fetch: fetchStub });
+    return document.querySelector('[data-stacked="number"]');
+  };
+
+  it('keeps an amount or a date in one piece, as its column does', () => {
+    const line = draw({ wrap: 'nowrap', stackLabel: true, cell: () => '14-Jan-2027' })!;
+    expect(within(line as HTMLElement).getByText('14-Jan-2027').className).toBe('whitespace-nowrap');
+    expect(line.className).toContain('whitespace-normal'); // the heading before it may still break
+  });
+
+  it('breaks a state between two words only', () => {
+    expect(draw({ wrap: 'words', cell: () => 'आंशिक भुगतान' })!.className).not.toContain('anywhere');
+  });
+
+  it('has no line for a value that is not there', () => {
+    expect(draw({ stackLabel: true, cell: () => null })).toBeNull();
+  });
+});

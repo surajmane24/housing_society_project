@@ -8,18 +8,10 @@ import { type Column, DataTable } from '@/components/list/DataTable';
 
 /**
  * The open dues of a flat, oldest first, with the overdue ones marked; the others say "Unpaid" or "Partly paid" (B-043). Used by the flat account and by My dues (`linkBills="mine"` links to My bills).
- * `stackOnSmall` (the dues card of the Record payment form, BUG-8): below 640 px the due date, "Still to pay" and the status move under the due, so the
- * card never scrolls sideways at 390 px. Off by default: the account page keeps its table.
+ * Below 640 px the due date, "Still to pay" and the status move under the due, so no amount is cut and the card never scrolls sideways at 390 px (BUG-8 for the
+ * Record payment form, B-129 for the other two).
  */
-export function OpenDuesList({
-  dues,
-  linkBills = false,
-  stackOnSmall = false,
-}: {
-  dues: OpenDue[];
-  linkBills?: boolean | 'mine';
-  stackOnSmall?: boolean;
-}) {
+export function OpenDuesList({ dues, linkBills = false }: { dues: OpenDue[]; linkBills?: boolean | 'mine' }) {
   const { t } = useTranslation();
   const columns: Column<OpenDue>[] = [
     {
@@ -27,7 +19,7 @@ export function OpenDuesList({
       header: t('payments.account.columns.due'),
       wrap: 'anywhere',
       cell: (d) => {
-        // min-w-36 (content of the old min-w-40 cell), no breaking inside the number: as the table was before (BUG-8 must not change the account page)
+        // min-w-36, no breaking inside the number
         const label = (
           <span className="inline-block min-w-36 [overflow-wrap:normal]">
             {dueLabel(d, (date) => t('payments.account.dueBefore', { date }), t('payments.account.advanceLabel'))}
@@ -49,7 +41,7 @@ export function OpenDuesList({
       key: 'dueDate',
       header: t('payments.account.columns.dueDate'),
       wrap: 'nowrap',
-      stackOnSmall,
+      stackOnSmall: true,
       stackLabel: true,
       cell: (d) => (d.dueDate ? formatDateOnly(d.dueDate) : ''),
     },
@@ -58,7 +50,7 @@ export function OpenDuesList({
       align: 'right',
       header: t('payments.account.columns.outstanding'),
       wrap: 'nowrap',
-      stackOnSmall,
+      stackOnSmall: true,
       stackLabel: true,
       cell: (d) => formatInr(d.outstanding ?? '0'),
     },
@@ -66,7 +58,7 @@ export function OpenDuesList({
       key: 'status',
       header: t('payments.account.columns.status'),
       wrap: 'words',
-      stackOnSmall,
+      stackOnSmall: true,
       cell: (d) =>
         d.overdue ? (
           <span className="rounded-md bg-red-100 px-2 py-1 text-xs font-medium text-red-900">

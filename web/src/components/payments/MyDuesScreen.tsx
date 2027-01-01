@@ -65,6 +65,8 @@ export function MyDuesScreen() {
     {
       key: 'status',
       header: t('payments.columns.status'),
+      wrap: 'words',
+      stackOnSmall: true,
       cell: (p) => (p.status ? t(`payments.status.${p.status}`) : ''),
     },
   ];

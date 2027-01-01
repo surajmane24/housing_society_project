@@ -127,7 +127,9 @@ export function BillsListScreen({
     {
       key: 'due',
       header: t('billing.bills.columns.due'),
+      wrap: 'nowrap',
       stackOnSmall: true,
+      stackLabel: true,
       cell: (b) => (b.dueDate ? formatDateOnly(b.dueDate) : ''),
     },
     { key: 'status', header: t('billing.bills.columns.status'), cell: (b) => <BillStatusBadge status={b.status} /> },

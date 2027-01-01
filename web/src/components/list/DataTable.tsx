@@ -14,13 +14,14 @@ export interface Column<T> {
   hideOnSmall?: boolean;
   /**
    * Hidden as a column on small screens, but its value is shown as a second line inside the first cell, so nothing the
-   * person needs is lost on a phone (BUG-7). Wins over `hideOnSmall`. Never use it on the first column.
+   * person needs is lost on a phone (BUG-7). Wins over `hideOnSmall`. Never use it on the first column. A `null` value has no line.
    */
   stackOnSmall?: boolean;
   /**
    * How the cell wraps. `anywhere` (default): long unbroken text such as a name breaks inside the cell, so it never widens
    * the page (BUG-6). `nowrap`: short values that must stay in one piece (a flat label, a wing code, a number) (F-003/BUG-1).
    * `words`: a few words of our own, such as a state: a line ends between two words, never inside one (B-087).
+   * It holds for the stacked line too: an amount or a date in `nowrap` is never cut there either (B-129).
    */
   wrap?: 'anywhere' | 'nowrap' | 'words';
   /** With `stackOnSmall`: show the column header before the stacked value ("Floor: 3"), for values that mean little alone. */
@@ -109,17 +110,24 @@ export function DataTable<T>({
                 >
                   {c.cell(row)}
                   {index === 0 &&
-                    stacked.map((s) => (
+                    stacked.map((s) => {
+                      const value = s.cell(row);
+                      if (value === null) return null;
                       // a stacked line always wraps, also inside a first cell that keeps its own value in one piece (F-010/BUG-4)
-                      <div
-                        key={s.key}
-                        className="text-muted-foreground mt-1 text-xs whitespace-normal [overflow-wrap:anywhere] sm:hidden"
-                        data-stacked={s.key}
-                      >
-                        {s.stackLabel && <span>{s.header}: </span>}
-                        {s.cell(row)}
-                      </div>
-                    ))}
+                      return (
+                        <div
+                          key={s.key}
+                          className={cn(
+                            'text-muted-foreground mt-1 text-xs whitespace-normal sm:hidden',
+                            s.wrap !== 'words' && '[overflow-wrap:anywhere]',
+                          )}
+                          data-stacked={s.key}
+                        >
+                          {s.stackLabel && <span>{s.header}: </span>}
+                          {s.wrap === 'nowrap' ? <span className="whitespace-nowrap">{value}</span> : value}
+                        </div>
+                      );
+                    })}
                 </TableCell>
               ))}
             </TableRow>

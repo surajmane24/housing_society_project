@@ -73,10 +73,20 @@ describe('My bills (S-26; AC-13.1, 13.6)', () => {
         ),
     });
     renderApp(<MyBillsScreen />, { fetch: s.fetch });
-    expect(await screen.findByTestId('payment-status-2026-27/000001')).toHaveTextContent('Unpaid');
-    expect(screen.getByTestId('payment-status-2026-27/000002')).toHaveTextContent('Partly paid');
-    expect(screen.getByTestId('payment-status-2026-27/000003')).toHaveTextContent('Paid');
-    expect(screen.getByTestId('payment-status-2026-27/000004')).toHaveTextContent('Unpaid · Overdue'); // both words (AC-7.1)
+    // each twice: the column, and for a phone the line under the number (B-129)
+    const inBoth = (number: string) =>
+      screen.getAllByTestId(`payment-status-2026-27/${number}`).map((e) => e.textContent);
+    await screen.findAllByTestId('payment-status-2026-27/000001');
+    expect(inBoth('000001')).toEqual(['Unpaid', 'Unpaid']);
+    expect(inBoth('000002')).toEqual(['Partly paid', 'Partly paid']);
+    expect(inBoth('000003')).toEqual(['Paid', 'Paid']);
+    expect(inBoth('000004')).toEqual(['Unpaid · Overdue', 'Unpaid · Overdue']); // both words (AC-7.1)
+    expect([...document.querySelectorAll('[data-stacked="outstanding"]')].map((e) => e.textContent)).toEqual([
+      'Unpaid: ₹3,837.50',
+      'Unpaid: ₹1,000.00',
+      'Unpaid: ₹0.00',
+      'Unpaid: ₹500.00',
+    ]); // none for the cancelled bill
     expect(screen.queryByTestId('payment-status-2026-27/000005')).not.toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Unpaid' })).toBeInTheDocument();
     const rows = screen.getAllByRole('row');
