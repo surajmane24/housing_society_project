@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { COMPLAINT_FIGURE_FILTERS, DASHBOARD_LINKS, DUES_BANDS } from '@hsp/shared/constants';
 import { currentMonthIst, formatMonth, selectableMonths } from '@hsp/shared/format';
 import { createI18n } from '@hsp/shared/i18n';
@@ -7,10 +6,10 @@ import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 import { fakeServer, json, ME, problem } from '@/test/server';
+import { APP_DIR } from '@/test/wholeApp';
 import { collections, complaints, incomeExpenses, person, type RoleName } from './reportTestData';
 
 // The real app folder: the page, its permission, the menu and the lists behind the links are the ones of the app.
-const APP_DIR = path.resolve(__dirname, '../../../app');
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'x',
   getItemAsync: async () => 'r1',

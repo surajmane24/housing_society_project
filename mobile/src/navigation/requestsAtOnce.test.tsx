@@ -3,8 +3,8 @@ import path from 'node:path';
 import { act } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { fakeServer, json, ME } from '@/test/server';
+import { APP_DIR } from '@/test/wholeApp';
 
-const APP_DIR = path.resolve(__dirname, '../../app');
 /** Every permission of the server, so no part of a screen is left out. */
 const everything = [
   ...readFileSync(

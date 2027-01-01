@@ -3,10 +3,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import { mine } from '@/components/complaints/complaintTestData';
 import { wantedPage } from '@/navigation/wantedPage';
 import { fakeServer, json, ME, problem } from '@/test/server';
-
-import path from 'node:path';
-
-const APP_DIR = path.resolve(__dirname, '..', '..', 'app');
+import { APP_DIR } from '@/test/wholeApp';
 
 // The real app folder: the guards of the root layout and of the (app) layout decide what can be opened (AC-2.7, 5.6).
 const mockSecure = new Map<string, string>();
