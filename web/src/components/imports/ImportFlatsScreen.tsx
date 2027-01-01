@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { FileUpload } from '@/components/form/FileUpload';
 import { FormAlert } from '@/components/form/FormAlert';
+import { StepsCard } from '@/components/form/StepsCard';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { saveDownload } from '@/lib/saveDownload';
@@ -114,111 +115,99 @@ export function ImportFlatsScreen() {
         <p className="text-sm text-muted-foreground">{t('import.intro')}</p>
       </header>
 
-      <Card>
-        <CardContent className="space-y-3 pt-6">
-          <h2 className="text-lg font-medium">{t('import.step1')}</h2>
-          <p className="text-sm">{t('import.step1Text')}</p>
-          <p className="text-sm">{t('import.emailRequired')}</p>
-          <Button
-            variant="outline"
-            disabled={template.isPending}
-            onClick={() => template.mutate(undefined, { onSuccess: saveDownload, onError: setFailure })}
-          >
-            {template.isPending ? t('import.downloading') : t('import.downloadTemplate')}
-          </Button>
-        </CardContent>
-      </Card>
+      <StepsCard title={t('import.step1')}>
+        <p className="text-sm">{t('import.step1Text')}</p>
+        <p className="text-sm">{t('import.emailRequired')}</p>
+        <Button
+          variant="outline"
+          disabled={template.isPending}
+          onClick={() => template.mutate(undefined, { onSuccess: saveDownload, onError: setFailure })}
+        >
+          {template.isPending ? t('import.downloading') : t('import.downloadTemplate')}
+        </Button>
+      </StepsCard>
 
-      <Card>
-        <CardContent className="space-y-3 pt-6">
-          <h2 className="text-lg font-medium">{t('import.step2')}</h2>
-          <FileUpload
-            label={t('import.chooseFile')}
-            accept={`.xlsx,${XLSX_TYPE}`}
-            file={file}
-            error={fileError}
-            disabled={busy || result !== null}
-            chosenText={file ? t('import.chosen', { name: file.name }) : undefined}
-            onSelect={choose}
-          />
-          {preview.isPending && (
-            <p role="status" className="text-sm">
-              {t('import.checking')}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      <StepsCard title={t('import.step2')}>
+        <FileUpload
+          label={t('import.chooseFile')}
+          accept={`.xlsx,${XLSX_TYPE}`}
+          file={file}
+          error={fileError}
+          disabled={busy || result !== null}
+          chosenText={file ? t('import.chosen', { name: file.name }) : undefined}
+          onSelect={choose}
+        />
+        {preview.isPending && (
+          <p role="status" className="text-sm">
+            {t('import.checking')}
+          </p>
+        )}
+      </StepsCard>
 
       {failure !== null && <FormAlert>{describeError(failure, t)}</FormAlert>}
 
       {checked && !result && (
-        <Card>
-          <CardContent className="space-y-4 pt-6">
-            <h2 className="text-lg font-medium">{t('import.step3')}</h2>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-              {COUNT_KEYS.map((key) => (
-                <div key={key} className="flex justify-between gap-4 border-b py-1">
-                  <dt>{t(`import.counts.${key}`)}</dt>
-                  <dd className="font-medium">{checked.counts[key]}</dd>
-                </div>
-              ))}
-            </dl>
-            {checked.ignoredSheets.length > 0 && (
-              <p className="text-sm text-muted-foreground">
-                {t('import.ignoredSheets', { names: checked.ignoredSheets.join(', ') })}
-              </p>
-            )}
-            {checked.errorCount === 0 ? (
-              <FormAlert tone="info">{t('import.noErrors')}</FormAlert>
-            ) : (
-              <MessageTable
-                title={t('import.errorsTitle', { count: checked.errorCount })}
-                rows={checked.errors}
-                total={checked.errorCount}
-                text={message}
-                tone="error"
-              />
-            )}
-            {checked.warningCount > 0 && (
-              <MessageTable
-                title={t('import.warningsTitle', { count: checked.warningCount })}
-                rows={checked.warnings}
-                total={checked.warningCount}
-                text={message}
-                tone="warning"
-              />
-            )}
-            {checked.errorCount > 0 && file && (
-              <Button
-                variant="outline"
-                disabled={errorFile.isPending}
-                onClick={() => errorFile.mutate(file, { onSuccess: saveDownload, onError: setFailure })}
-              >
-                {t('import.downloadErrors')}
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+        <StepsCard title={t('import.step3')}>
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+            {COUNT_KEYS.map((key) => (
+              <div key={key} className="flex justify-between gap-4 border-b py-1">
+                <dt>{t(`import.counts.${key}`)}</dt>
+                <dd className="font-medium">{checked.counts[key]}</dd>
+              </div>
+            ))}
+          </dl>
+          {checked.ignoredSheets.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {t('import.ignoredSheets', { names: checked.ignoredSheets.join(', ') })}
+            </p>
+          )}
+          {checked.errorCount === 0 ? (
+            <FormAlert tone="info">{t('import.noErrors')}</FormAlert>
+          ) : (
+            <MessageTable
+              title={t('import.errorsTitle', { count: checked.errorCount })}
+              rows={checked.errors}
+              total={checked.errorCount}
+              text={message}
+              tone="error"
+            />
+          )}
+          {checked.warningCount > 0 && (
+            <MessageTable
+              title={t('import.warningsTitle', { count: checked.warningCount })}
+              rows={checked.warnings}
+              total={checked.warningCount}
+              text={message}
+              tone="warning"
+            />
+          )}
+          {checked.errorCount > 0 && file && (
+            <Button
+              variant="outline"
+              disabled={errorFile.isPending}
+              onClick={() => errorFile.mutate(file, { onSuccess: saveDownload, onError: setFailure })}
+            >
+              {t('import.downloadErrors')}
+            </Button>
+          )}
+        </StepsCard>
       )}
 
       {checked && checked.errorCount === 0 && !result && (
-        <Card>
-          <CardContent className="space-y-3 pt-6">
-            <h2 className="text-lg font-medium">{t('import.step4')}</h2>
-            {!importAddsAnything(checked.counts) && <p className="text-sm">{t('import.nothingToAdd')}</p>}
-            {run.isPending && (
-              <p role="status" className="text-sm">
-                {t('import.importing')}
-              </p>
-            )}
-            <Button
-              disabled={!checked.canImport || !importAddsAnything(checked.counts) || run.isPending}
-              onClick={startImport}
-            >
-              {t('import.importNow')}
-            </Button>
-          </CardContent>
-        </Card>
+        <StepsCard title={t('import.step4')}>
+          {!importAddsAnything(checked.counts) && <p className="text-sm">{t('import.nothingToAdd')}</p>}
+          {run.isPending && (
+            <p role="status" className="text-sm">
+              {t('import.importing')}
+            </p>
+          )}
+          <Button
+            disabled={!checked.canImport || !importAddsAnything(checked.counts) || run.isPending}
+            onClick={startImport}
+          >
+            {t('import.importNow')}
+          </Button>
+        </StepsCard>
       )}
 
       {result && (
