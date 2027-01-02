@@ -1,5 +1,7 @@
 # F-012.1 Bank statement upload and payment matching: Test report
 
+**The current verdict is the one of round 2, at the end of this file: PASS WITH MINOR ISSUES.** Sections 1 to 7 are round 1 and stay as they were written.
+
 **Author:** tester · **Date:** 2027-01-02 · **Build/commit:** `9877b9f0` (product), `33af3d0a` (with the tests of this stage) · **Round:** 1
 
 ## Verdict: FAIL
@@ -154,35 +156,26 @@ Changed, tests only: helpers of `LineMatcherSetTest` are visible in their packag
 - The memory under many uploads at once was not measured again.
 - The browser tests of complaints, notices, dashboard, reports and login were not run locally in this stage.
 
-## ▶ START NEXT AGENT
-
-| | |
-|---|---|
-| **Next agent** | `developer` |
-| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
-| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `04-test-report.md` is there, status "Rework – developer" |
-| **Command** | `/next-step F-012.1` |
-| **Waiting on you** | Nothing blocks the repair. To answer when you like: O-1, O-2, Q12 |
-
-**Copy-paste prompt:**
-
-> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching** (`docs/features/F-012.1-bank-statement-payments/`).
->
-> 1. Read first: `CLAUDE.md` → `04-test-report.md` (sections 2, 3, 6) → `02-design.md` sections 7, 13, 14 → the latest note in `HANDOFF.md` (tester → developer, 2027-01-02 06:14).
-> 2. Work on branch `feature/F-012.1-bank-statement-payments`. Never commit to `housing_society_1`.
-> 3. Check before starting: the working tree is clean and the status is "Rework – developer". If not, stop and report BLOCKED.
-> 4. Your task: repair BUG-1, BUG-2 and BUG-3 (Major), and BUG-4 and BUG-5 (Minor) with them → code, tests, `03-dev-notes.md`, committed and pushed.
-> 5. Watch out: in `tester-match-cases.json` remove only the field `defect` of a repaired case, never change an `answer`; no sure line of `match-cases.json` may be lost; cheque numbers keep their zeros; leave O-1 and O-2 alone.
-> 6. Afterwards the **tester** checks these defects again (re-check round). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+*(The start block of round 1 stands in `HANDOFF.md`; the repair it asked for is done.)*
 
 ---
 
-# Round 2 (re-check after T-22 to T-35): IN PROGRESS, no verdict yet
+# Round 2: re-check after the rework (T-22 to T-35)
 
-**Author:** tester · **Date:** 2027-01-02 · **Commit tested:** `55d325b5` · **State:** the reading and the matching with unit tests are complete. **Everything that needs the real server, a browser or the long suites is not run yet** (R2.6). Until that is done the verdict of round 1 is not replaced.
+**Author:** tester · **Date:** 2027-01-02 · **Commit tested:** `55d325b5` (product) · **Replaces the verdict of round 1**
 
-No Critical or Major defect was found in the part that is done.
+## Verdict: PASS WITH MINOR ISSUES
+
+BUG-1 to BUG-5 are repaired and O-1 to O-3 are answered by the product, shown from the upload to the books. No Critical or Major defect is open. Three new Minor ones (BUG-6 to BUG-8) go to the backlog.
+
+**Honest limits.** The matching is proven with **made-up lines only**. How often HSP asks on a real statement, and in which forms real texts are written, nobody knows before T-19 (Q12). That is a condition for the Manager, not something this stage can close.
+
+| Criteria | Round 1 | Round 2 |
+|---|---|---|
+| ✅ met | 70 | **74** |
+| ⚠️ partly | 5 | **3** (AC-11.9, AC-12.1, AC-12.2) |
+| ❌ not met | 2 | **0** |
+| **Total** | 77 | **77** |
 
 ## R2.1 The older lines, read again
 
@@ -251,19 +244,92 @@ All three: backlog, Phase 2, next batch; best together with T-19.
 | O-13 | Architect | Case 470: a cheque typed by hand, then the same amount as `BY TRF` with the padded cheque number in the reference column, more than three days later, is Matched. Only a line that names itself a cheque is asked for padded numbers. Rare |
 | O-14 | T-19 | The payer's name is read only from texts divided by `/`. In texts divided by `-` no name is remembered, so a payer by NEFT whose text holds no flat is "No match" every month |
 
-## R2.5 Criteria so far
+## R2.5 The points of round 1, through the real server
 
-- **AC-12.1:** ⚠️ none of the 707 and 74 older lines goes to a wrong flat; of my 149 new ones those of BUG-8 and O-12 can. Made-up lines only.
-- **AC-12.2: a finding.** 126 of 135 lines with a sure sign are Matched, **93 %, and the requirement expects at least 95 %.** As it says itself, this is no reason to loosen AC-12.1.
-- The table of all 77 criteria is updated when R2.6 is done.
+Own texts, other than those of the developer, in `StatementRecheckTesterIT`: uploaded together with sure lines, looked at, then one press on "Record"; the payments were read from the database afterwards.
 
-## R2.6 Not run yet
+| Point | What I did | Result |
+|---|---|---|
+| BUG-1 | `…/b-302@b/DEC`, `…/a301.meena @bank/DEC`, `…/b302@bank9/DEC` beside a whole UPI ID with `B-302` as the remark | Closed. Only the last one is recorded |
+| BUG-2 | `A-301 + FLAT NO 302`, `MAINT A-301 WITH 302`, two bills with `PLUS`, beside one bill alone | Closed. Only the one bill is recorded |
+| BUG-3 | Ten payments of three flats typed by hand on two days; then a file with twelve lines whose references are all filled up to 20 places, with the right flat, another flat or none in the text | Closed. None of the ten is ticked, each shows its receipt; exactly the two new ones are recorded, the sum is right, the same file again adds nothing |
+| BUG-3, the form of F-005 | A payment that HSP recorded with zeros is typed without them | The form asks and names receipt and flat (also in the browser, 1280 and 390 px). A reference with another last digit, and a short one, ask nothing |
+| BUG-3, V45 on a database that holds payments | `MigrationStepIT.referencesFromBeforeV45GetTheirKey`, run by me: a filled database of V44 is migrated | Every row gets its key, nothing else changes |
+| BUG-4 | `UPI/…/CLEARING DUES B-302` | Closed. A transfer, recorded |
+| BUG-5 | `PAID FROM A / C 302`, `N/A 302 DEC` | Closed. Both ask |
+| O-1 | Wings called 1 and 11: `PAID ON 1-12`, `HALL BOOKING 11-12 AM`, `RENT FOR 11-12 2026` | All ask; `MAINT FLAT 11-12` and `FLAT NO 1-12 DEC` are recorded |
+| O-2 | `IMPS RETURN B-302 ACCOUNT CLOSED`, `REV UPI A-302 DEPOSIT` | Both ask and say why |
+| O-3 | A remembered payer of A-302 writes `MAINT B 302`, `302 B WING`, `FLAT 301`, `302 MAINT` | Only the last one is recorded |
 
-| Point | State |
+## R2.6 All 77 criteria
+
+Rows that are not named keep the evidence of section 1; their tests were run again in this round (R2.7).
+
+| AC | Result | What is new |
+|---|---|---|
+| AC-1.1 to 1.4, 2.1 to 2.7, 3.1 to 3.6 (17) | ✅ | Unchanged |
+| AC-4.1, 4.2, 4.4 to 4.7 (6) | ✅ | 4.4, 4.6 and 4.7 also with zeros and letters in front: `StatementReferenceIT` |
+| **AC-4.3** | ✅ (was ⚠️) | BUG-3 closed. Letters **behind** a typed reference: BUG-6, Minor |
+| AC-5.1, 5.2, 5.4, 5.5, 5.7, 5.8 (6) | ✅ | |
+| **AC-5.3** | ✅ (was ⚠️) | BUG-2 closed. Two flats written in a rare form: BUG-7 and BUG-8, Minor |
+| **AC-5.6** | ✅ (was ❌) | BUG-1 closed. Limit L-1 stays (a UPI ID cut exactly before its `@`) |
+| AC-6.1 to 6.4, 6.6 to 6.8 (7) | ✅ | |
+| **AC-6.5** | ✅ (was ⚠️) | BUG-4 closed |
+| AC-7.1 to 7.8 (8) | ✅ | |
+| AC-8.1 to 8.7 (7) | ✅ | O-14: a name is found only in texts divided by `/` |
+| AC-9.1 to 9.4, 10.1 to 10.4, 11.1 to 11.8 (16) | ✅ | |
+| **AC-11.9** | ⚠️ | The three new texts stand on the screen in en, hi and mr at 390 and 1280 px, nothing is cut. **No native reader** has read the Hindi and Marathi texts |
+| **AC-12.1** | ⚠️ (was ❌) | None of the 781 older lines goes to a wrong flat. Of my 149 new ones the forms of BUG-8 and O-12 can. Made-up lines only, the anonymous real ones the criterion asks for do not exist yet |
+| **AC-12.2** | ⚠️ **finding** | 126 of 135 lines with a sure sign are Matched: **93 %, expected are at least 95 %.** The criterion itself says that fewer is a finding and no reason to loosen AC-12.1 |
+| AC-12.3, 12.4, 12.5 (3) | ✅ | 12.4: my new file is covered too |
+
+## R2.7 Regression
+
+| Suite | Run | Result |
+|---|---|---|
+| Unit tests of the matching | local | green; the two property tests read the older 781 lines |
+| Integration tests of statement, billing and people, and `MigrationStepIT` | local, one after the other on one database | 680 tests, 679 green, 1 left out by its own condition (`PeopleTesterIT`, as before), 0 red |
+| `StatementSpeedIT`, with nothing beside it | local | green, both limits kept |
+| Browser: `bank-statements`, `bank-statements-tester` (8, one new), `billing`, `payments`, `tester-f005`, `my-dues`, `one-time-charges` and `-tester` | local, own stack | 29 of 29 |
+| Everything else | GitHub, run 53265971075 (product unchanged since `55d325b5`), ten jobs | green. The run of the last commit stands in the report of the stage |
+
+Recording, two people at once, a closed page, a broken connection, reversal, the cheque form, roles and the lists in three languages were run again in the browser with the new rule.
+
+## R2.8 Tests added
+
+| File | What it proves |
 |---|---|
-| BUG-1 to BUG-5 and O-1 to O-3 with my own steps through the real server | not run. As unit tests my lines of round 1 all get my answers (line 49 apart) |
-| BUG-3: a bank that pads every reference after ten payments typed by hand; the form of F-005; V45 on a database that already holds payments | not run by me. Tests of the developer exist and were read: `StatementReferenceIT`, `ReferenceKeyIT`, `MigrationStepIT` |
-| Packages statement, billing and people with their integration tests | not run locally; green on GitHub for `55d325b5`, run 53262653762 |
-| Statement screens with the three new texts at 390 and 1280 px in en, hi and mr | not run |
-| `StatementSpeedIT` alone | not run locally; part of the GitHub run |
-| Real statements (T-19), a real phone, a screen reader, a native reader of Hindi and Marathi | not possible here |
+| `packages/shared/test-fixtures/bank-statement/tester-match-cases-round-2.json`, read by `TesterLinesTest` | 149 lines, among them a wing called `SHOP` (point 61). The field `defect` marks what is not met today |
+| `backend/src/test/java/com/hsp/statement/StatementRecheckTesterIT.java` | R2.5 |
+| `web/e2e/bank-statements-tester.spec.ts`, test "round 2" | The three new texts in three languages at two widths, one press, the question of the payment form |
+
+One thing in my own new test was wrong at first: two flats without an owner. Such a line is matched but not ticked, because "received from" is empty; that is right.
+
+## R2.9 Not run
+
+- **Real bank statements** (T-19, Q12).
+- A real phone, a screen reader, a native reader of Hindi and Marathi, Maestro.
+- The full backend suite and the other browser tests locally; GitHub runs them.
+- V45 on a database of a million payments; the memory under many uploads at once.
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: round 2 is PASS WITH MINOR ISSUES, status "Testing done" |
+| **Command** | `/next-step F-012.1` |
+| **Waiting on you** | Nothing blocks the security test. Q12: two real statements, made anonymous, for T-19, before the sign-off. To review when you like: Q21 to Q47 |
+
+**Copy-paste prompt:**
+
+> Use the **security-tester** agent for **F-012.1 Bank statement upload and payment matching** (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (sections 0 to 12, then 15 to 18) → `03-dev-notes.md` → `04-test-report.md` (part "Round 2") → the latest note in `HANDOFF.md` (tester → security-tester, 2027-01-02).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. Never commit to `housing_society_1`.
+> 3. Check before starting: status "Testing done", working tree clean, the last GitHub run of the branch green in ten jobs. If not, stop and report BLOCKED.
+> 4. Your task: the security test of the whole feature → `05-security-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: the 25 addresses with every role and a second society; the upload (hostile `.xlsx` and `.csv`, limits, many at once); the six tables of V43, V44 and V45 under row level security, and the rights of the functions; bank texts, names and UPI IDs in logs, audit, messages and exports; the clean-up after 12 and 24 months; what a resident can read of a payment from a statement; the question of the payment form, which names receipt and flat. Watch out: the repository is public, every line made up, weaknesses described by effect only. Only Critical and High findings block (ADR-008).
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

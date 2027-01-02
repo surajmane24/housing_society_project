@@ -1094,3 +1094,65 @@
 > 4. Your task: check BUG-1 to BUG-5, O-1 to O-3 and the rule for wings again → a new part in `04-test-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: the eight points of the list in the handoff note (16.14, 17.5, 18.6); the lines that become sure first and blind (cases 600 to 612, and the two of the kind `SAME_WING_ANY_SIGN_SURE`); point 62 of the developer notes with a severity. Watch out: a further rare form goes to the backlog unless it is Critical or Major; every line made up and passing `NoRealDataTest`; no local path, no measured time.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2027-01-02 13:45 — tester → security-tester
+
+**Feature:** F-012.1 Bank statement upload and payment matching **Stage result:** DONE WITH ISSUES (three Minor defects, backlog B-150)
+**Plan status set to:** Testing done
+**Branch:** `feature/F-012.1-bank-statement-payments` **Last commit:** the commit with this note (`F-012.1: test — report of round 2 …`) **Pushed:** yes
+
+### What I did
+
+- Verdict of round 2: PASS WITH MINOR ISSUES. BUG-1 to BUG-5 closed, O-1 to O-3 checked, all through the real server with own texts.
+- 294 older lines read blind (260 agree, no other flat in any), 149 own new lines, answers first.
+- Point 62 judged: every form Minor. Point 61 has a test. Line 49 stays "sure", an accepted price.
+- Ten typed payments and a bank that pads every reference: each transfer counted once; the form of F-005 asks.
+- The three new texts looked at in three languages at two widths; 29 browser tests and the server tests of statement, billing and people run again.
+
+### Self-verification
+
+- Criteria covered: 77 of 77. 74 met, 3 partly: AC-11.9 (no native reader), AC-12.1 (made-up lines only), AC-12.2 (93 %, expected 95 %: a finding).
+- Not run: real statements (T-19), a real phone, a screen reader, Maestro.
+
+### Instructions for security-tester
+
+1. Read: `01-requirements.md` (US-11, section 4a) → `02-design.md` → `03-dev-notes.md` → `04-test-report.md`, round 2.
+2. Do: the security test of the whole feature, `05-security-report.md`.
+   1. All 25 addresses with every role and with a second society.
+   2. The upload: hostile `.xlsx` and `.csv`, size, rows, many at once.
+   3. V43 to V45 under row level security; the rights of the SQL functions.
+   4. Bank texts, names and UPI IDs of outsiders in logs, audit, messages, receipts and lists; the clean-up after 12 and 24 months.
+   5. What the question of the payment form tells, now that more references are found.
+   6. Time of the matching with hostile texts of the full length.
+3. Reuse: `StatementWorld`, `StatementPermissionMatrixIT`, `StatementLogIT`, `StatementFileGateTest`, `OnlySaferTest` (hostile texts).
+4. Watch out for: the repository is public (made-up lines only, `NoRealDataTest`); a bank may put a text of a stranger on the screen; V45 needs a stopped server and a backup.
+
+### Open questions / blockers
+
+- Q12: two anonymous statements → product owner, for T-19 before the sign-off.
+- B-150 (BUG-6 to BUG-8, O-11) and the finding of AC-12.2 → manager.
+- O-13 and point 61 → architect, to see; none blocks.
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: round 2 is PASS WITH MINOR ISSUES, status "Testing done" |
+| **Command** | `/next-step F-012.1` |
+| **Waiting on you** | Nothing blocks the security test. Q12: two real statements, made anonymous, for T-19, before the sign-off. To review when you like: Q21 to Q47 |
+
+**Copy-paste prompt:**
+
+> Use the **security-tester** agent for **F-012.1 Bank statement upload and payment matching** (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (sections 0 to 12, then 15 to 18) → `03-dev-notes.md` → `04-test-report.md` (part "Round 2") → the latest note in `HANDOFF.md` (tester → security-tester, 2027-01-02).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. Never commit to `housing_society_1`.
+> 3. Check before starting: status "Testing done", working tree clean, the last GitHub run of the branch green in ten jobs. If not, stop and report BLOCKED.
+> 4. Your task: the security test of the whole feature → `05-security-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: the 25 addresses with every role and a second society; the upload (hostile `.xlsx` and `.csv`, limits, many at once); the six tables of V43, V44 and V45 under row level security, and the rights of the functions; bank texts, names and UPI IDs in logs, audit, messages and exports; the clean-up after 12 and 24 months; what a resident can read of a payment from a statement; the question of the payment form, which names receipt and flat. Watch out: the repository is public, every line made up, weaknesses described by effect only. Only Critical and High findings block (ADR-008).
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
