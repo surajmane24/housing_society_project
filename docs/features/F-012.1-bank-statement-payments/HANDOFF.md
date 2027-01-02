@@ -703,3 +703,80 @@
 > 4. Your task: repair BUG-1, BUG-2 and BUG-3 (Major), and BUG-4 and BUG-5 (Minor) with them → code, tests, `03-dev-notes.md`, committed and pushed.
 > 5. Watch out: in `tester-match-cases.json` remove only the field `defect` of a repaired case, never change an `answer`; no sure line of `match-cases.json` may be lost; cheque numbers keep their zeros; leave O-1 and O-2 alone.
 > 6. Afterwards the **tester** checks these defects again (re-check round). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2027-01-02 06:56 — architect → developer
+
+**Feature:** F-012.1 Bank statement upload and payment matching **Stage result:** DONE (answers to the test report; documents only)
+**Plan status set to:** Rework – developer (unchanged)
+**Branch:** `feature/F-012.1-bank-statement-payments` **Last commit:** the commit with this note (`F-012.1: design — section 16 …`) **Pushed:** yes
+
+### What I did
+
+- Read the test report, the code of `com.hsp.statement.matching`, every place where a reference is compared, and both sets of made-up lines.
+- **Turned the rule for a sure sign round** (`02-design.md` section 16, A-13). Before: a label was sure unless a listed form stood beside it. Now: a label or a bill number is sure only when it stands whole (16.4) and HSP can say of every other piece of the text what it is (16.5). Everything else is "Check" with the flat of the label first.
+- **Counted with a throw-away script outside the repository, deleted again** (a copy of the rule in another language, not the product): 107 of 115 sure lines of `match-cases.json` and 19 of the tester's 20 stay sure; the 17 lines of the tester that are wrongly sure today all ask; none of the lines that ask today becomes sure. 124 new lines written to break the rule are in 16.8 with their answers.
+- **References** (A-14, 16.9): compared through a key worked out at reading. Zeros in front make no difference; letters in front ask and never hide. Nothing stored is changed. The form of F-005 asks by the same key.
+- **The kind of a line** (A-15, 16.10): the first kind word decides.
+- **O-1 and O-2** decided as "Check" (the careful defaults the product owner asked for), O-3 decided as "Check", O-5 confirmed as built.
+- Requirements notes N-32 to N-37, ADR-020 remark, plan: row, one risk, backlog proposals B-147 and B-148, log.
+
+### Self-verification
+
+- BUG-1: W-2 and W-8, U-1 (16.4, 16.5), T-23. BUG-2: O-2, U-2, U-3 (16.5), T-23. BUG-3: 16.9, T-25. BUG-4: 16.10, T-24. BUG-5: W-4, T-23. O-1: W-7. O-2: B of 16.5. O-3: O-1 to O-3 of 16.5. O-5: 16.11.
+- AC-4.3, AC-4.4, AC-4.6, AC-5.2, AC-5.3, AC-5.6, AC-6.5, AC-12.1: each has a task and tests in 16.14. The mapping of the 77 criteria (12.2) is unchanged.
+- ⚠️ **AC-12.2 (95 %):** 126 of 135 made-up sure lines stay sure, 93 %. Named as a finding in 16.7, not hidden by the new answers.
+- ⚠️ **Not proven:** the counts come from a copy of the rule, not from the product (L-5). T-22 confirms them or reports. No real statement was seen (Q12).
+- ⚠️ Three known limits stay (16.13, L-1 to L-3); two are pinned as cases.
+
+### Instructions for developer
+
+1. Read section 16 whole; it goes before 5.3, 5.4, 13 and 14. Then the table of tasks in 16.14.
+2. **T-22 first, tests only and red:** the eight changed answers of 16.7, the 124 lines of 16.8 with full expected answers written by hand from 16.4 to 16.6, `ReferenceKeyTest`, the kinds, the two property tests. Push it together with T-23.
+3. **T-23:** the rule. Replace `addedTo`, `inFrontOf` and `isInitial`; do not keep the old lists beside the new rule. **T-24:** the kind. **T-25:** references, V45, the form of F-005. **T-26:** two signs, one hint, three texts in three languages. **T-27:** notes, registry, README.
+4. Reuse: `FlatWords.find` and `numbers.in` as they are (candidates and numbers of live flats); `LineTexts` for what is removed; `PaymentRules` for the plain form of a reference; `StatementSchemaIT` for the migration.
+5. Traps:
+   - `tester-match-cases.json`: never change an `answer`. Remove only `defect` of a repaired case (20, 34 to 37, 39, 40, 41, 45, 46, 53, 60, 66, 67, 70 to 73). Line 49 gets `"defect": "design 16.7, line 49"`: the rule asks there and the tester decides.
+   - `match-cases.json`: a state or flat changes only as the table of 16.7 says. Anything else that changes, and any case the rule cannot meet, goes back to the architect. A changed list of signs on a line that stays "Check" is named in the commit and in the notes.
+   - Every row of 16.4 and 16.5 only takes sureness away. If a line that asks today becomes "Matched", something was built wrong.
+   - A candidate that is not whole gives no sign by itself; its number still counts as a flat number.
+   - `TEXT_NOT_CLEAR` and `MONEY_BACK` never make a suggestion alone and never count as a sure sign.
+   - References: nothing stored is rewritten, `LineKeys` is not touched, "alike" never says "Already recorded", cheque numbers never go through the key, `billing` does not depend on `statement`. The SQL function and `ReferenceKey` are compared by one test.
+   - `TRANSFER` and `TRF` are not on the list `electronic`.
+   - No measured time, no local path, no real bank data; every new line passes `NoRealDataTest`.
+
+### For the Manager
+
+- A-14 changes the duplicate question of the payment form of **F-005 (Done)**: it asks for more references (zeros or letters in front). It refuses nothing, and the confirmation is unchanged (R-23).
+- AC-12.2 stands at 93 % on made-up lines with the new rule; whether that is accepted is for the sign-off.
+- New backlog proposals to place: B-147, B-148.
+
+### Open questions / blockers
+
+- Nothing blocks the developer.
+- Q34 to Q40 (16.15): defaults applied, product owner to review. First Q37 (a label beside something HSP cannot place asks: nine of 135 made-up sure lines) and Q39 (references).
+- Q12: two real statements, made anonymous. T-19 now also looks at L-1 to L-3.
+- Line 49 of the tester: he decides at the re-check.
+
+## ▶ START NEXT AGENT
+
+|                     |                                                                                                                                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Next agent**      | `developer` (T-22 to T-27), then `tester` (re-check)                                                                                                                                            |
+| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/`                                                                                     |
+| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`)                                                                                                                            |
+| **Ready to start?** | ✅ Yes: BUG-1 to BUG-5 and O-1 to O-5 are answered in section 16 of `02-design.md`. The developer checks first that the GitHub run of the last commit of the branch is green                    |
+| **Command**         | `/next-step F-012.1` (→ developer)                                                                                                                                                              |
+| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q34 to Q40 (section 16.15), first Q37 (nine of 135 made-up sure lines ask now) and Q39 (references) |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, tasks T-22 to T-27 (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` (sections 2, 3, 6) → `02-design.md`, **section 16** (all of it; it goes before sections 5.3, 5.4, 13 and 14) → `docs/decisions/ADR-020-bank-statements.md` (remark of 2027-01-02) → the last note in `HANDOFF.md` (architect → developer, 2027-01-02).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
+> 3. Check before starting: section 16 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean, the status is "Rework – developer". If not, stop and report.
+> 4. Your task: **T-22** (tests only: the eight changed answers, the 124 new lines, the tests of `ReferenceKey` and of the kind, the two property tests), **T-23** (the rule of 16.2 to 16.6), **T-24** (the kind of a line), **T-25** (references, V45, the form of F-005), **T-26** (three enum values and three texts), **T-27** (notes, registry, README). **Tests first and red, then the change;** T-22 and T-23 are pushed together.
+> 5. Watch out: in `tester-match-cases.json` never change an `answer`; remove only the field `defect` of a repaired case, and give line 49 the field of section 16.7. An expected answer of `match-cases.json` changes only as the table of 16.7 says; a line whose state would change and that is not in that table, or a case the rule cannot meet, goes back to the architect. Nothing that is stored is rewritten: references keep their zeros, `LineKeys` is not touched, cheque numbers are never compared through the key. "Alike" never says "Already recorded". `billing` must not depend on `statement`. No measured time, no local path and no real bank data in the repository; every line is made up and passes `NoRealDataTest`.
+> 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md`, finish with `plan-check`, `handoff` (→ tester, with the points "for the tester at the re-check" of section 16.14) and your own ▶ START NEXT AGENT block.

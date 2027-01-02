@@ -391,6 +391,21 @@ The reasons and the exact rules are in `02-design.md` section 15. **Default appl
 | N-30 | AC-7.2, AC-7.5 | The recording goes on only while the page of the statement is open | The page says: leaving stops the recording, what is recorded stays, and "Record" goes on with the rest (Q32) |
 | N-31 | AC-4.1, AC-10.2 | A file whose lines are all known | It is kept as a statement without lines, so that its days are not shown as a gap. The screen says so before and after saving, and the statement can be deleted (Q33) |
 
+### 13.4 Notes of 2027-01-02 (architect), fourth round: what the tester's lines showed
+
+The reasons and the exact rules are in `02-design.md` section 16. **Default applied, product owner to review** (questions Q34 to Q40 there, section 16.15); none blocks. Q34 and Q35 are the careful defaults the product owner asked for (O-1 and O-2 of `04-test-report.md`). Every one of them only asks the Treasurer more often; no payment is recorded, changed or left out by either answer.
+
+| Note | Where | What is different now | Smallest correction |
+|---|---|---|---|
+| N-32 | BR-4 (a), (b), AC-5.2, AC-5.3, AC-5.6 | Three readers in a row found texts in which a label was wrongly a sure sign: inside a cut or wrapped UPI ID, beside a second flat written in a form nobody had listed, behind the letters of "A / C". A rule that lists what must ask leaves the next form sure | The rule is turned round. A flat label or a bill number is a sure sign only when (1) the label stands whole, with nothing hanging on it and a known kind of thing on each side, and (2) HSP can say of every other piece of the text what it is: no second label, no number that could be a flat or a bill, no other wing, no piece of a UPI ID. Everything else is "Check" with the flat of the label as the first suggestion and the reason "the bank text holds more that HSP cannot read for sure". N-22 and N-27 are cases of this rule. Of 135 made-up lines that were sure, 126 stay sure (Q37, Q38) |
+| N-33 | BR-4 (b), N-10 | In a society whose wings are numbers, `1-12`, `11-12` and `2-3` are also a date, a period or a time (O-1) | Such a label is a sure sign only behind the word "flat" (or "room", "unit"), or when the flat number has three or more digits and is not a year (Q34) |
+| N-34 | BR-2, AC-5.2 | Money of the society itself that came back ("REV", "RETURN", "REFUND") named the flat it had been sent to and was matched as a payment of that flat (O-2) | A line with such a word is never "Matched" by HSP; the flat is suggested with the reason "the bank text says that money came back" (Q35) |
+| N-35 | AC-5.2, AC-8.3 | A remembered payer stayed "Matched" to his flat when the text named another wing or another flat number (O-3) | Then the line is "Check". Words and numbers that name no flat do not change a remembered payer (Q36) |
+| N-36 | AC-4.3, AC-4.4, AC-4.6, N-14, N-17 | A bank writes zeros or letters in front of a reference (`0000633700000501`, `UTR633700000302`); a person types it without them. The two were not recognised as one transfer | References that differ only in zeros in front are the same one everywhere: for "Already recorded", for two lines of one file, and in the form "Record payment" of F-005. References that are equal except for letters in front are never "Already recorded" by themselves: the line is "Check" with the receipt, and the form of F-005 asks as it does for a used reference. Nothing that is stored is changed; a cheque number keeps its zeros and is compared as six digits (Q39) |
+| N-37 | AC-6.5, Q7 | A UPI transfer whose remark held the word "clearing" was taken for a cheque | The first word of the text that says what the line is (a cheque word, a cash word, or UPI, NEFT, IMPS, RTGS) decides |
+
+O-5 of the test report (a date written with the year first, one amount column with plus and minus) stays as built: such rows are shown with their reason and are not read (Q40, backlog B-147).
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|

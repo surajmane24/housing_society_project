@@ -38,3 +38,18 @@ The Treasurer uploads the statement of the society's bank account; HSP suggests 
 - A file is read in memory, one at a time per server; the figures are estimates until measured (design D-13).
 - If the key of the server for keyed hashes changes, old lines are no longer recognised as the same; the reference check still protects recorded money.
 - F-022 (bank reconciliation) and F-013 (pay-outs of a gateway) can read the statement lines; they must go through services of this module.
+
+## Remark of 2027-01-02 (F-012.1 design section 16, architect)
+
+Point 6 is read more narrowly; the decision itself stands (one pure function, three kinds of sure sign, nothing without a person's press).
+
+- **A label or a bill number is a sure sign only when the label stands whole and the rest of the text is explained** (design 16.4 to 16.6, A-13). Before, a label was sure unless one of a list of forms stood beside it; three rounds of reading found forms that were on no list. Now the rule says what may stand beside a label, and everything else asks. Cost on the made-up sets: 126 of 135 sure lines stay sure. A remembered UPI ID stays sure unless the text names another flat or wing, or says that money came back.
+- **References are compared through a key that is worked out at reading** (design 16.9, A-14): the same when only zeros in front differ, alike when only letters in front differ. Alike never hides a line and never records; it asks. No stored reference is changed, and the key of a line (point 4) still uses the reference as it was read. The same comparison is used by the duplicate question of the payment form of F-005, which only asks more often.
+- **The kind of a line is given by its first kind word** (design 16.10, A-15).
+
+| Alternative | Why not |
+| ----------- | ------- |
+| Keep the list of forms that must ask and add the new ones | The next form nobody listed is sure again; it was tried three times |
+| Ask for every label that is not the whole text | Safe, but ends most sure lines: a name or a month beside the label is the usual case |
+| A stored column with the normal form of a reference | Changes `payment`, a table that is written once (see the alternatives above), and needs a backfill; an index over a function gives the same look-up |
+| A list of bank prefixes for references | One more list that is a guess without real statements; the digits at the end need none |

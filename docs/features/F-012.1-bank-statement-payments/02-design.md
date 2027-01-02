@@ -245,7 +245,7 @@ Changes outside the module, all small: `billing`: event `PaymentReversed(payment
 
 ### 5.3 What is taken out of a bank text (`LineTexts`)
 
-**[13.6, 13.7]** Read with the deviations 6, 7, 9 and 10 that section 13.6 accepts, and with X-2 and X-5 of section 13.7. **[14.4]** A short form also counts when a digit stands directly behind it (Y-1).
+**[13.6, 13.7]** Read with the deviations 6, 7, 9 and 10 that section 13.6 accepts, and with X-2 and X-5 of section 13.7. **[14.4]** A short form also counts when a digit stands directly behind it (Y-1). **[16.3, 16.9, 16.10]** From 2027-01-02: P-1 to P-6 of section 16.3; the kind of a line is given by its first kind word (16.10), which replaces the first sentence of point 4.
 
 In this order, on the text in capitals:
 
@@ -261,7 +261,7 @@ The word lists are data in one resource file. They are a guess until real statem
 
 Input: one line (date, amount, the result of 5.3, a flat chosen by hand or not) and `MatchFacts`. Output: state, flat, reasons, up to 3 suggestions, the known payment. Pure, total, the same answer for the same input.
 
-**[13.2 to 13.5] From 2027-01-01:** the table of step 1 below is replaced by the table of section 13.2 (A-1, A-6); step 4 does not look at a payment from another line of the same statement (A-2); the row "The Treasurer chose the flat" of step 3 and the last sentence of step 4 are replaced by A-3; a line "Already recorded" is worked out again (A-4); sure signs are read with X-1, X-3, X-4 and X-6 of section 13.7. **[14.4]** Sure signs are also read with Y-1 to Y-3, and the suggestions are ordered with Y-4. **[14.1]** After a receipt of the line was reversed as a mistake, HSP's own answer only suggests (deviation 23).
+**[13.2 to 13.5] From 2027-01-01:** the table of step 1 below is replaced by the table of section 13.2 (A-1, A-6); step 4 does not look at a payment from another line of the same statement (A-2); the row "The Treasurer chose the flat" of step 3 and the last sentence of step 4 are replaced by A-3; a line "Already recorded" is worked out again (A-4); sure signs are read with X-1, X-3, X-4 and X-6 of section 13.7. **[14.4]** Sure signs are also read with Y-1 to Y-3, and the suggestions are ordered with Y-4. **[14.1]** After a receipt of the line was reversed as a mistake, HSP's own answer only suggests (deviation 23). **[16.4 to 16.6, 16.9]** From 2027-01-02: a label or a bill number is a sure sign only when the label is whole and the text is explained (A-13). Sections 16.4 to 16.6 replace (b) of step 2, the rows of step 3 for HSP's own answer, X-1, X-3, X-4 and Y-1 to Y-3; references are compared by 16.9 (A-14).
 
 **Step 1, already in the books (US-4), before everything else:**
 
@@ -1319,24 +1319,368 @@ Defaults applied, product owner to review; **none blocks, none needs his decisio
 | R-18 | A reversal during the largest matching or saving waits for all of it | Q30 and the backlog item of 15.4 |
 | R-19 | Later code that reverses a payment without the new first step | The second call in the listener of `PaymentReversed` keeps the guard for the lines; the cost would be the wait of F-9 again, not a wrong line |
 
+## 16. Answers of 2027-01-02 (architect), fourth round: when a text is a sure sign (BUG-1, BUG-2, BUG-5, O-1 to O-3), references (BUG-3), the kind of a line (BUG-4)
+
+Asked by the tester's report (`04-test-report.md`, verdict FAIL). This section goes before sections 5.3, 5.4, 13 and 14 wherever they differ; the places are marked **[16.n]** there. Everything here is designed, not built.
+
+**What was run for it:** one throw-away script outside the repository, deleted again. It is a copy of `LineTexts` and of the search for labels in another language, with the rule of this section on top, and it was run over the 327 lines of `match-cases.json`, the 74 lines of the tester and 124 new made-up lines. **It is not the product:** borders of words and dates are copied by hand and may differ in rare texts, and it does not work out the books (step 1) or the exact list of signs. Where this section says "(counted)", the number comes from that script and has to be confirmed by the tests of T-22. No real statement was seen (Q12).
+
+**The line that decides every answer** is the one of sections 13 and 14: where HSP cannot know, it asks. The four choices of the product owner are untouched.
+
+### 16.1 The decision in short (A-13): the rule is turned round
+
+Sections 13 and 14 listed forms that must ask (X-1 to X-4, Y-1 to Y-3). Three readers in a row found more. The cause is the shape of the rule: a label was sure **unless** a listed thing stood beside it, so every form nobody had thought of was sure.
+
+From now on a label or a bill number is sure only when HSP can say of **every piece of the text** what it is. Two checks, both by class and not by example:
+
+1. **The label is whole** (16.4): it is written in one of the four forms of D-8, and what touches it on the left and on the right is on a short list of things that may stand there.
+2. **The text is explained** (16.5): beside the label it holds no second label, no number that could be a flat or a bill, no wing, no piece of a UPI ID, and no word for money that came back. A number is "explained" only when it is one of six named things (a year, a day beside a month, a long code and so on). **Every other number asks.**
+
+What fails either check is at most a hint: the line is "Check", with the flat of the label as the first suggestion.
+
+**Is the turned rule better than the present one with repairs? Yes, with the same evidence:**
+
+| Evidence | Present rule, with BUG-1, BUG-2 and BUG-5 repaired one by one | Turned rule |
+| -------- | ------------------------------------------------------------- | ----------- |
+| The 17 lines of the tester that are wrongly sure today (BUG-1, BUG-2, BUG-5, O-1, O-2, O-3) | 11 repaired; O-1 to O-3 need three more lists | All 17 ask (counted) |
+| 124 new made-up lines written to break the rule (16.8): 88 must ask, 34 a person calls sure, 2 pin a known limit | Not run. Read in the code: nothing in it looks at `A-101 102`, `101 A-102`, `A-101 / 102`, `A-101 3500`, `B-A-101`, `b302 meena@bank`, `SECTOR C-12` or `A-1 TRADERS`, so these are "Matched" today, and each would need a repair of its own | The 88 ask and the 34 stay sure (counted; three answers of mine were wrong at first, 16.8) |
+| Sure lines that stay sure | 115 of 115 and 20 of 20 | 107 of 115 and 19 of 20 (16.7) |
+| The next unknown form | Sure until somebody finds it | Asks until somebody allows it |
+
+The price is nine lines of 135, each gone through in 16.7. Four of them a person would call sure. No line that is "Check" or "No match" by its text today becomes sure (counted over both sets); it cannot, because every row of 16.4 and 16.5 only takes away, and P-1 and P-3 only remove more.
+
+### 16.2 Words
+
+| Word | Meaning |
+| ---- | ------- |
+| **Word** | A run of letters, signs of letters and digits, as in `LineTexts` |
+| **Number** | A word of the digits `0` to `9` only |
+| **Single letter** | A word of one letter |
+| **Removed piece** | What 5.3 took out: reference, whole UPI ID, phone number, IFSC code, date, run of 7 or more digits, masked number (16.3). It leaves a mark, so its neighbours never become neighbours of each other. A removed **short form** (`A/C`) and a removed **UPI ID** each leave a mark of their own |
+| **Candidate** | A place in the text where the label of a live flat stands in a form of D-8 as a whole word, the longest one at that place (today's `FlatWords.find`). Its **form** is `-`, `/`, glued or space, after the sign between wing and number |
+| **Short label** | A candidate whose flat number is one or two digits and nothing else (`C-5`, `A 10`, `SHOP5`, `1-12`) |
+| **Month word** | `JAN` to `DEC`, `SEPT`, `JANUARY` to `DECEMBER` |
+| **Year** | A number from 1990 to 2099 |
+
+**Lists, all data in `statement/statement-words.json`** (guesses until real statements are seen, as before):
+
+| List | Entries |
+| ---- | ------- |
+| `labelWords` (the list `beforeLabel`, renamed) | Its entries of today, and `NUMBER`, `SOCIETY`, `CHARGES`, `BILL`, `FEE`, `FEES`, `ARREARS`, `ADVANCE`, `PART`, `OFFICE`, `SHOP`, `GALA` |
+| `flatWords` | `FLAT`, `FLT`, `ROOM`, `UNIT`, `SHOP`, `OFFICE`, `GALA` |
+| `wingWords` | `WING`, `BLOCK`, `BLDG`, `BUILDING`, `TOWER`, `PHASE` |
+| `countWords` | `MONTH`, `MONTHS`, `MTH`, `MTHS`, `DAY`, `DAYS`, `YEAR`, `YEARS`, `YR`, `YRS`, `QTR`, `AM`, `PM`, `HRS`, `HOURS`, `TIMES`, `NOS`, `PERCENT` |
+| `joinWords` | `AND`, `PLUS`, `WITH`, `ALSO`, `TO`, `और`, `आणि`, `व`, `तथा`. The signs `&` and `+` always join |
+| `moneyBack` | `REV`, `REVERSAL`, `REVERSED`, `REVERSE`, `RETURN`, `RETURNED`, `RET`, `RTN`, `REFUND`, `REFUNDED`, `REJECT`, `REJECTED`, `CHARGEBACK`, `BOUNCE`, `BOUNCED`, `FAILED` |
+| `electronic` | `UPI`, `NEFT`, `IMPS`, `RTGS` |
+| `noPayerName` | One more entry: `P2M` |
+
+### 16.3 What changes in 5.3 (`LineTexts`)
+
+| #   | Change | Why |
+| --- | ------ | --- |
+| P-1 | A whole UPI ID may have **one** character before the `@` (today two) | `x@bank` is a whole ID; today its `@` stays in the text |
+| P-2 | A removed UPI ID leaves its own mark | For W-8 |
+| P-3 | **Masked number:** a whole word of two or more `X` or `*` followed only by digits (`XXXXXXXX0302`) is removed, before the runs of 7 digits | It is an account; AC-5.6 |
+| P-4 | The reference is taken out of the text in both forms: as read, and without its zeros in front | 16.9 |
+| P-5 | The kind of the line: 16.10 | BUG-4 |
+| P-6 | Cheque numbers found by taking zeros away: 16.9 | BUG-3 |
+
+Nothing else of 5.3 changes. X-2 and Y-1 (short forms) stay.
+
+### 16.4 Check 1: the label is whole
+
+A candidate is **whole** when every row holds. The rows replace X-1, X-4, Y-1 (its second half) and Y-2, and the sentence "in one of the forms of D-8" of 5.4 (b).
+
+| #   | Row | Examples that fail |
+| --- | --- | ------------------ |
+| W-1 | Its text is not a day and a month written `d/m` (as today) | `1/12` |
+| W-2 | **The character directly before it** is: nothing, a space, a removed piece, or one of `/ - , : ; ( [ # = > * "`. A dot is allowed only when the word that ends directly before the dot is on `labelWords` (`NO.B-101`). **The character directly behind it** is: nothing, a space, a removed piece, or one of `/ - , . : ; ) ] < * " & +`; a dot must not be followed by a letter or a digit | `b302@b`, `meena.b302`, `a-101.meena`, `B_302`, `A-101'S`, `A-101%`, `A-101.5` |
+| W-3 | **Nothing hangs on it.** (a) Behind it `-` or `/` and then a digit (today). (b) It begins with a digit, and before it stand a digit and `-` or `/` (today). (c) Behind it `-` or `/` and then a single letter that does not begin another candidate (X-4). (d) New, the mirror of (c): directly before it `-` or `/`, and before that a single letter or a number. (e) New: the next word, reached over spaces only, is a single letter that is the wing of a live flat and does not begin another candidate | `A-101/102`, `5-1-302`, `A-101-B`, `B-A-101`, `5-A-101`, `K-A-101`, `A-101 B` |
+| W-4 | **The word in front**, for (i) the space form of a wing of one letter and (ii) every form of a short label. Go back from the candidate over spaces and the signs `. / - , : ; ( [ # = >`. What is met first decides: **nothing** or a **removed piece** other than a short form: whole. A removed **short form**: not whole. A word of `labelWords`: whole. A **single letter**: not whole. **Any other word**: whole only when at least one of `/ - , : ; ( [ # = >` was passed and no dot | `SUNIL B 302`, `M. B 302`, `A / C 302`, `N/A 302`, `A/C B 302`, `DR A 302`, `TDS 194 A 101`, `SECTOR C-12`, `SUNIL C-5`, `PAID ON 1-12` |
+| W-5 | **The word behind a short label,** reached over spaces only, is: nothing (the end, a sign, a removed piece), a word of `labelWords`, a year, or the beginning of another candidate of the same flat | `A-1 TRADERS`, `C5 MOTORS`, `C-5 SUNIL`, `C-12 12 DEC`, `SHOP 5 STORES` |
+| W-6 | The word behind it, reached over spaces only, is not on `countWords`, and the character behind it is not `%` | `SHOP 5 MONTHS`, `B 10 DAYS`, `2-3 MONTHS`, `11-12 AM` |
+| W-7 | **Wing and number are both numbers** (O-1, 16.11): whole only when (i) the flat number has three or more digits and is not a year, or (ii) a word of `flatWords` stands in front of it, reached over spaces, the signs `. : / - #` and at most one word `NO` or `NUMBER` | `PAID ON 1-12`, `RENT FOR 11-12 2026`, `q@bank/13-02`. Whole: `FLAT 1-12`, `FLAT NO. 11-12`, `ROOM 2-3`, `MAINT 1-302`, `MAINT NOV 1-101` |
+| W-8 | It does not stand directly before a removed **UPI ID**: between the two there is something other than spaces and the signs `. _ -` | `a-302 .meena@bank`, `b302 meena@bank`. Whole: `A-302/meena@bank` |
+| W-9 | It does not end at character 500 of the text (HSP cuts a stored text there) | |
+
+Read with it: a candidate that is not whole gives **no** sign by itself. Its flat number counts as before (`FLAT_NUMBER` for every flat with that number, when it stands as a whole word).
+
+### 16.5 Check 2: the text is explained
+
+Take the text as 5.3 leaves it. F is the one flat that the sure signs name (16.6). **The rest** is that text without the candidates of F and without the live bill numbers of F.
+
+**O: another flat is named.** Any of:
+
+| #   | What | Suggested with |
+| --- | ---- | -------------- |
+| O-1 | A candidate of another flat, whole or not | Whole: it is a second sure sign (as today). Not whole: `FLAT_NUMBER`, as `doubtfulIn` today |
+| O-2 | A number of a live flat stands in the rest as a whole word (today's `numbers.in`, so `101A` and `12/B` count where such flats exist). It names every flat with that number except F. **One exception:** when F is named by a remembered UPI ID and by nothing in the text, its own number names nobody | `FLAT_NUMBER` |
+| O-3 | A single letter, or a number, stands directly before or behind a word of `wingWords` (spaces or one dot between) and is not the wing of F; or the single letter of W-3 (e) stands behind a candidate of F | none; F gets `TEXT_NOT_CLEAR` |
+| O-4 | The number of a live bill of another flat (as today) | `BILL_NUMBER` |
+
+O-2 takes the place of X-3 and Y-3 and ends the known limit `A-101 102`: the number no longer needs `&`, `+`, a comma or "and" beside it.
+
+**U: something is not explained.** Looked at only when F is named by the text (a label or a bill number). Any of:
+
+| #   | What |
+| --- | ---- |
+| U-1 | An `@` is left in the text |
+| U-2 | A number in the form of a bill number (`YYYY-YY`, then `/`, `-` or a space, then 6 digits) that is no live bill |
+| U-3 | A number in the rest that is not the number of a live flat and is **not explained**. Explained is only: (a) zeros only; (b) five or more digits, unless it is the last part of a live bill of another flat; (c) a year; (d) two digits directly behind a year and `-` (`2026-27`); (e) 1 to 31, or two digits, directly beside a month word, with at most two of space, `-`, `/`, `.`, `'` between; (f) directly behind a removed short form, with at most `NO`, `NO.` or `:` between (`A/C 55`); (g) the wing of F, directly beside a word of `wingWords` (`TOWER 1 FLAT 1-101`). **Never explained:** a number directly behind `&`, `+` or a word of `joinWords` |
+| U-4 | A word that holds a digit of another script (`३०२`) |
+| U-5 | A word of letters and digits in the shape of a label: one or two letters, one to four digits, at most one letter (`D101`, `X2`, `Q3`), or one to four digits and one letter (`101B`); not the number of a live flat, not on `noPayerName`, not a counting word (`1ST`, `2ND`, `3RD`, `4TH`) |
+| U-6 | A single letter directly behind `&`, `+` or a word of `joinWords` |
+
+**B: money that came back (O-2, 16.11).** A word of `moneyBack` stands in the text as a whole word.
+
+Plain words of two or more letters are always explained: names are plain words, and HSP does not know names. A single letter that is none of the above is an initial.
+
+### 16.6 The state (replaces the rows of step 3 of 5.4 for HSP's own answer)
+
+E is the set of flats with a sure sign: a **whole** candidate (`FLAT_LABEL`), a live bill number (`BILL_NUMBER`), a sure remembered UPI ID (`REMEMBERED_UPI`).
+
+| Case | State |
+| ---- | ----- |
+| E is empty | Weak signs as today: "Check" or "No match" |
+| E holds two or more flats | "Check" as today |
+| E is the one flat F, O is empty, B is not there, and (F has `REMEMBERED_UPI`, or U is empty) | **Matched** to F |
+| E is the one flat F, anything else | **Check.** First F with its sure signs, then the flats of O-1 and O-2, ordered as Y-4, at most 3 |
+
+Two new weak signs say why a line with one clear label asks. They are never the only sign of a flat and they never make a suggestion by themselves:
+
+- `TEXT_NOT_CLEAR` is added to F when U holds something and F has no `REMEMBERED_UPI`, or when O-3 holds.
+- `MONEY_BACK` is added to every flat of the result that has a sure sign, when B holds.
+
+Steps 1 and 4, a choice by hand (A-3), the ticking and everything else of 5.4, 13 and 14 are unchanged. A choice by hand still makes every such line ready: the Treasurer is the one who knows.
+
+**Worked examples** (made-up society with A-101, A-102, A-302, B-101, B-302, C-5, C-12, C-101, C-302; bill `2026-27/000411` of A-101):
+
+| Text | Check 1 | Check 2 | Result |
+| ---- | ------- | ------- | ------ |
+| `UPI/CR/<reference>/MEENA/ABCD/meena@bank/A-101 DEC` | whole | `DEC` is a word | Matched A-101 |
+| `…/ABCD/b302@b/MAINT` | W-2: `@` behind it | | No sign from the label |
+| `MAINT A-101 AND FLAT NO 102` | whole | O-2: 102 is the number of A-102 | Check: A-101 `FLAT_LABEL`, A-102 `FLAT_NUMBER` |
+| `A-101 & 999` | whole | U-3: 999 behind `&` | Check: A-101 `FLAT_LABEL`, `TEXT_NOT_CLEAR` |
+| `BILL 2026-27/000411 AND 000412` | | U-3: behind a joiner, and the last part of another bill | Check: A-101 `BILL_NUMBER`, `TEXT_NOT_CLEAR` |
+| `BY TRF A / C 302` | W-4: the single letter `A` in front | | Check by the number 302 |
+| `NEFT RETURN <reference> B-101 ACCOUNT CLOSED` | whole | B | Check: B-101 `FLAT_LABEL`, `MONEY_BACK` |
+| `…/sunita@bank/302 B WING` (remembered for A-302) | | O-3: wing B | Check: A-302 `REMEMBERED_UPI`, `TEXT_NOT_CLEAR` |
+| `…/sunita@bank/3500` | | U is not looked at | Matched A-302 |
+| `NEFT A-101 K RAO` | whole; `K` is no wing | | Matched A-101 |
+
+### 16.7 Counts, and the lines that change
+
+"Sure" means: Matched by HSP's own answer, without a choice by hand.
+
+| Set | Sure today | Sure after | Lost |
+| --- | ---------- | ---------- | ---- |
+| `match-cases.json` (327 lines) | 115 | 107 (counted) | 22, 47, 156, 158, 305, 307, 324, 326 |
+| The tester's 74 lines, those he answered "M" | 20 | 19 (counted) | 49 |
+| Together | 135 | 126, that is 93 % | 9 |
+
+Today 17 more lines of the tester are Matched against his answer or without one; all 17 ask afterwards (counted): 20, 53 (BUG-5), 34 to 37 (BUG-1), 39, 40, 41, 45, 46 (BUG-2), 70 to 73 (O-1), 32, 33 (O-2). Line 63 (O-3) asks as well. Lines 66 and 67 (BUG-3) are answered by 16.9, line 60 (BUG-4) by 16.10.
+
+**AC-12.2 asks for 95 % and says that fewer is a finding, not a reason to loosen AC-12.1. This is that finding:** against the answers written before the rule changed, 93 % stay sure, which is below the 95 %. Of the nine lost lines the tester had read two as "Check" already (307, 326). In three the text names something beside the label that HSP cannot place (22: a second wing; 305, 324: "& 999"), and the answer of section 13 and 14 is withdrawn here. Four are the honest price, lines a person would call sure: 47, 49, 156, 158. With the new answers of this section as the measure, every line that is sure by the rule is Matched; that says nothing new and is not claimed as the 95 %.
+
+**Expected answers of `match-cases.json` that change** (first commit of T-22, before any code). Where "the other weak signs" are not written, the developer writes them by hand from 16.6 and the made-up society:
+
+| Case | Text | From | To | Reason |
+| ---- | ---- | ---- | -- | ------ |
+| 22   | `A-101:B WING NOT` | Matched A-101 | Check: A-101 `FLAT_LABEL`, `TEXT_NOT_CLEAR` | O-3: the text names wing B beside A-101 |
+| 47   | `…/q@bank/13-02`, wings are numbers | Matched 13-02 | Check: 13-02 `FLAT_NUMBER` | W-7: `13-02` without a flat word can be a day and a month (O-1) |
+| 156  | `CANCELLED BILL 2026-27/000125 A-302` | Matched A-302 | Check: A-302 `FLAT_LABEL`, `TEXT_NOT_CLEAR` | U-2: HSP does not know whose bill that number was |
+| 158  | `BILL 2026-27/000302 2-302` | Matched 2-302 | Check: 2-302 `FLAT_LABEL`, `TEXT_NOT_CLEAR` | U-2 |
+| 305  | `A-101 & 999` | Matched A-101 | Check: A-101 `FLAT_LABEL`, `TEXT_NOT_CLEAR` | U-3: "and" something HSP cannot place; the sentence "a number that no live flat has changes nothing" of X-3 is withdrawn |
+| 324  | `999 & A-102` | Matched A-102 | Check: A-102 `FLAT_LABEL`, `TEXT_NOT_CLEAR` | U-3; the same sentence of Y-3 is withdrawn |
+| 326  | `A-101 102` | Matched A-101 | Check: A-101 `FLAT_LABEL`, A-102 `FLAT_NUMBER` | O-2; the known limit of 14.4 ends. The tester read it as "Check" |
+| 307  | `PAID ON 1-12`, wings are numbers | Matched 1-12 | Check: 1-12 `FLAT_NUMBER` | W-7 (and W-4); the known limit of 13.7 ends. The tester read it as "Check" |
+
+No other state or flat of the 327 changes (counted). If the list of signs of a line that stays "Check" changes, the developer names it in the first commit and in the notes; a line whose state would change and that is not in this table goes back to the architect. Case 327 (`SUNIL M B302`) stays Matched: a glued label of three digits behind a space is whole. Cases 312 and 313 stay Matched (U-3 f, and a label with `-` behind a short form).
+
+**One answer of the tester that this rule does not meet: line 49, `MAINT A-101 + PARKING 12`, his answer "Matched A-101".** The rule says "Check: A-101 `FLAT_LABEL`, C-12 `FLAT_NUMBER`". Reason: the society has a flat numbered 12, and HSP does not know the word "parking"; it cannot tell "and parking place 12" from "and flat 12", and in another society `PARKING-12` may be a unit. A list of words that explain a number ("parking", "rupees", "GST") would be the first list of the old kind again; it can come with real statements (T-19). **The developer does not change the answer.** He gives the case the field `"defect": "design 16.7, line 49"`, so that `TesterLinesTest` shows it as open, and the tester decides at the re-check whether he changes his answer or reports it.
+
+The tester's other answers are met (counted): 68 (`MAINT NOV 1-101`) and 69 stay Matched, 1, 4, 14, 15, 16 and 26 (the space form behind a removed piece or a word of `labelWords`) stay Matched.
+
+### 16.8 New made-up lines, written to break the rule
+
+124 lines that are in neither set, each with the answer of a person. **M** = Matched to that flat, **ASK** = "Check" or "No match". Societies: **Y** as the example of 16.6 with `sunita@bank` remembered for A-302 and the bills `2026-27/000411` of A-101 and `2026-27/000412` of A-102; **N** with the flats 1-5, 1-12, 2-3, 11-12, 1-101; `odd` and `many` of `match-cases.json`. `<r>` is a made-up reference, also given in the reference column.
+
+| Group | Lines and answer |
+| ----- | ---------------- |
+| A second number (Y) | ASK: `MAINT A-101 PARKING 12`, `A-101 FLAT 102`, `A-101 N 102`, `A-101 PLUS 102`, `A-101 WITH 102`, `A-101 ALSO 102`, `A-101 & 103`, `A-101 103`, `A-101 3500`, `A-101 RS.3500/-`, `A-101 12 DEC`, `A-101 OLD FLAT 7`, `A-101 FLOOR 1`, `A-101;102`, `A-101 (102)`, `101 A-102`, `A-101 / 102`, `A-101 - 102`, `A-101 TO 102`, `C-5 12`, `A-302 302`, `A-101 + 50 LATE FEE`, `A-101 H NO 12`, `FLAT A 302 2 MONTHS`, `A-101 और 102`, `A-101 ३०२`. **M A-101:** `A-101 DEC 26`, `A-101 26 DEC`, `A-101 2026-27`, `FLAT A-101 2ND FLOOR`, `A-101 TWO MONTHS`, `A-101 NOV-DEC`, `A-101 OCT NOV DEC`, `A-101 + LATE FEE`, `MAINT A-101 AND PARKING` |
+| A second letter, wing or label (Y) | ASK: `A-101 B`, `A-101 B WING`, `B WING A-101`, `A-101 AND B`, `A-101 आणि B`, `A-101 D-101`, `A-101 A-999`, `A-101 D101`, `A-101 X2`, `A-101 Q3`, `B-A-101 MAINT`, `5-A-101 MAINT`, `MEENA K-A-101`, `B-302-1 MAINT`, `AB-302`, `B - 302`, `A-101.5`, `A-101%`, `A-101'S`. **M A-101:** `NEFT A-101 K RAO`, `A WING A-101`, `WING A 101`, `MAINT "A-101"`, `MAINT-A-101`, `IMPS P2A A-101`, `A-101 P2A` |
+| Pieces of a UPI ID (Y) | ASK: `UPI/CR/<r>/MEENA/ABCD/a-101.meena @bank/MAINT`, `…/a-302 .meena@bank/MAINT`, `MAINT b302 meena@bank`, `…/ABCD/b-302@/`, `MAINT B_302` |
+| The word in front (Y) | ASK: `PAID BY S / O B 302`, `DR A 302`, `MRS B 302`, `TO A 302`, `TDS 194 A 101`, `VITAMIN B 12`, `TYPE C 5`, `SECTOR C-12 MEENA`, `SUNIL C-5`. **M:** `TRF A/C B-302` (B-302), `BLOCK C 5` (C-5), `MAINT C-5 NOV` (C-5) |
+| Short labels (Y, `many`, `odd`) | ASK: `C5 MOTORS`, `C-5 SUNIL`, `C-12 12 DEC`, `FLAT C-5 FLOOR 5`, `A-1 TRADERS`, `A1 ENTERPRISES`, `SHREE A-1 CATERERS`, `A-1 0 DEC`, `B 10 DAYS`, `SHOP 5 MONTHS RENT`, `WEST 7 DAYS`, `SHOP 5 STORES`. **M:** `FLAT A-1` (A-1), `A-1 DEC 2026` (A-1), `MAINT A-1 A-1` (A-1), `A-10-DEC` (A-10), `MAINT SHOP-5` (SHOP-5) |
+| Wings that are numbers (N) | ASK: `1-12 DEC`, `RENT 1-5 FLOOR`, `1-5 DAYS`, `MAINT 1-101 1-5`, `FLAT 1-5 TO 1-12`. **M:** `FLAT NO 1-12` (1-12), `FLAT NO. 11-12` (11-12), `ROOM 2-3` (2-3), `1-101 MAINT` (1-101), `TOWER 1 FLAT 1-101` (1-101) |
+| Bill numbers (Y) | ASK: `BILL 2026-27/000411 000412`, `BILL 2026-27/000411 TO 000412`, `BILL 2026-27/000411-12`, `BILL 2026-27/000411/412`, `BILL 2026-27/000411,000412`, `2026-27/000411 2026-27/000499`. **M A-101:** `BILL NO 2026-27/000411 FLAT A-101` |
+| Money back (Y) | ASK: `REFUND A-101`, `A-101 RETURNED`, `NEFT CR <r> MEENA CHQ RETURN CHARGES A-101` (kind `TRANSFER`), `…/sunita@bank/REFUND` |
+| A remembered payer (Y) | ASK: `…/sunita@bank/FLAT 101`, `…/sunita@bank/B WING`, `…/sunita@bank/C 5`, `…/sunita@bank/A-302 B`. **M A-302:** `…/sunita@bank/MAINT 302`, `…/sunita@bank/3500` |
+| Known limits, pinned so that nobody takes them for proof (16.13) | **M B-302:** `UPI/CR/<r>/MEENA/ABCD/b302` (L-1). **M A-1:** `A-1/TRADERS` (L-3) |
+
+All 124 were put through the throw-away script (88 ASK, 34 M, 2 limits): 121 got the answer above at the first run. Three answers were my mistake, not the rule's, and are corrected above: `C-12 12 DEC` and `FLAT C-5 FLOOR 5` ask by W-5, and `…/sunita@bank/A-302 B` asks by the second half of O-3, which the script did not hold yet.
+
+### 16.9 BUG-3: how references are compared (A-14)
+
+**One normal form, worked out when it is compared. Nothing that is stored is changed.**
+
+| Word | Definition |
+| ---- | ---------- |
+| Plain form | Capitals, letters and digits only. This is what `payment.reference`, `statement_line.reference` and `reference_typed` hold today; they stay as they are, also the zeros, and are shown as the bank or the person wrote them |
+| **The same** | Two references whose plain forms are equal after the zeros in front are taken away: `0000633700000501` and `633700000501` |
+| **Key** | The run of digits at the end of the plain form, without zeros in front, when that has 8 or more digits; otherwise the plain form without zeros in front. If that is empty, the plain form itself |
+| **Alike** | Two references with the same key that are not the same: `UTR633700000302` and `633700000302`; `ABCDN52026120000512` and `52026120000512` |
+
+Upper and lower case and blanks are gone in the plain form already. A bank prefix is what "alike" is for: HSP does not keep a list of prefixes, it looks at the digits at the end.
+
+**What happens when two really different references become equal.** "The same" differs only in zeros in front; two payments whose references differ in nothing else are not known to exist, and such a payment hides a line only under all conditions of row 1a (typed by hand, same amount, within 3 days, no second line). "Alike" can be two different payments (the same digits behind the letters of two banks). So **alike never hides and never records: it asks.**
+
+**Step 1 of the matching** (the table of 13.2) is read so. R is the reference of the line, the typed one first. P = the live payments whose reference has the key of R, not from this line. The twins of the line are the other live lines of the bank account, not set aside, whose used reference has the key of R.
+
+| #   | Check | Result |
+| --- | ----- | ------ |
+| 1a  | No twin, no payment of P came from another line, **no payment of P is only alike,** and the payments by hand of P that are near add up to the amount | **Already recorded** (`SAME_REFERENCE`) |
+| 1b, 1c | As in 13.2 | |
+| 1d  | A twin, or a payment of P that came from another line (the same or alike) | **Check** (`REFERENCE_ON_OTHER_LINE`) |
+| 1d′ | New: a payment by hand of P is only alike | **Check** (`REFERENCE_ALIKE`) with the closest such payment, not ticked, whatever its amount and day |
+| 1e, 1f | As in 13.2, over the payments by hand that are the same | |
+| 1g  | As in 13.2, and new: the line is a cheque line and a cheque number was found only by taking zeros away (below) | **Check** (`CHEQUE_NUMBER`) |
+
+A choice by hand (A-3) treats `REFERENCE_ALIKE` like the other hints. At recording, `REFERENCE_ALIKE` fails the line with the existing reason `REFERENCE_USED`.
+
+**Where the key is used, and nowhere else:**
+
+| Place | Today | From now on |
+| ----- | ----- | ----------- |
+| `MatchFactsLoader`: payments and twins of the references of the lines | Equal text | Equal key; `LineMatcher` then tells "the same" from "alike" |
+| `StatementMatchService.rematchWithTwins`, `PaymentReversedListener` (lines hidden by a payment) | Equal text | Equal key |
+| A reference typed on a line: "stands on another line" | Equal text | Equal key |
+| The preview: `REFERENCE_REPEATS` | Equal text | Equal key |
+| **`PaymentService.sameReference` (F-005, the form "Record payment")** | Equal text | Equal key: the same first, then alike, then the lowest receipt number. The answer is the existing 409 `PAYMENT_REFERENCE_USED` with receipt and flat, and the person can confirm as today. **It only asks more often; it refuses nothing** |
+| `LineKeys` (how a line is known again, D-4) | The reference as read | **Unchanged.** A key over the normal form would make every stored line a new one |
+| The reference of the payment that HSP records from a line | As read | Unchanged |
+| The search of payments and lines | Part of the text | Unchanged |
+
+**Data.** `V45__reference_key.sql` (or the next free number): one SQL function `hsp_reference_key(text)`, immutable, that gives the key; an index on `payment (society_id, hsp_reference_key(reference))` for live payments with a reference, and on `statement_line` for `reference` and for `reference_typed`. No column, no change of a stored row, no backfill: the old rows are found through the index. The function follows the rules of ADR-019 for owner and rights. The Java side is one class `ReferenceKey` in `com.hsp.billing.service` (public: `key`, `same`), used by `billing` and `statement`; `billing` still does not depend on `statement`. **One test holds the two together:** the SQL function and `ReferenceKey.key` give the same answer for at least 30 made-up references.
+
+**Cheque numbers keep their zeros.** They are never compared through the key: `004512` is a text of six digits, as today, in the matching and in the form of F-005. One addition for cheque lines: when the reference column holds digits only, more than six of them, and all before the last six are zeros (`0000000004712`), the last six are a cheque number **for row 1g only**. It asks with the receipt; it never says "Already recorded". The tester's line 23 stays "ASK".
+
+The tester's lines: 64 and 65 "Already recorded" (1a), 66 "Already recorded" (1a: the payment by hand is the same, near, same amount; the label for another flat does not matter, as case 217 of 13.7), 67 "Check" (`REFERENCE_OTHER_DATE`, 1e).
+
+### 16.10 BUG-4: what makes a line a cheque (A-15)
+
+**The first kind word decides.** Go through the words of the text from the left. The first word that is on the list `cheque`, `cash` or `electronic` gives the kind: `CHEQUE`, `CASH`, or `TRANSFER`. Without such a word: `TRANSFER`. The mode (UPI when the whole word `UPI` stands in the text) is unchanged.
+
+| Text | Today | From now on |
+| ---- | ----- | ----------- |
+| `UPI/CR/<r>/MEENA/ABCD/meena@bank/CLEARING DUES B-101` | Cheque | Transfer (`UPI` comes first) |
+| `UPI/CR/<r>/…/CASH PAID BACK` | Cash | Transfer |
+| `CHQ DEP 004712 CTS CLG`, `MICR CLEARING 004513 A-302`, `CLG/004998/ABCD BANK/A-101` | Cheque | Cheque |
+| `BY TRANSFER CHQ 004712` | Cheque | Cheque: `TRANSFER` and `TRF` are **not** on `electronic`, because a cheque of the same bank is credited "by transfer" |
+| `NEFT CR <r> MEENA CHQ RETURN CHARGES A-101` | Cheque | Transfer, and "Check" by `MONEY_BACK` |
+
+**Why this side.** A transfer taken for a cheque is never ticked: safe, and the defect of today. A cheque taken for a transfer could be recorded as a bank transfer beside the cheque payment that was typed by hand; row 1g still asks then when number and amount fit. The words of a payer stand behind the words of the bank, so the first word is the bank's. No kind of the 327 lines changes, and of the tester's lines that carry a kind only line 60 (counted).
+
+### 16.11 O-1 to O-5
+
+| Point | Decision |
+| ----- | -------- |
+| **O-1** wings that are numbers (A-16, Q34) | **"Check", with one reasoned limit.** A label of two numbers is sure only behind a flat word (`FLAT 1-12`) **or** when the flat number has three or more digits and is not a year (`1-302`, `1-101`). Reason against asking for all of them: a number of three digits behind a wing cannot be a day, a month, a year of two digits, an hour or a count of months, which is all O-1 is about; and without it every payer of such a society who writes `1-302` would be asked every month. The four lines of the tester (70 to 73) ask; his lines 68 and 69 stay Matched |
+| **O-2** money of the society that came back (A-17, Q35) | **"Check."** A word of `moneyBack` anywhere in the text: HSP's own answer is never "Matched", whatever the sign (label, bill number, remembered payer). The flat is suggested with `MONEY_BACK`. "Already recorded" (step 1) is not touched. No reason against it was found: such a line is rare, and the money is not a payment of the flat |
+| **O-3** a remembered payer whose text names another wing (A-18, Q36) | **Decided: "Check",** beyond the letter of AC-5.2. A remembered UPI ID stays sure against words and numbers HSP cannot place (`3500`), but not when the text names a flat number that is not his, a label of another flat, or another wing (O-1 to O-3 of 16.5). He may pay for a relative this time (AC-8.3) |
+| **O-4** | Cosmetic, for the developer; not part of this round |
+| **O-5** a date written `2026-12-05`, one amount column with plus and minus | **Confirmed as built for this round:** both are shown with their reason and nothing is recorded wrongly. Reading a date with the year first cannot be mistaken and is proposed as backlog item B-147; the signed column goes with it (Q40) |
+
+### 16.12 What changes in the contract, the data and the texts
+
+| Where | Change |
+| ----- | ------ |
+| `sign` of a reason (E12) | Two new values: `TEXT_NOT_CLEAR`, `MONEY_BACK`. Weak, without a detail |
+| `why` of `known` | One new value: `REFERENCE_ALIKE` |
+| `kind` of a line | Values unchanged; worked out by 16.10. A stored line gets its kind again at the next matching, as its signs do |
+| Database | `V45__reference_key.sql` (16.9). No column |
+| Word file | 16.2 |
+| `openapi.json`, `schema.d.ts`, zod | The three enum values |
+| F-005 | The duplicate check of the form compares by key (16.9). No new field, no new code |
+| ADR-020 | Remark of 2027-01-02: point 6 is read with this section |
+
+Texts (English final; Hindi and Marathi are drafts, as in 7.1):
+
+| Key | English | Hindi (draft) | Marathi (draft) |
+| --- | ------- | ------------- | --------------- |
+| `sign.TEXT_NOT_CLEAR` | The bank text holds more that HSP cannot read for sure | बैंक के विवरण में और भी कुछ है जिसे HSP पक्के तौर पर नहीं पढ़ सकता | बँकेच्या मजकुरात आणखी काही आहे जे HSP खात्रीने वाचू शकत नाही |
+| `sign.MONEY_BACK` | The bank text says that money came back (return, refund or reversal) | बैंक के विवरण के अनुसार यह लौटाई गई रकम है (रिटर्न, रिफंड या रिवर्सल) | बँकेच्या मजकुरानुसार ही परत आलेली रक्कम आहे (रिटर्न, रिफंड किंवा रिव्हर्सल) |
+| `known.REFERENCE_ALIKE` | The reference of receipt {{receipt}} of {{date}} is almost the same as this one. Maybe already recorded. | {{date}} की रसीद {{receipt}} की संदर्भ संख्या लगभग यही है। शायद पहले से दर्ज। | {{date}} च्या पावती {{receipt}} चा संदर्भ क्रमांक जवळजवळ हाच आहे. कदाचित आधीच नोंदवलेले. |
+
+### 16.13 Known limits, named so that nobody calls the rule complete
+
+| #   | Limit | Why it stays | Who looks |
+| --- | ----- | ------------ | --------- |
+| L-1 | A UPI ID that the bank cut **exactly before its `@`** and that is the label of a flat (`…/ABCD/b302`) is a whole label | Nothing in the text tells it from a remark. A rule that asks for every label in a UPI line without a whole UPI ID would ask for every line of a bank that prints none | T-19: how real banks cut the fields |
+| L-2 | A label that the bank cut at the end of the text (`A-1` of `A-10`) is whole when the shorter label is a live flat | Needs to know that the bank cuts and where. A guard over the longest texts of a file is sketched as backlog item B-148; with made-up lines its numbers would be a guess | T-19, B-148 |
+| L-3 | A label of three or more digits with `-`, `/` or glued may have any plain word beside it (`PLOT A-101`, `BHAVNA SHAH A-102`); a short label behind a sign (`A-1/TRADERS`) too | Names are plain words. Asking for every label behind a name would end most sure lines of a bank that writes name and remark with a space | T-19 |
+| L-4 | The lists of 16.2 are English and four Hindi and Marathi joining words | No native reader yet (AC-11.9) | With the texts |
+| L-5 | The counts of this section come from a copy of the rule in another language | The opening of this section | T-22 confirms or reports |
+
+### 16.14 Tasks and tests
+
+For the developer, in this order. **Tests first and red, then the change;** T-22 and T-23 are pushed together so that GitHub never runs on the first alone. A case that the rule of this section cannot meet goes back to the architect, it is not bent.
+
+| Task | What | Repairs | Tests that must exist first |
+| ---- | ---- | ------- | --------------------------- |
+| **T-22** | Tests only. (1) `match-cases.json`: the eight changed answers of 16.7; two new made-up societies for Y and N of 16.8; **all 124 lines of 16.8** as new cases in groups with kinds that `MatchSetCoverageTest` demands, the full expected answer written by hand from 16.4 to 16.6; the note of the file says which answers changed and why. (2) `LineTextsTest`: P-1 to P-4 and the kinds of 16.10. (3) `ReferenceKeyTest`: the same, alike, neither; at least 30 made-up references, among them zeros only, letters at the end, a short run of digits, 35 characters. (4) A test that runs over every line of both sets that is Matched and puts each of at least 25 pieces behind and in front of its text (` 102`, ` & 102`, ` AND FLAT 999`, ` B WING`, ` REFUND`, ` 3500`, `@x`, ` B`, ` 12`, `-B`, `/102`, ` TO C-12`, ` 000412`, ` D-101`, ` X2`, ` ३०२` and their mirrors): the result is never Matched to **another** flat, and for the pieces that name a flat, a number or money back it is not Matched at all. (5) A test that every line of both sets that is Matched after the change was Matched before it (the list of today is written into the test) | AC-12.1, AC-12.3 | These are the tests |
+| **T-23** | A-13: 16.2 to 16.6 in `LineTexts`, `FlatWords`, `LineMatcher`, `Sign` and the word file. `addedTo`, `inFrontOf` and `isInitial` are replaced, not kept beside the new rule. In `tester-match-cases.json` only the field `defect` is removed, for 20, 34 to 37, 39, 40, 41, 45, 46, 53 and 70 to 73; line 49 gets the field of 16.7 | BUG-1, BUG-2, BUG-5, O-1, O-2, O-3; AC-5.3, AC-5.6, AC-12.1 | `LineMatcherSetTest`, `TesterLinesTest`, the tests of T-22 green; the property test of T-6a still holds. I: the tester's proof through the server, repeated: the lines of BUG-1 and BUG-2 are uploaded with sure ones, only the sure ones are ticked, one press records only them |
+| **T-24** | A-15 (16.10); the field `defect` of line 60 goes | BUG-4; AC-6.5 | `LineTextsTest` of T-22; `TesterLinesTest` |
+| **T-25** | A-14 (16.9): `ReferenceKey`, V45, the places of the table, rows 1a, 1d and 1d′, the cheque number without its zeros, `REFERENCE_ALIKE`. The field `defect` of 66 and 67 goes | BUG-3; AC-4.3, AC-4.4, AC-4.7 | U: new cases in `match-cases.json`: the same with zeros, near → Already recorded; far → `REFERENCE_OTHER_DATE`; alike by hand, same amount and day → Check `REFERENCE_ALIKE`; alike from another line → `REFERENCE_ON_OTHER_LINE`; a twin that differs in zeros; a padded cheque number → Check `CHEQUE_NUMBER`. I: the steps of BUG-3 through the server (a payment by hand, then the line with zeros, near and far, with and without a flat in the text): nothing is ticked, one press records nothing of it. I: two lines of one file whose references differ only in zeros are both "Check". I (F-005): the form with a reference that differs in zeros, and one that is alike, answers 409 with the receipt; with the confirmation it is saved. I: the SQL function and `ReferenceKey` agree. `StatementSchemaIT` for V45 |
+| **T-26** | 16.12: the three enum values in the contract, the client and zod; the three texts in en, hi and mr; S-65 shows the two signs and the hint like the others | AC-5.3, AC-11.9 | The key tests; W: a "Check" line with one suggested flat shows `TEXT_NOT_CLEAR` or `MONEY_BACK` as its reason |
+| **T-27** | `03-dev-notes.md`, `docs/FEATURE_REGISTRY.md` (`ReferenceKey`, the word lists), README: what "Check" with "cannot read for sure" means for the Treasurer | | |
+
+About 4 days: T-22 one, T-23 one and a half, T-24 a quarter, T-25 one, T-26 a quarter. The mapping of the 77 criteria (12.2) is unchanged. T-19 still waits for Q12 and gets three more points: L-1 to L-3.
+
+**For the tester at the re-check:** his 74 lines with the fields `defect` gone; line 49 (16.7); the 124 lines of 16.8 read blind as he read the first set; the steps of BUG-3 and the form of F-005; a statement of a bank that pads every reference, recorded after ten payments were typed by hand.
+
+### 16.15 Questions and risks that are new
+
+Defaults applied, product owner to review. **None blocks and none needs his decision before the developer starts:** every one of them only asks the Treasurer more often, and no payment is recorded, changed or left out by either answer. Q34 and Q35 are the careful defaults he asked for.
+
+| #   | Question | Default in this section | Effect of the other answer |
+| --- | -------- | ----------------------- | -------------------------- |
+| Q34 | O-1: in a society whose wings are numbers, is `1-12` without the word "flat" a sure sign? | No. Sure only behind "flat", "room", "unit", or when the flat number has three or more digits (A-16) | Sure always: dates, periods and times are recorded on flats. Never sure without "flat": every payer of such a society is asked each month |
+| Q35 | O-2: a line with "REV", "RETURN", "REFUND" and a flat | Ask (A-17) | Matched: money of the society that came back is recorded as a payment of that flat |
+| Q36 | O-3: a remembered payer whose text names another flat number, label or wing | Ask (A-18) | Matched to the remembered flat, also when he pays for another one this time |
+| Q37 | A label with something beside it that HSP cannot place: a number (`A-101 102`, `A-101 & 999`, `A-101 3500`, `A-101 + PARKING 12`), a bill number HSP does not know, a second wing | Ask (A-13). Nine of 135 made-up sure lines ask because of it | More lines are matched by themselves, some of them to the wrong flat or wholly to one of two flats |
+| Q38 | A short label (`C-5`, `A-1`) beside a name or another word HSP does not know (`SUNIL C-5`, `A-1 TRADERS`) | Ask; sure at the start, behind a sign, or beside words such as "flat", "maint", a month | Matched; wrong when the letters and digits belong to a name or an address |
+| Q39 | Two references that are equal except for letters in front (`UTR633700000302`, `633700000302`) | Ask on the line and in the form of F-005; never "Already recorded" by itself (A-14). Zeros in front make no difference at all | Not compared: a transfer typed by hand and read from the statement can be counted twice. Treated as the same: two payments of two banks with the same digits would hide each other |
+| Q40 | O-5: a date with the year first, one amount column with plus and minus | Not read, shown with the reason; backlog B-147 | Read: about one day, with the tests of the reader |
+
+| #    | Risk | What is done |
+| ---- | ---- | ------------ |
+| R-20 | The rule asks more. With real texts the share of sure lines may be far below the 93 % of the made-up sets, for example when a bank prints a number in every text | The remembered UPI ID (US-8) does not depend on the text and makes a payer sure after his first recorded line. T-19 measures the share on real statements; lists that explain more numbers are data |
+| R-21 | L-1 to L-3 | 16.13; two of them are pinned as cases so that the set does not hide them |
+| R-22 | This section was checked with a copy of the rule, not with the product | T-22 writes every case first. A case the rule cannot meet is reported, not bent |
+| R-23 | A-14 changes the duplicate question of the payment form of F-005, which is Done | It only asks more often and the confirmation is unchanged; its integration tests run in the same CI; the Manager is told in the handoff note |
+| R-24 | The SQL function and the Java class for the key are two copies of one rule | One test compares them on a list; the function is four lines |
+| R-25 | Stored lines that are "Matched" today by a text that the new rule asks about | They are open lines, so the next matching (E11, and before every run) gives them the new answer; a recorded line is not touched. The feature has not been released |
+
 ## ▶ START NEXT AGENT
 
 |                     |                                                                                                                                                                                                 |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Next agent**      | `developer` (T-20 and T-21), then `tester`                                                                                                                                                      |
+| **Next agent**      | `developer` (T-22 to T-27), then `tester` (re-check)                                                                                                                                            |
 | **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/`                                                                                     |
 | **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`)                                                                                                                            |
-| **Ready to start?** | ✅ Yes: F-9, deviation 34 and the deviations 26 to 44 are answered in section 15 of `02-design.md`. The developer checks first that the GitHub run of the last commit of the branch is green    |
+| **Ready to start?** | ✅ Yes: BUG-1 to BUG-5 and O-1 to O-5 are answered in section 16 of `02-design.md`. The developer checks first that the GitHub run of the last commit of the branch is green                    |
 | **Command**         | `/next-step F-012.1` (→ developer)                                                                                                                                                              |
-| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q30 to Q33 (section 15.10); the Hindi and Marathi texts need a reader who speaks them (33, 44)     |
+| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q34 to Q40 (section 16.15), first Q37 (nine of 135 made-up sure lines ask now) and Q39 (references) |
 
 **Copy-paste prompt:**
 
-> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, tasks T-20 and T-21 (`docs/features/F-012.1-bank-statement-payments/`).
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, tasks T-22 to T-27 (`docs/features/F-012.1-bank-statement-payments/`).
 >
-> 1. Read first: `CLAUDE.md` → `02-design.md`, **section 15** (15.1 to 15.3, 15.5, 15.8, 15.9) → `docs/decisions/ADR-013-billing-engine.md` (remark of 2027-01-02) → `03-dev-notes.md` sections 25 and 26 → the last note in `HANDOFF.md` (architect → developer, 2027-01-02).
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` (sections 2, 3, 6) → `02-design.md`, **section 16** (all of it; it goes before sections 5.3, 5.4, 13 and 14) → `docs/decisions/ADR-020-bank-statements.md` (remark of 2027-01-02) → the last note in `HANDOFF.md` (architect → developer, 2027-01-02).
 > 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
-> 3. Check before starting: section 15 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean. If not, stop and report.
-> 4. Your task: **T-20** (a reversal takes the lock of the statement lines before the billing lock) and **T-21** (the cheque form is filled inside the tab, not through the address; the sentence "keep this page open"), one commit each, **the tests of section 15.9 first and red, then the change**.
-> 5. Watch out: nobody asks for the lock of the lines while he holds the billing lock; the matching, the saving and the recording of a line are not touched; the listener of `PaymentReversed` keeps its call for the lock; `StatementSpeedIT` allows only 200 and 201 afterwards; a case that the order of section 15.3 cannot meet goes back to the architect. No address may fill the payment form. No measured time, no local path and no real bank data in the repository.
-> 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md` (`LineChanges`, `BillingLock`), finish with `plan-check`, `handoff` (→ tester, with the five points "for the tester" of section 15.9) and your own ▶ START NEXT AGENT block.
+> 3. Check before starting: section 16 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean, the status is "Rework – developer". If not, stop and report.
+> 4. Your task: **T-22** (tests only: the eight changed answers, the 124 new lines, the tests of `ReferenceKey` and of the kind, the two property tests), **T-23** (the rule of 16.2 to 16.6), **T-24** (the kind of a line), **T-25** (references, V45, the form of F-005), **T-26** (three enum values and three texts), **T-27** (notes, registry, README). **Tests first and red, then the change;** T-22 and T-23 are pushed together.
+> 5. Watch out: in `tester-match-cases.json` never change an `answer`; remove only the field `defect` of a repaired case, and give line 49 the field of section 16.7. An expected answer of `match-cases.json` changes only as the table of 16.7 says; a line whose state would change and that is not in that table, or a case the rule cannot meet, goes back to the architect. Nothing that is stored is rewritten: references keep their zeros, `LineKeys` is not touched, cheque numbers are never compared through the key. "Alike" never says "Already recorded". `billing` must not depend on `statement`. No measured time, no local path and no real bank data in the repository; every line is made up and passes `NoRealDataTest`.
+> 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md`, finish with `plan-check`, `handoff` (→ tester, with the points "for the tester at the re-check" of section 16.14) and your own ▶ START NEXT AGENT block.
