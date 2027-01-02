@@ -153,7 +153,7 @@ class OnlySaferTest {
             case LETTER -> false;
             case WING_B -> !wing.equals("B");
             case GLUED_WING_B -> !wing.equals("B") && MatchSet.list(c.facts().path("flats")).stream().anyMatch(f -> f.path("wing").asString().equals("B"));
-            case WING_WORD -> !(behind && Pattern.compile("(^|[^\\p{L}\\p{M}\\p{N}])" + Pattern.quote(wing) + "$", Pattern.CASE_INSENSITIVE).matcher(text).find());
+            case WING_WORD -> !(behind && Pattern.compile("(^|[^\\p{L}\\p{M}\\p{N}])" + Pattern.quote(wing) + "[^\\p{L}\\p{M}\\p{N}]*$", Pattern.CASE_INSENSITIVE).matcher(text).find());
             case BILL -> !c.byPayer() && !c.flat().equals("A-102") && c.facts().path("liveBills").has("2026-27/000412");
             case UNREADABLE -> !c.byPayer() && !(p.front().equals("x@") && !behind); // x@UPI is a whole UPI ID and is taken out
             case NUMBER -> {
@@ -252,7 +252,10 @@ class OnlySaferTest {
         List<String> wrong = new ArrayList<>();
         for (String sign : signs()) {
             for (String text : List.of("WING#B A-101", "B#WING A-101", "A-101 WING#B", "A-101 B#WING", payer + "302#B", payer + "B#302", payer + "302#K", payer + "K#302", payer + "WING#B", payer + "302#FLAT#B")) {
-                if (match(any, text.replace("#", sign), yard).state() == LineState.MATCHED) {
+                // B@WING is a UPI ID and **302 an account: both are taken out before the rule sees them, as before
+                boolean takenOut = marks(text.replace("#", sign)) > marks(text.replace("#", " "));
+                assertThat(!takenOut || sign.endsWith("@") && !text.endsWith("302#B") || sign.endsWith("**") && text.endsWith("302")).as(text + sign).isTrue();
+                if (!takenOut && match(any, text.replace("#", sign), yard).state() == LineState.MATCHED) {
                     wrong.add("must ask: " + text.replace("#", sign));
                 }
             }
@@ -264,6 +267,10 @@ class OnlySaferTest {
             }
         }
         assertThat(wrong).isEmpty();
+    }
+
+    private static long marks(String text) {
+        return LineTexts.of(text, null).words().chars().filter(c -> c == LineTexts.GONE.charAt(0) || c == LineTexts.UPI_ID_GONE || c == LineTexts.SHORT_FORM_GONE).count();
     }
 
     /** What ends the way: a removed piece is no sign, so what stands behind it is not beside the number or the wing word. */

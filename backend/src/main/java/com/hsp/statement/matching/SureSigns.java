@@ -27,8 +27,8 @@ final class SureSigns {
     private static final String BEHIND = "/-,.:;)]<*\"&+";
     /** Between a label and the word in front of it. The dot is none of them: {@code M. B 302} is a name. */
     private static final String BETWEEN = "/-,:;([#=>";
-    /** Between a wing word and the name of the wing: {@code B-WING}, {@code WING: B}, {@code WING (B)}. */
-    private static final String BESIDE_WING = "-.:/#()[]_=";
+    /** What is left of a removed piece, and the end of a cut text: nothing stands beside something else across them. */
+    private static final String REMOVED = LineTexts.GONE + LineTexts.SHORT_FORM_GONE + LineTexts.UPI_ID_GONE + LineTexts.CUT;
     private static final Pattern DAY_AND_MONTH = Pattern.compile("(?:0?[1-9]|[12][0-9]|3[01])/(?:0?[1-9]|1[0-2])");
     private static final Pattern SHORT_NUMBER = Pattern.compile("[0-9]{1,2}");
     /** {@code D101}, {@code X2}, {@code 101B}. */
@@ -61,6 +61,8 @@ final class SureSigns {
     private final List<WingName> wings = new ArrayList<>();
     /** Where these names stand. */
     private final Set<Integer> wingPlaces = new HashSet<>();
+    /** O-4: a wing word stands there and the text does not say that it is the wing of the flat. */
+    private boolean unexplainedWing;
     private boolean unknownBill;
     private final Map<UUID, Set<Sign>> signs = new HashMap<>();
     private boolean sure;
@@ -110,21 +112,26 @@ final class SureSigns {
         rest = text.toString();
         labels.stream().flatMap(l -> l.flats().stream()).filter(f -> !named.contains(f.id())).forEach(f -> add(f.id(), Sign.FLAT_NUMBER));
         List<Found> numbers = facts.numbers().find(rest);
+        boolean otherLetter = false;
         for (Found n : numbers) {
-            // a payer who is known writes the number of his flat without the wing; with the wing of another flat he means that one
-            boolean own = !byText && n.isOf(payer);
-            n.flats().stream().filter(f -> !named.contains(f.id()) && (!own || isBesideNumber(small(f.wing()), n))).forEach(f -> add(f.id(), Sign.FLAT_NUMBER));
+            if (!byText && n.isOf(payer)) {
+                otherLetter |= namesAnother(n, facts.flat(payer));
+            } else {
+                n.flats().stream().filter(f -> !named.contains(f.id())).forEach(f -> add(f.id(), Sign.FLAT_NUMBER));
+            }
         }
         if (!byText) {
-            String number = small(facts.flat(payer).number());
+            FlatFacts own = facts.flat(payer);
+            String number = small(own.number());
             facts.numbers().in(number).stream().filter(f -> !named.contains(f.id()) && holdsWord(number + small(f.wing()))).forEach(f -> add(f.id(), Sign.FLAT_NUMBER));
+            otherLetter |= hasOtherLetterOn(number, own);
         }
         boolean alone = signs.size() == 1;
         boolean unclear = false;
         if (named.size() == 1) {
             FlatFacts flat = facts.flat(named.iterator().next());
             readWings(flat);
-            unclear = namesAnotherWing(flat) || payer == null && isUnclear(flat, numbers);
+            unclear = otherLetter || unexplainedWing || namesAnotherWing(flat) || payer == null && isUnclear(flat, numbers);
             if (unclear) {
                 add(flat.id(), Sign.TEXT_NOT_CLEAR);
             }
@@ -182,7 +189,7 @@ final class SureSigns {
             return false;
         }
         String letter = t.substring(next, next + 1);
-        int word = overWingSigns(t, next + 1);
+        int word = across(t, next + 1);
         boolean own = letter.equals(small(flat.wing())) && WING_WORDS.contains(t.substring(word, FlatWords.endOfWord(t, word)));
         return facts.isWing(letter) && !own;
     }
@@ -260,8 +267,11 @@ final class SureSigns {
     }
 
     private void readWings(FlatFacts flat) {
+        String wing = small(flat.wing());
+        Set<Integer> ownLabels = labels.stream().filter(l -> l.isOf(flat.id()) && t.startsWith(wing, l.start()) && isWhole(l, flat)).map(Found::start).collect(Collectors.toSet());
         anyWord(rest, (start, end) -> {
             List<WingName> names = wingNames(start, end, flat);
+            unexplainedWing |= WING_WORDS.contains(rest.substring(start, end)) && names.stream().noneMatch(n -> n.name().equals(wing)) && !ownLabels.contains(behindWingWord(end));
             wings.addAll(names);
             names.forEach(n -> wingPlaces.add(n.start()));
             return false;
@@ -286,18 +296,10 @@ final class SureSigns {
             }
             return names;
         }
-        int left = start;
-        while (left > 0 && isWingSign(rest, left - 1)) {
-            left--;
-        }
+        int left = backAcross(start);
         addWingName(names, FlatWords.beginOfWord(rest, left), left, flat);
-        int right = overWingSigns(rest, end);
-        int behind = FlatWords.endOfWord(rest, right);
-        if (NUMBER_WORDS.contains(rest.substring(right, behind))) {
-            right = overWingSigns(rest, behind);
-            behind = FlatWords.endOfWord(rest, right);
-        }
-        addWingName(names, right, behind, flat);
+        int right = behindWingWord(end);
+        addWingName(names, right, FlatWords.endOfWord(rest, right), flat);
         // A WING 302: the own wing is named, so the number is the one of the flat
         if (names.stream().anyMatch(n -> n.name().equals(small(flat.wing())))) {
             names.removeIf(n -> n.name().equals(small(flat.number())) && !facts.isWing(n.name()));
@@ -305,50 +307,117 @@ final class SureSigns {
         return names;
     }
 
+    /** Where the next word behind a wing word begins; one {@code NO} or {@code NUMBER} may stand between. */
+    private int behindWingWord(int end) {
+        int right = across(rest, end);
+        int behind = FlatWords.endOfWord(rest, right);
+        return NUMBER_WORDS.contains(rest.substring(right, behind)) ? across(rest, behind) : right;
+    }
+
     /**
      * A word beside a wing word that is a name: a letter, a wing of the society, a number, or a short word in letters that HSP cannot compare ({@code \u092c\u0940}). The
-     * number of another flat is none: it names that flat (O-2).
+     * number of another flat is none: it names that flat (O-2). The number of the flat itself is one ({@code C-5 TOWER 5} asks, design 18.5), except when the own wing stands on
+     * the other side of the wing word ({@code A WING 302}, {@link #wingNames}).
      */
     private void addWingName(List<WingName> names, int start, int end, FlatFacts flat) {
         String word = rest.substring(start, end);
         boolean name = isNumber(word, 0, word.length()) ? facts.isWing(word) || word.equals(small(flat.number())) || facts.numbers().in(word).isEmpty()
-                : facts.isWing(word) || word.length() == 1 && Character.isLetter(word.charAt(0)) || word.length() <= LONGEST_FOREIGN_NAME && word.chars().anyMatch(c -> Character.isLetter(c) && (c < 'a' || c > 'z'));
+                : facts.isWing(word) || isLetterOrForeign(word);
         if (name) {
             names.add(new WingName(word, start));
         }
     }
 
-    private static int overWingSigns(String text, int from) {
+    private static boolean isLetterOrForeign(String word) {
+        return word.length() == 1 && Character.isLetter(word.charAt(0)) || word.length() <= LONGEST_FOREIGN_NAME && word.chars().anyMatch(c -> Character.isLetter(c) && (c < 'a' || c > 'z'));
+    }
+
+    /** The one rule for "beside" (design 18.1): whatever is neither a letter nor a digit, but not across a removed piece. */
+    private static boolean mayStandBetween(String text, int i) {
+        // both halves of a sign that needs two characters
+        int c = i > 0 && Character.isSurrogatePair(text.charAt(i - 1), text.charAt(i)) ? text.codePointAt(i - 1) : text.codePointAt(i);
+        int type = Character.getType(c);
+        return !Character.isLetterOrDigit(c) && type != Character.NON_SPACING_MARK && type != Character.COMBINING_SPACING_MARK && REMOVED.indexOf(c) < 0;
+    }
+
+    private static int across(String text, int from) {
         int i = from;
-        while (i < text.length() && isWingSign(text, i)) {
+        while (i < text.length() && mayStandBetween(text, i)) {
             i++;
         }
         return i;
     }
 
-    private static boolean isWingSign(String text, int i) {
-        return Character.isWhitespace(text.charAt(i)) || BESIDE_WING.indexOf(text.charAt(i)) >= 0;
-    }
-
-    /** O-2: the wing stands directly before or behind the number, with spaces and at most one of {@code -}, {@code /} and {@code .} between: {@code 302 B}, {@code B. 302}. */
-    private boolean isBesideNumber(String wing, Found number) {
-        int left = acrossOneSign(number.start(), -1);
-        int right = acrossOneSign(number.end(), 1);
-        return rest.substring(FlatWords.beginOfWord(rest, left), left).equals(wing) || rest.substring(right, FlatWords.endOfWord(rest, right)).equals(wing);
-    }
-
-    private int acrossOneSign(int from, int step) {
-        int i = from;
-        boolean sign = false;
-        while (step < 0 ? i > 0 : i < rest.length()) {
-            char c = rest.charAt(step < 0 ? i - 1 : i);
-            if (!Character.isWhitespace(c) && (sign || "-/.".indexOf(c) < 0)) {
-                break;
-            }
-            sign |= !Character.isWhitespace(c);
-            i += step;
+    private int backAcross(int end) {
+        int i = end;
+        while (i > 0 && mayStandBetween(rest, i - 1)) {
+            i--;
         }
         return i;
+    }
+
+    /**
+     * O-2: a payer who is known writes the number of his flat without the wing. With the wing of another flat beside it he means that one, which is suggested; with any other
+     * letter HSP does not know what he means.
+     *
+     * @return such another letter stands there
+     */
+    private boolean namesAnother(Found number, FlatFacts own) {
+        boolean letter = false;
+        for (int step : new int[] {-1, 1}) {
+            String word = neighbour(number, step, own);
+            FlatFacts other = otherFlat(word, number.flats(), own);
+            if (other != null) {
+                add(other.id(), Sign.FLAT_NUMBER);
+            } else {
+                letter |= isLetterOrForeign(word) && !word.equals(small(own.wing()));
+            }
+        }
+        return letter;
+    }
+
+    /** The nearest word on one side of the number, over the words that stand around a label ({@code 302 FLAT NO B}), or empty. A wing may be called {@code SHOP}: that one is not passed over. */
+    private String neighbour(Found number, int step, FlatFacts own) {
+        int start = number.start();
+        int end = number.end();
+        while (true) {
+            if (step < 0) {
+                end = backAcross(start);
+                start = FlatWords.beginOfWord(rest, end);
+            } else {
+                start = across(rest, end);
+                end = FlatWords.endOfWord(rest, start);
+            }
+            String word = rest.substring(start, end);
+            if (!LABEL_WORDS.contains(word) || otherFlat(word, number.flats(), own) != null) {
+                return word;
+            }
+        }
+    }
+
+    private static FlatFacts otherFlat(String wing, List<FlatFacts> flats, FlatFacts own) {
+        return flats.stream().filter(f -> !f.id().equals(own.id()) && small(f.wing()).equals(wing)).findFirst().orElse(null);
+    }
+
+    /** {@code 302K}, {@code K302}: one letter and the number in one word, and it is not the wing of a flat with this number. */
+    private boolean hasOtherLetterOn(String number, FlatFacts own) {
+        List<FlatFacts> flats = facts.numbers().in(number);
+        for (int i = rest.indexOf(number); i >= 0; i = rest.indexOf(number, i + 1)) {
+            int end = i + number.length();
+            boolean front = isLetterAt(i - 1) && !FlatWords.isWordChar(rest, i - 2) && !FlatWords.isWordChar(rest, end);
+            boolean behind = isLetterAt(end) && !FlatWords.isWordChar(rest, end + 1) && !FlatWords.isWordChar(rest, i - 1);
+            if (front || behind) {
+                String letter = rest.substring(front ? i - 1 : end, front ? i : end + 1);
+                if (flats.stream().noneMatch(f -> small(f.wing()).equals(letter)) && !letter.equals(small(own.wing()))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isLetterAt(int i) {
+        return i >= 0 && i < rest.length() && Character.isLetter(rest.charAt(i));
     }
 
     /** {@code 302B}, as a whole word of the rest. */
