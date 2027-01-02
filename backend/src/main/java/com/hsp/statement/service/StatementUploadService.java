@@ -72,7 +72,6 @@ public class StatementUploadService {
     private static final int CELL = 120;
     private static final int BATCH = 50;
     private static final int FILE_NAME = 80;
-    private static final int BANK_TEXT = 500;
     private static final DateTimeFormatter DAY_FIRST = DateTimeFormatter.ofPattern("dd/MM/uuuu");
 
     /** @param created false when the same press came again */
@@ -254,7 +253,7 @@ public class StatementUploadService {
         ReadRow r = k.row();
         LineTexts t = LineTexts.of(r.text(), r.reference());
         return new StatementLine(statement, r.rowNumber(), r.date(), r.moneyIn(), k.key(), k.occurrence(),
-                new StatementLine.Texts(TextRules.cut(r.text(), BANK_TEXT), t.reference(), t.payerName(), t.upiId(), t.kind(), t.mode()));
+                new StatementLine.Texts(TextRules.cut(r.text(), LineTexts.STORED), t.reference(), t.payerName(), t.upiId(), t.kind(), t.mode()));
     }
 
     /** C-13: a file name from a bank often holds the account number. */

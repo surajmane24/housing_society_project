@@ -66,6 +66,10 @@ public interface BillRepository extends HspRepository<Bill, UUID>, JpaSpecificat
     @Query("select b.billNumber as billNumber, b.flatId as flatId from Bill b where b.financialYear in :years and b.billNumber in :numbers and b.status = :status")
     List<FlatOfBill> flatsOfBills(@Param("years") java.util.Collection<String> years, @Param("numbers") java.util.Collection<String> numbers, @Param("status") BillStatus status);
 
+    /** The flats of the bills that have one of these numbers in some year. */
+    @Query("select b.billNumber as billNumber, b.flatId as flatId from Bill b where b.numberInYear in :numbers and b.status = :status")
+    List<FlatOfBill> flatsOfBillsInAnyYear(@Param("numbers") java.util.Collection<Integer> numbers, @Param("status") BillStatus status);
+
     interface FlatOfBill {
         String getBillNumber();
 

@@ -127,7 +127,7 @@ class StatementSpeedIT extends AbstractIntegrationTest {
 
     /** One line in ten names its flat; the others are as much work as a line can be: a long text, the name of an owner, and an amount that equals the dues of every flat. */
     private static String row(int i) {
-        String text = i % (ROWS / READY) == 0 ? "UPI/CR/SPEED OWNER " + i + "/S-" + (i / 10 + 1) + " MAINT" : "NEFT CR FROM SPEED OWNER " + (i % 1997 + 1) + " FOR THE MONTH " + "WITH THANKS AND REGARDS ".repeat(9);
+        String text = i % (ROWS / READY) == 0 ? "UPI/CR/SPEED OWNER/S-" + (i / 10 + 1) + " MAINT" : "NEFT CR FROM SPEED OWNER " + (i % 1997 + 1) + " FOR THE MONTH " + "WITH THANKS AND REGARDS ".repeat(9);
         return String.format("%02d/12/2026|%s|SPEED%07d|3500.00", 1 + i % 14, text.strip(), i);
     }
 

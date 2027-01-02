@@ -146,8 +146,10 @@ class OnlySaferTest {
             case BILL -> !c.byPayer() && !c.flat().equals("A-102") && c.facts().path("liveBills").has("2026-27/000412");
             case UNREADABLE -> !c.byPayer() && !(p.front().equals("x@") && !behind); // x@UPI is a whole UPI ID and is taken out
             case NUMBER -> {
+                boolean date = p.number().equals("12") && behind && Pattern.matches("(?s).*[0-9]{1,2} " + MONTHS, text); // 26 DEC 12 is a date
+                boolean ownOfPayer = c.byPayer() && number.equals(p.number()); // he writes his number without the wing (16.5 O-2)
                 if (others.contains(p.number())) {
-                    yield true;
+                    yield !date && !ownOfPayer;
                 }
                 // its own number once more names nobody else; 12 beside a month is a day or a year
                 boolean day = p.label() == null && p.number().equals("12") && Pattern.matches(behind ? "(?s).*" + MONTHS : "(?s)" + MONTHS + ".*", text);

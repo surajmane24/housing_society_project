@@ -170,4 +170,11 @@ public class BillQueryService {
         Set<String> years = ValuesPerCall.check(numbers).stream().map(n -> n.substring(0, Math.max(0, n.indexOf('/')))).collect(Collectors.toSet());
         return numbers.isEmpty() ? Map.of() : bills.flatsOfBills(years, numbers, BillStatus.ISSUED).stream().collect(Collectors.toMap(BillRepository.FlatOfBill::getBillNumber, BillRepository.FlatOfBill::getFlatId));
     }
+
+    /** The live bills of every year with one of these numbers in their year, by the whole bill number: {@code 412} gives {@code 2026-27/000412} (F-012.1 design 16.5 U-3). At most {@link ValuesPerCall#MOST}. */
+    @Transactional(readOnly = true)
+    public Map<String, UUID> flatsOfLiveBillsInAnyYear(Collection<Integer> numbersInYear) {
+        return numbersInYear.isEmpty() ? Map.of() : bills.flatsOfBillsInAnyYear(ValuesPerCall.check(numbersInYear), BillStatus.ISSUED).stream()
+                .collect(Collectors.toMap(BillRepository.FlatOfBill::getBillNumber, BillRepository.FlatOfBill::getFlatId));
+    }
 }

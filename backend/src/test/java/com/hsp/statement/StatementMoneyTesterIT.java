@@ -119,7 +119,7 @@ class StatementMoneyTesterIT extends AbstractIntegrationTest {
     /** Deviation 39: somebody starts, leaves after the first step, and a colleague and he go on at the same moment. */
     @Test
     void aRecordingThatWasLeftGoesOnWithTheRestOnce() throws Exception {
-        String st = w.upload(csv(IntStream.range(0, 60).mapToObj(i -> "0" + (1 + i % 9) + "/12/2026|UPI/CR/A-302 PART " + i + "|LEFT" + (100000 + i) + "|" + (10 + i) + ".00").toArray(String[]::new)));
+        String st = w.upload(csv(IntStream.range(0, 60).mapToObj(i -> "0" + (1 + i % 9) + "/12/2026|UPI/CR/A-302 MAINT|LEFT" + (100000 + i) + "|" + (10 + i) + ".00").toArray(String[]::new)));
         String run = w.run(w.treasurer, st);
         assertThat(body(w.next(w.treasurer, run).andExpect(status().isOk())).get("recordedLines").asInt()).isEqualTo(25);
         JsonNode seen = w.match(st); // he comes back

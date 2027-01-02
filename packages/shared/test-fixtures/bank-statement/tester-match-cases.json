@@ -358,8 +358,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000620",
       "text": "BY TRF A / C 302",
-      "answer": "ASK",
-      "defect": "BUG-5"
+      "answer": "ASK"
     },
     {
       "id": 21,
@@ -506,8 +505,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000634",
       "text": "UPI/CR/633700000634/MEENA/ABCD/b302@b/MAINT",
-      "answer": "ASK",
-      "defect": "BUG-1"
+      "answer": "ASK"
     },
     {
       "id": 35,
@@ -517,8 +515,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000635",
       "text": "UPI/CR/633700000635/MEENA/ABCD/b302@/MAINT",
-      "answer": "ASK",
-      "defect": "BUG-1"
+      "answer": "ASK"
     },
     {
       "id": 36,
@@ -528,8 +525,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000636",
       "text": "UPI/CR/633700000636/MEENA/ABCD/meena.b302 @bank/MAINT",
-      "answer": "ASK",
-      "defect": "BUG-1"
+      "answer": "ASK"
     },
     {
       "id": 37,
@@ -539,8 +535,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000637",
       "text": "UPI/CR/633700000637/MEENA/ABCD/b302@bank1/MAINT",
-      "answer": "ASK",
-      "defect": "BUG-1"
+      "answer": "ASK"
     },
     {
       "id": 38,
@@ -560,8 +555,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000639",
       "text": "MAINT A-101 AND FLAT 102",
-      "answer": "ASK",
-      "defect": "BUG-2"
+      "answer": "ASK"
     },
     {
       "id": 40,
@@ -571,8 +565,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000640",
       "text": "MAINT A-101 AND FLAT NO 102",
-      "answer": "ASK",
-      "defect": "BUG-2"
+      "answer": "ASK"
     },
     {
       "id": 41,
@@ -582,8 +575,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000641",
       "text": "A-101 & A WING 102",
-      "answer": "ASK",
-      "defect": "BUG-2"
+      "answer": "ASK"
     },
     {
       "id": 42,
@@ -623,8 +615,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000645",
       "text": "BILL 2026-27/000411 AND 000412",
-      "answer": "ASK",
-      "defect": "BUG-2"
+      "answer": "ASK"
     },
     {
       "id": 46,
@@ -634,8 +625,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000646",
       "text": "BILL 2026-27/000411 & 102",
-      "answer": "ASK",
-      "defect": "BUG-2"
+      "answer": "ASK"
     },
     {
       "id": 47,
@@ -665,7 +655,8 @@
       "amount": "1234.00",
       "referenceColumn": "633700000649",
       "text": "MAINT A-101 + PARKING 12",
-      "answer": "M A-101"
+      "answer": "M A-101",
+      "defect": "design 16.7, line 49"
     },
     {
       "id": 50,
@@ -705,8 +696,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000653",
       "text": "REF N/A 302",
-      "answer": "ASK",
-      "defect": "BUG-5"
+      "answer": "ASK"
     },
     {
       "id": 54,
@@ -881,8 +871,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000670",
       "text": "PAID ON 1-12",
-      "answer": "ASK",
-      "defect": "O-1"
+      "answer": "ASK"
     },
     {
       "id": 71,
@@ -892,8 +881,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000671",
       "text": "RENT FOR 11-12 2026",
-      "answer": "ASK",
-      "defect": "O-1"
+      "answer": "ASK"
     },
     {
       "id": 72,
@@ -903,8 +891,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000672",
       "text": "2-3 MONTHS MAINT",
-      "answer": "ASK",
-      "defect": "O-1"
+      "answer": "ASK"
     },
     {
       "id": 73,
@@ -914,8 +901,7 @@
       "amount": "1234.00",
       "referenceColumn": "633700000673",
       "text": "HALL BOOKING 11-12 AM",
-      "answer": "ASK",
-      "defect": "O-1"
+      "answer": "ASK"
     },
     {
       "id": 74,

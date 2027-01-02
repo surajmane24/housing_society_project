@@ -65,6 +65,9 @@ public final class MatchFacts {
     /** The place of each flat in the order of the labels. */
     private final Map<UUID, Integer> places;
     private final Map<String, UUID> liveBills;
+    /** The flats of these bills by the last part of the number, {@code 000123}. */
+    private final Map<String, Set<UUID>> billEndings;
+    private final Set<String> wings;
     private final Map<String, List<KnownPayment>> byReference;
     private final Map<String, List<KnownPayment>> byCheque;
     private final Map<UUID, List<KnownPayment>> byFlat;
@@ -73,7 +76,7 @@ public final class MatchFacts {
     private final Map<String, List<Twin>> twins;
 
     /**
-     * @param liveBills number of a live bill, written {@code 2026-27/000123}, to its flat
+     * @param liveBills number of a live bill, written {@code 2026-27/000123}, to its flat: those that the texts name, whole or only by the last part
      * @param payments live payments: with a reference or cheque number of the lines, and those of the flats near the dates of the lines
      * @param upiIds by the UPI ID in small letters, as {@link LineTexts#upiId}
      * @param payerNames by {@link #nameKey}
@@ -88,6 +91,9 @@ public final class MatchFacts {
         this.dues = new HashMap<>();
         this.flats = flats.stream().collect(Collectors.toMap(FlatFacts::id, f -> f));
         this.liveBills = Map.copyOf(liveBills);
+        this.billEndings = liveBills.entrySet().stream().filter(b -> this.flats.containsKey(b.getValue()))
+                .collect(Collectors.groupingBy(b -> b.getKey().substring(b.getKey().indexOf('/') + 1), Collectors.mapping(Map.Entry::getValue, Collectors.toSet())));
+        this.wings = flats.stream().map(f -> lower(f.wing())).collect(Collectors.toSet());
         this.upiIds = Map.copyOf(upiIds);
         this.payerNames = Map.copyOf(payerNames);
         this.twins = Map.copyOf(twins);
@@ -124,6 +130,8 @@ public final class MatchFacts {
         this.owingIds = society.owingIds;
         this.places = society.places;
         this.liveBills = society.liveBills;
+        this.billEndings = society.billEndings;
+        this.wings = society.wings;
         this.upiIds = society.upiIds;
         this.payerNames = society.payerNames;
         this.twins = Map.copyOf(sameReference);
@@ -197,6 +205,16 @@ public final class MatchFacts {
 
     UUID flatOfLiveBill(String number) {
         return liveBills.get(number);
+    }
+
+    /** {@code 000412} beside the bill of another flat (16.5 U-3 b). */
+    boolean isLastPartOfAnotherBill(String digits, UUID flat) {
+        return billEndings.getOrDefault(digits, Set.of()).stream().anyMatch(f -> !f.equals(flat));
+    }
+
+    /** @param code in small letters */
+    boolean isWing(String code) {
+        return wings.contains(code);
     }
 
     List<KnownPayment> withReference(String reference) {

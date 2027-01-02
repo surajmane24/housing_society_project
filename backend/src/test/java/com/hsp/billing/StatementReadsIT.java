@@ -114,11 +114,17 @@ class StatementReadsIT extends AbstractIntegrationTest {
         asked.add("no number");
         assertThat(in(s, () -> bills.flatsOfLiveBills(asked))).isEqualTo(numbers);
         assertThat(in(other, () -> bills.flatsOfLiveBills(asked)).values()).as("its own bills of the same numbers").containsExactlyInAnyOrder(other.f1(), other.f2());
+        // a second bill is often written with its last part only: BILL 2026-27/000001 AND 000002 (design 16.5 U-3)
+        List<Integer> endings = numbers.keySet().stream().map(n -> Integer.valueOf(n.substring(n.length() - 6))).toList();
+        assertThat(in(s, () -> bills.flatsOfLiveBillsInAnyYear(endings))).isEqualTo(numbers);
+        assertThat(in(other, () -> bills.flatsOfLiveBillsInAnyYear(endings)).values()).containsExactlyInAnyOrder(other.f1(), other.f2());
+        assertThat(in(s, () -> bills.flatsOfLiveBillsInAnyYear(List.of(999_999)))).isEmpty();
 
         // a cancelled bill is no sign
         Map<String, Object> bill = owner.queryForMap("select id, bill_number from bill where flat_id = ?", other.f2());
         other.api().post(other.admin(), "/api/v1/bills/" + bill.get("id") + "/cancel", "{\"reason\":\"Made for a test\",\"version\":0}").andExpect(status().isOk());
         assertThat(in(other, () -> bills.flatsOfLiveBills(asked)).values()).containsExactly(other.f1());
+        assertThat(in(other, () -> bills.flatsOfLiveBillsInAnyYear(endings)).values()).containsExactly(other.f1());
 
         assertThat(in(s, dues::outstandingByFlat)).isEqualTo(Map.of(s.f1(), new BigDecimal("2337.50"), s.f2(), new BigDecimal("2337.50")));
         s.api().pay(s.admin(), PaymentsApi.upi(s.f1().toString(), "2337.50", "READREF00003")).andExpect(status().isCreated());

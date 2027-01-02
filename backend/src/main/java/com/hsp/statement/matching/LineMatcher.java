@@ -22,12 +22,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
-import java.util.regex.Matcher;
 import java.util.stream.Stream;
 
 /**
  * <b>The rule</b> of F-012.1 (design 5.4): which flat is this money for? The same answer for the same input. A line is {@code MATCHED} only when every sure sign names the
- * same flat; the amount, a name or a number without its wing only suggest (AC-12.1: rather ask than be wrong).
+ * same flat and the rest of the text is explained ({@link SureSigns}); the amount, a name or a number without its wing only suggest (AC-12.1: rather ask than be wrong).
  */
 public final class LineMatcher {
 
@@ -158,13 +157,14 @@ public final class LineMatcher {
     }
 
     private static MatchResult proposed(MatchLine line, MatchFacts facts) {
-        Map<UUID, Set<Sign>> signs = sureSigns(line, facts);
+        SureSigns found = new SureSigns(line.texts().words(), surePayer(line, facts), facts);
+        Map<UUID, Set<Sign>> signs = found.signs();
         MatchResult result;
-        if (signs.size() == 1) {
+        if (found.isSure()) {
             Map.Entry<UUID, Set<Sign>> one = signs.entrySet().iterator().next();
             result = new MatchResult(LineState.MATCHED, one.getKey(), List.copyOf(one.getValue()), List.of(), null);
         } else {
-            List<Suggestion> suggestions = signs.isEmpty() ? best(weakSigns(line, facts), line, facts) : best(signs, line, facts);
+            List<Suggestion> suggestions = best(signs.isEmpty() ? weakSigns(line, facts) : signs, line, facts);
             result = new MatchResult(suggestions.isEmpty() ? LineState.NO_MATCH : LineState.CHECK, null, List.of(), suggestions, null);
         }
         Stream<UUID> flats = result.flatId() != null ? Stream.of(result.flatId()) : result.suggestions().stream().map(Suggestion::flatId);
@@ -172,26 +172,11 @@ public final class LineMatcher {
         return near == null ? result : check(result, new Known(near, Why.SAME_FLAT_AMOUNT_NEAR));
     }
 
-    private static Map<UUID, Set<Sign>> sureSigns(MatchLine line, MatchFacts facts) {
-        Map<UUID, Set<Sign>> signs = new HashMap<>();
-        Matcher bills = LineTexts.BILL.matcher(line.texts().words());
-        while (bills.find()) {
-            UUID flat = facts.flatOfLiveBill(bills.group(1) + "/" + bills.group(2));
-            if (flat != null && facts.flat(flat) != null) {
-                add(signs, flat, Sign.BILL_NUMBER);
-            }
-        }
-        String text = withoutBills(line);
-        facts.labels().standingAloneIn(text).forEach(f -> add(signs, f.id(), Sign.FLAT_LABEL));
-        facts.labels().addedTo(text, facts.numbers()).forEach(f -> add(signs, f.id(), Sign.FLAT_NUMBER)); // then more than one flat is named, and the line asks
+    /** The flat of a remembered UPI ID that is a sure sign, or null. */
+    private static UUID surePayer(MatchLine line, MatchFacts facts) {
         List<Remembered> payer = facts.rememberedUpiId(line.texts().upiId());
-        if (isSure(payer, flat -> facts.flat(flat) == null ? null : facts.flat(flat).occupancyChanged()) && facts.flat(payer.getFirst().flatId()) != null) {
-            add(signs, payer.getFirst().flatId(), Sign.REMEMBERED_UPI);
-        }
-        if (!signs.isEmpty()) {
-            facts.labels().doubtfulIn(text).stream().filter(f -> !signs.containsKey(f.id())).forEach(f -> add(signs, f.id(), Sign.FLAT_NUMBER));
-        }
-        return signs;
+        boolean sure = isSure(payer, flat -> facts.flat(flat) == null ? null : facts.flat(flat).occupancyChanged());
+        return sure && facts.flat(payer.getFirst().flatId()) != null ? payer.getFirst().flatId() : null;
     }
 
     private static Map<UUID, Set<Sign>> weakSigns(MatchLine line, MatchFacts facts) {

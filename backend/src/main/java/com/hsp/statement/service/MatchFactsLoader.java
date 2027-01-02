@@ -82,6 +82,7 @@ class MatchFactsLoader {
     MatchFacts society(Collection<MatchLine> of) {
         Map<String, UUID> liveBills = new HashMap<>();
         inSteps(of.stream().flatMap(l -> l.texts().billNumbers().stream()).collect(Collectors.toSet()), some -> liveBills.putAll(bills.flatsOfLiveBills(some)));
+        inSteps(of.stream().flatMap(l -> l.texts().billEndings().stream()).map(Integer::valueOf).collect(Collectors.toSet()), some -> liveBills.putAll(bills.flatsOfLiveBillsInAnyYear(some)));
         Map<String, List<Remembered>> upiIds = remembered(PayerKind.UPI_ID, of, l -> l.texts().upiId(), t -> t);
         Map<String, List<Remembered>> names = remembered(PayerKind.NAME, of, l -> l.texts().payerName(), MatchFacts::nameKey);
         Map<UUID, LocalDate> changed = new HashMap<>();

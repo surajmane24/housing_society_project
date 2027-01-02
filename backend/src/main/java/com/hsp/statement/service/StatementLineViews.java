@@ -169,7 +169,7 @@ class StatementLineViews {
             case FLAT_LABEL -> label;
             case FLAT_NUMBER -> label == null ? null : label.substring(label.indexOf('-') + 1);
             case BILL_NUMBER -> texts.billNumbers().size() == 1 ? texts.billNumbers().iterator().next() : null; // with several it is not said which
-            case REMEMBERED_UPI, NAME, AMOUNT, REMEMBERED_NAME, REMEMBERED_SEVERAL, REMEMBERED_OLD -> null;
+            case REMEMBERED_UPI, NAME, AMOUNT, REMEMBERED_NAME, REMEMBERED_SEVERAL, REMEMBERED_OLD, TEXT_NOT_CLEAR, MONEY_BACK -> null;
         })).toList();
     }
 

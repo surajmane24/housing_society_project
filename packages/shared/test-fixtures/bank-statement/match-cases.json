@@ -2223,7 +2223,8 @@
      {
       "flat": "13-02",
       "signs": [
-       "FLAT_NUMBER"
+       "FLAT_NUMBER",
+       "NAME"
       ]
      }
     ],
@@ -6138,6 +6139,12 @@
      },
      {
       "flat": "A-102",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-102",
       "signs": [
        "FLAT_NUMBER"
       ]
@@ -11361,8 +11368,19 @@
      {
       "flat": "A-101",
       "signs": [
-       "FLAT_LABEL",
-       "TEXT_NOT_CLEAR"
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
       ]
      }
     ],
