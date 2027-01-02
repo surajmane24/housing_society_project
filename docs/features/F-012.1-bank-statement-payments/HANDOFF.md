@@ -644,3 +644,62 @@
 > 4. Your task: test every acceptance criterion and the twelve points under "What the tester must look at". Begin with the regression of F-004, F-005 and F-006, the screens of T-0, your own reading of `match-cases.json`, and the names and masked numbers after the change of `summaries`.
 > 5. Do not put real bank data, measured times or local paths into the repository (it is public), and say in the report that the matching is proven with made-up lines only.
 > 6. Write `04-test-report.md`, then finish with `plan-check`, `handoff` (→ security tester, or developer when there are defects) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2027-01-02 06:14 — tester → developer
+
+**Feature:** F-012.1 Bank statement upload and payment matching **Stage result:** SENT BACK
+**Plan status set to:** Rework – developer
+**Branch:** `feature/F-012.1-bank-statement-payments` **Last commit:** the commit with this note (`F-012.1: test — report …`) **Pushed:** yes
+
+### What I did
+
+- Read all 327 lines of `match-cases.json` blind: 322 agree; the other five are explained in the report (3.1). None goes to a flat its text does not name, apart from the known limits.
+- Wrote 74 lines of my own: 18 differ from the answer a person would give. They are BUG-1 to BUG-5 and O-1.
+- Money, files, roles, two people, closed page, broken connection, cheque: held, with own tests on the server and in the browser.
+- Regression of F-004, F-005, F-006, the import, expenses and the T-0 screens: held. The change of `PaymentsSecurityTesterIT` is right.
+- Added the direct test of `summaries`, `StatementMoneyTesterIT`, `TesterLinesTest` and `bank-statements-tester.spec.ts`.
+
+### Self-verification
+
+- Input items covered: 77 / 77 criteria (`04-test-report.md`, section 1): 70 ✅, 5 ⚠️, 2 ❌.
+- ❌ AC-5.6 (BUG-1), AC-12.1 (BUG-1, BUG-2). ⚠️ AC-4.3 (BUG-3), AC-5.3 (BUG-2), AC-6.5 (BUG-4), AC-11.9 (no native reader), AC-12.2 (made-up lines only).
+
+### Instructions for developer
+
+1. Read: `04-test-report.md` sections 2, 3 and 6, then `tester-match-cases.json`.
+2. Repair **BUG-1, BUG-2 and BUG-3** (Major). Repair **BUG-4 and BUG-5** (Minor) in the same round, because they are in the same classes.
+3. `TesterLinesTest` turns red for every repaired case. Then remove the field `defect` of that case and nothing else; the field `answer` stays.
+4. Reuse: `LineTexts`, `FlatWords`, `LineMatcher`; the new lines may be copied into `match-cases.json`.
+5. Watch out for: a stricter rule must not lose sure lines. AC-12.2 asks for 95 %; the set stands at 115 of 115. For BUG-3, two references that differ only by zeros in front are the same one, on both sides of the comparison (the line and the books) and also for twins in one file. A cheque number such as `004512` keeps its zeros.
+6. Leave O-1 (wings with digits) and O-2 (returned money) alone until the architect or the product owner has answered.
+
+### Open questions / blockers
+
+- O-1: may a date such as "1-12" be a sure sign in a society whose wings are digits? → for the architect and the product owner.
+- O-2: is returned money of the society ("REV", "REFUND") to be asked about? → for the product owner.
+- Q12: two real statements, made anonymous → for the product owner. Until then AC-12.1 and AC-12.2 rest on made-up lines.
+- O-6: the speed test of the largest statement can be red once on a busy computer → for the manager.
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` is there, status "Rework – developer" |
+| **Command** | `/next-step F-012.1` |
+| **Waiting on you** | Nothing blocks the repair. To answer when you like: O-1, O-2, Q12 |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching** (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` (sections 2, 3, 6) → `02-design.md` sections 7, 13, 14 → the latest note in `HANDOFF.md` (tester → developer, 2027-01-02 06:14).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. Never commit to `housing_society_1`.
+> 3. Check before starting: the working tree is clean and the status is "Rework – developer". If not, stop and report BLOCKED.
+> 4. Your task: repair BUG-1, BUG-2 and BUG-3 (Major), and BUG-4 and BUG-5 (Minor) with them → code, tests, `03-dev-notes.md`, committed and pushed.
+> 5. Watch out: in `tester-match-cases.json` remove only the field `defect` of a repaired case, never change an `answer`; no sure line of `match-cases.json` may be lost; cheque numbers keep their zeros; leave O-1 and O-2 alone.
+> 6. Afterwards the **tester** checks these defects again (re-check round). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
