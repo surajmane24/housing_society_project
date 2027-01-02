@@ -133,6 +133,10 @@ public record LineTexts(String reference, String upiId, String payerName, LineKi
         return null;
     }
 
+    public String paddedChequeNumber() {
+        return null;
+    }
+
     /** The bill numbers in the text, as F-004 writes them: {@code 2026-27/000123}. */
     public Set<String> billNumbers() {
         return BILL.matcher(words).results().map(m -> m.group(1) + "/" + m.group(2)).collect(Collectors.toCollection(LinkedHashSet::new));

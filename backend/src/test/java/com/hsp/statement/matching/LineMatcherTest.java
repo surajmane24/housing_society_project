@@ -192,19 +192,34 @@ class LineMatcherTest {
         assertThat(LineMatcher.match(line, facts(List.of(ofFar), List.of(itself, far, close))).known()).as("the line of the payment that is shown").isEqualTo(new Known(ofFar.id(), Why.REFERENCE_ON_OTHER_LINE, far.lineId()));
     }
 
-    /** X-1, X-3, X-4 and Y-1 to Y-3 at their borders. */
+    /** The rows of design 16.4 and 16.5 at their borders; the answers are written from the rule. */
     @Test
     void labelsAtTheBorder() {
         List<FlatFacts> flats = List.of(new FlatFacts(A, "A", "12", BigDecimal.ZERO, List.of(), null), new FlatFacts(B, "A", "12/B", BigDecimal.ZERO, List.of(), null), new FlatFacts(GONE, "TA", "7", BigDecimal.ZERO, List.of(), null));
         MatchFacts facts = new MatchFacts(TODAY, flats, Map.of(), List.of(), Map.of(), Map.of(), Map.of());
-        for (String matched : List.of("A-12", "a-12", "A-12/MAINT", "A-12 & 99", "A-12 AND SONS", "A-12 ANDHERI 7", "A-12/B", "DEC A 12", "flat no. A 12", "RAVI-TA 7", "RAVI TA 7", "RAVI A12", "A-12 &", "RAVI A 12 A-12", "12, A-12", "99, A-12", "B-99 & A-12", "7 A-12", "7, MAINT, A-12",
-                "7/ A-12", "7 SAND A-12", "A-12, A-12", "payment. A 12", "A/C A-12", "A/C 55 A12")) {
+        for (String matched : List.of("A-12", "a-12", "A-12/MAINT", "A-12/B", "DEC A 12", "flat no. A 12", "RAVI-TA 7", "A-12 &", "12, A-12", "A-12, A-12", "payment. A 12", "MAINT #A-12", "A-12 DEC 2026", "TA 7 DUES", "RAVI/A12")) {
             assertThat(LineMatcher.match(line(matched, "5"), facts).state()).as(matched).isEqualTo(LineState.MATCHED);
         }
         for (String asked : List.of("A-12 & 7", "A-12 & 99 & 7", "A-12 and 7", "A-12,12/B", "A-12/C", "A-12-X", "RAVI A 12", "9 A 12", "RAVI A 12 TA-7", "TA-7 FOR A-12-X", "A-12/B-9", "7, A-12", "7,99, A-12", "7 & 99 and A-12", "TA-7, A-12",
-                "RAVI. A 12", "R.A 12", "A/C A 12", "S/O. A 12", "A/C7 A-12 & 7", "A/C12", "a/c12")) {
+                "RAVI. A 12", "R.A 12", "A/C A 12", "S/O. A 12", "A/C7 A-12 & 7", "A/C12", "a/c12",
+                // sure before design section 16
+                "A-12 & 99", "A-12 AND SONS", "A-12 ANDHERI 7", "RAVI TA 7", "RAVI A 12 A-12", "99, A-12", "B-99 & A-12", "7 A-12", "7, MAINT, A-12", "7/ A-12", "7 SAND A-12", "A/C A-12")) {
             assertThat(LineMatcher.match(line(asked, "5"), facts).state()).as(asked).isEqualTo(LineState.CHECK);
         }
+        for (String nothing : List.of("RAVI A12", "A/C 55 A12", "XA-12B")) {
+            assertThat(LineMatcher.match(line(nothing, "5"), facts).state()).as(nothing).isEqualTo(LineState.NO_MATCH);
+        }
+    }
+
+    /** W-9: HSP cuts a stored text at 500 characters; the label at its end may be the begin of a longer one. */
+    @Test
+    void aLabelAtTheCutIsNoSureSign() {
+        String text = "MAINT " + "AND ".repeat(122) + " A-12"; // 499 characters, the two blanks count as one afterwards
+        List<FlatFacts> flats = List.of(new FlatFacts(A, "A", "12", BigDecimal.ZERO, List.of(), null));
+        MatchFacts facts = new MatchFacts(TODAY, flats, Map.of(), List.of(), Map.of(), Map.of(), Map.of());
+        assertThat(text).hasSize(499);
+        assertThat(LineMatcher.match(line(text.replace("AND  A", "DUES A"), "5"), facts).state()).isEqualTo(LineState.MATCHED);
+        assertThat(LineMatcher.match(line("X" + text.replace("AND  A", "DUES A"), "5"), facts).state()).isEqualTo(LineState.CHECK);
     }
 
     /** AC-7.1, AC-6.5, D-16. */
