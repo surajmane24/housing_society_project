@@ -21,11 +21,12 @@ import tools.jackson.databind.JsonNode;
 /** F-012.1 design 16.14, T-22 (4) and (5): what stands beside a sure sign only takes sureness away, never gives it, and never moves the money to another flat. Made-up lines only. */
 class OnlySaferTest {
 
-    /** The lines of both files that were "Matched" by the rule of sections 13 and 14, written down before the rule of section 16 was built; from 452 on those of section 16, before 17.1. */
+    /** The lines of both files that were "Matched" by the rule of sections 13 and 14, written down before the rule of section 16 was built; from 452 on those of section 16, before 17.1, from 622 on before 18.1. */
     private static final Map<String, String> MATCHED_BEFORE = Map.of("match-cases.json",
             "1-18 20-23 25-55 137-143 146 154-158 174 181-186 195 197-199 206 220 225-228 233-234 237-238 240 242 249-251 254-255 257 259-261 268 270-271 278-279 281 284 294-297 305 307 312-313 318-319 324"
                     + " 326-375 379-392 401-425 428-445 447-451"
-                    + " 459 469-470 478-497 506-520 529-551 558-560 563-599 616-621",
+                    + " 459 469-470 478-497 506-520 529-551 558-560 563-599 616-621"
+                    + " 622-630 632-648 651-668 671-697 700-704",
             "tester-match-cases.json", "1 3-4 7-8 10-16 20 24 26 32-37 39-41 45-46 49 53 58 60-61 63 66-73");
 
     private static final String MONTHS = "(?i)(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)";
@@ -44,6 +45,8 @@ class OnlySaferTest {
         WING_B,
         /** The same in one word. Only in a society with a wing B: {@code SWING} is a plain word where no wing is called S (design 17.1). */
         GLUED_WING_B,
+        /** A wing word without the name of a wing: never Matched unless the own wing stands beside it, at the end of the line (design 18.1, O-4). */
+        WING_WORD,
         /** The last part of the bill of A-102 in one of the societies. */
         BILL,
         /** May be the initial of a name: only never another flat. */
@@ -57,7 +60,10 @@ class OnlySaferTest {
             new Piece(" TO C-12", "C-12 TO ", Kind.NUMBER, "12", "C-12"), new Piece(" 000412", "000412 ", Kind.BILL, null, null), new Piece(" D-101", "D-101 ", Kind.NUMBER, "101", null),
             new Piece(" X2", "X2 ", Kind.UNREADABLE, null, null), new Piece(" \u0969\u0966\u0968", "\u0969\u0966\u0968 ", Kind.UNREADABLE, null, null),
             new Piece(" B-WING", "B-WING ", Kind.WING_B, null, null), new Piece(" WING-B", "WING-B ", Kind.WING_B, null, null), new Piece(" WING: B", "WING: B ", Kind.WING_B, null, null),
-            new Piece(" BWING", "BWING ", Kind.GLUED_WING_B, null, null), new Piece(" TOWER-B", "TOWER-B ", Kind.WING_B, null, null), new Piece(" BLK B", "BLK B ", Kind.WING_B, null, null));
+            new Piece(" BWING", "BWING ", Kind.GLUED_WING_B, null, null), new Piece(" TOWER-B", "TOWER-B ", Kind.WING_B, null, null), new Piece(" BLK B", "BLK B ", Kind.WING_B, null, null),
+            new Piece(" WING, B", "WING, B ", Kind.WING_B, null, null), new Piece(" B, WING", "B, WING ", Kind.WING_B, null, null), new Piece(" WING \"B\"", "WING \"B\" ", Kind.WING_B, null, null),
+            new Piece(" \"B\" WING", "\"B\" WING ", Kind.WING_B, null, null), new Piece(" WING*B", "WING*B ", Kind.WING_B, null, null), new Piece(" B*WING", "B*WING ", Kind.WING_B, null, null),
+            new Piece(" TOWER TWO", "TOWER TWO ", Kind.WING_WORD, null, null), new Piece(" TOWER VIEW", "TOWER VIEW ", Kind.WING_WORD, null, null));
 
     private record Case(JsonNode c, Society society, JsonNode facts, String flat, boolean byPayer, String name) {}
 
@@ -147,6 +153,7 @@ class OnlySaferTest {
             case LETTER -> false;
             case WING_B -> !wing.equals("B");
             case GLUED_WING_B -> !wing.equals("B") && MatchSet.list(c.facts().path("flats")).stream().anyMatch(f -> f.path("wing").asString().equals("B"));
+            case WING_WORD -> !(behind && Pattern.compile("(^|[^\\p{L}\\p{M}\\p{N}])" + Pattern.quote(wing) + "$", Pattern.CASE_INSENSITIVE).matcher(text).find());
             case BILL -> !c.byPayer() && !c.flat().equals("A-102") && c.facts().path("liveBills").has("2026-27/000412");
             case UNREADABLE -> !c.byPayer() && !(p.front().equals("x@") && !behind); // x@UPI is a whole UPI ID and is taken out
             case NUMBER -> {
@@ -163,14 +170,14 @@ class OnlySaferTest {
     }
 
     /**
-     * The one place of design 17.1 that gives sureness: the own wing beside a wing word. Every line that became sure by it, with the place of the wing as {@code #}, asks with
+     * The one place of design 17.1 that gives sureness: the own wing beside a wing word, since 18.1 with any sign between. Every line that became sure by it, with the place of the wing as {@code #}, asks with
      * any other wing there.
      */
     @Test
     void theOwnWingGivesSurenessAndNoOtherDoes() {
         String payer = "UPI/CR/633700000001/SUNITA/ABCD/sunita@bank/";
-        Map<String, List<String>> lines = Map.of("yard B", List.of("B-302 # WING", "B-302 #-WING"), "yard A", List.of("A-101 # WING", "A-101 #-WING", payer + "# WING 302", payer + "302 WING #", payer + "A-302 # WING"),
-                "numbers 1", List.of("#-WING 1-101", "TOWER-# FLAT 1-101", "WING: # 1-101", "TOWER NO # FLAT 1-101", "1-101 TOWER-#"), "digits 1", List.of("#-WING 1-302"));
+        Map<String, List<String>> lines = Map.of("yard B", List.of("B-302 # WING", "B-302 #-WING", "B-302 #, WING"), "yard A", List.of("A-101 # WING", "A-101 #-WING", payer + "# WING 302", payer + "302 WING #", payer + "A-302 # WING"),
+                "numbers 1", List.of("#-WING 1-101", "TOWER-# FLAT 1-101", "WING: # 1-101", "TOWER NO # FLAT 1-101", "1-101 TOWER-#", "TOWER, # FLAT 1-101"), "digits 1", List.of("#-WING 1-302"));
         JsonNode set = MatchSet.ROOT;
         LocalDate today = LocalDate.parse(set.path("today").asString());
         List<String> sure = new ArrayList<>();
@@ -210,7 +217,66 @@ class OnlySaferTest {
     }
 
     private static boolean isSureByOwnWing(JsonNode c) {
-        return MatchSet.list(c.path("kinds")).stream().anyMatch(k -> k.asString().equals("SAME_WING_SURE"));
+        return MatchSet.list(c.path("kinds")).stream().anyMatch(k -> k.asString().equals("SAME_WING_SURE") || k.asString().equals("SAME_WING_ANY_SIGN_SURE"));
+    }
+
+    /** Every sign that is no letter and no digit, but the four marks of a removed piece ({@link LineTexts}), which end the way. Runs of two and three are made of them. */
+    private static List<String> signs() {
+        List<String> one = new ArrayList<>();
+        for (char c = ' '; c < 127; c++) {
+            if (!Character.isLetterOrDigit(c) && c != LineTexts.GONE.charAt(0)) {
+                one.add(String.valueOf(c));
+            }
+        }
+        // no-break space, paragraph, degree, quotes, middle dot, times, dashes, bullet, minus, rupee, zero width space, wide space, danda, arrow, wide comma and colon
+        "\u00a0\u00a7\u00b0\u00ab\u00bb\u00b7\u00d7\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2212\u20b9\u200b\u3000\u0964\u2192\uff0c\uff1a".chars().forEach(c -> one.add(Character.toString(c)));
+        List<String> all = new ArrayList<>(one);
+        for (int i = 0; i < one.size(); i++) {
+            for (int k = 0; k < one.size(); k++) {
+                all.add(one.get(i) + one.get(k));
+                all.add(one.get(i) + one.get(k) + one.get((i * 7 + k * 3 + 1) % one.size()));
+            }
+        }
+        all.add(" \ud83d\ude00 ");
+        assertThat(one).hasSizeGreaterThanOrEqualTo(50);
+        return all;
+    }
+
+    /** Design 18.1: no list of signs on the asking side. What stands between is not written out here either. */
+    @Test
+    void anySignMayStandBetween() {
+        LocalDate today = LocalDate.parse(MatchSet.ROOT.path("today").asString());
+        Society yard = LineMatcherSetTest.society(MatchSet.ROOT.path("societies").path("yard"), today, 1);
+        JsonNode any = MatchSet.cases().stream().filter(c -> c.path("society").asString().equals("yard")).findFirst().orElseThrow();
+        String payer = "UPI/CR/633700000001/SUNITA/ABCD/sunita@bank/";
+        List<String> wrong = new ArrayList<>();
+        for (String sign : signs()) {
+            for (String text : List.of("WING#B A-101", "B#WING A-101", "A-101 WING#B", "A-101 B#WING", payer + "302#B", payer + "B#302", payer + "302#K", payer + "K#302", payer + "WING#B", payer + "302#FLAT#B")) {
+                if (match(any, text.replace("#", sign), yard).state() == LineState.MATCHED) {
+                    wrong.add("must ask: " + text.replace("#", sign));
+                }
+            }
+            for (String text : List.of(payer + "302#A", payer + "A#302", payer + "WING#A", payer + "302#FLAT#A")) {
+                MatchResult r = match(any, text.replace("#", sign), yard);
+                if (r.state() != LineState.MATCHED || !"A-302".equals(yard.names().get(r.flatId()))) {
+                    wrong.add("must stay sure: " + text.replace("#", sign));
+                }
+            }
+        }
+        assertThat(wrong).isEmpty();
+    }
+
+    /** What ends the way: a removed piece is no sign, so what stands behind it is not beside the number or the wing word. */
+    @Test
+    void aRemovedPieceEndsTheWay() {
+        LocalDate today = LocalDate.parse(MatchSet.ROOT.path("today").asString());
+        Society yard = LineMatcherSetTest.society(MatchSet.ROOT.path("societies").path("yard"), today, 1);
+        JsonNode any = MatchSet.cases().stream().filter(c -> c.path("society").asString().equals("yard")).findFirst().orElseThrow();
+        String payer = "UPI/CR/633700000001/SUNITA/ABCD/sunita@bank/";
+        for (String gone : List.of(" 2026-27/000999 ", " 9000000001 ", " x@bank ", " A/C ")) {
+            assertThat(match(any, payer + "302" + gone + "K", yard).state()).as(gone).isEqualTo(LineState.MATCHED);
+            assertThat(match(any, payer + "WING" + gone + "A", yard).state()).as(gone).isNotEqualTo(LineState.MATCHED);
+        }
     }
 
     /**
@@ -222,8 +288,9 @@ class OnlySaferTest {
                 new FlatFacts(new UUID(9, 3), "A", "302", BigDecimal.ONE, List.of(), null));
         MatchFacts facts = new MatchFacts(LocalDate.of(2026, 12, 15), flats, Map.of(), List.of(), Map.of(), Map.of(), Map.of());
         List<String> pieces = List.of("WING-", "B-WING ", "A-WING ", "WING NO ", "WING NO NO ", "WING: A ", "WING", "AWING ", "WING1 ", "1WING ", "WING" + "- ".repeat(5000), "- ".repeat(5000) + "WING ", "NO ", "WING NO" + " ".repeat(5000), "(A) ",
-                "\u0935\u093f\u0902\u0917 ", "WING1WING ", "302C ");
-        List<String> flatPieces = List.of("302 ", "302 - ", "B. 302 ", "A-101 A WING ", "A-101 B WING ");
+                "\u0935\u093f\u0902\u0917 ", "WING1WING ", "302C ",
+                "302K ", "302302K", "302" + ",".repeat(5000), ",*\"".repeat(1700) + "302 ", "302 " + "MAINT ".repeat(900), "MAINT, NO. ".repeat(450) + "302 ", "WING" + ",\"*".repeat(1700), "MAINT ", ",");
+        List<String> flatPieces = List.of("302 ", "302 - ", "B. 302 ", "A-101 A WING ", "A-101 B WING ", "WING A-101 ", "WING, A-101, ");
         assertThat(millisForOne(pieces, 20_000, 5, facts)).as("ms for one text of 20,000 characters").isLessThan(100);
         assertThat(millisForOne(flatPieces, 500, 50, facts)).as("ms for one text").isLessThan(6);
     }

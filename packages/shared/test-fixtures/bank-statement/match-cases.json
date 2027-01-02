@@ -1,5 +1,5 @@
 {
- "note": "Made-up lines of bank statements with the right answer, written before the matcher existed (F-012.1 AC-12.1 to AC-12.4). Nothing comes from a real statement. An answer is changed only when the rule changes, never to make a test green. The answers 24, 207, 212, 213, 214, 217, 236 and 256 changed with the rule of design section 13 (2027-01-01); the cases from 264 on and those changes were written before that rule was built. The cases from 308 on belong to design section 14.4 and were written before its rule was built; no older answer changed with them. With design section 16 (2027-01-02) a label or a bill number is sure only when the rest of the text is explained: the answers 22, 47, 156, 158, 305, 307, 324 and 326 changed from MATCHED to CHECK (table of 16.7), and 189 and 190 stay CHECK with other signs, because their second label touches what may not stand there. The cases from 328 on are the 124 lines of 16.8, written before that rule was built. The cases from 452 on belong to design section 16.9 and were written before references were compared by their key; no older answer changed with them. The cases from 471 on are the 151 lines of design section 17.1 (a text that names a wing), written before that rule was built; no older answer changed with them.",
+ "note": "Made-up lines of bank statements with the right answer, written before the matcher existed (F-012.1 AC-12.1 to AC-12.4). Nothing comes from a real statement. An answer is changed only when the rule changes, never to make a test green. The answers 24, 207, 212, 213, 214, 217, 236 and 256 changed with the rule of design section 13 (2027-01-01); the cases from 264 on and those changes were written before that rule was built. The cases from 308 on belong to design section 14.4 and were written before its rule was built; no older answer changed with them. With design section 16 (2027-01-02) a label or a bill number is sure only when the rest of the text is explained: the answers 22, 47, 156, 158, 305, 307, 324 and 326 changed from MATCHED to CHECK (table of 16.7), and 189 and 190 stay CHECK with other signs, because their second label touches what may not stand there. The cases from 328 on are the 124 lines of 16.8, written before that rule was built. The cases from 452 on belong to design section 16.9 and were written before references were compared by their key; no older answer changed with them. The cases from 471 on are the 151 lines of design section 17.1 (a text that names a wing), written before that rule was built; no older answer changed with them. The cases from 622 on are the lines of design section 18.2 (a wing word must be explained by the own wing, and a letter beside the own number of a remembered payer asks), written before that rule was built. Four older answers changed with it: 586 and 593 from MATCHED to CHECK, and 527 and 528, CHECK as before, also suggest B-302; no other older answer changed.",
  "today": "2026-12-15",
  "societies": {
   "sample": {
@@ -16167,6 +16167,12 @@
        "REMEMBERED_UPI",
        "TEXT_NOT_CLEAR"
       ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
      }
     ],
     "known": null,
@@ -16194,6 +16200,12 @@
       "signs": [
        "REMEMBERED_UPI",
        "TEXT_NOT_CLEAR"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
       ]
      }
     ],
@@ -17840,13 +17852,14 @@
    "referenceColumn": "633700000915",
    "text": "A-101 TOWER VIEW",
    "expected": {
-    "state": "MATCHED",
-    "flat": "A-101",
+    "state": "CHECK",
+    "flat": null,
     "signs": [
      {
       "flat": "A-101",
       "signs": [
-       "FLAT_LABEL"
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
       ]
      }
     ],
@@ -18029,13 +18042,14 @@
    "referenceColumn": "633700000922",
    "text": "UPI/CR/633700000922/SUNITA/ABCD/sunita@bank/302 K",
    "expected": {
-    "state": "MATCHED",
-    "flat": "A-302",
+    "state": "CHECK",
+    "flat": null,
     "signs": [
      {
       "flat": "A-302",
       "signs": [
-       "REMEMBERED_UPI"
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
       ]
      }
     ],
@@ -18830,6 +18844,2451 @@
     "known": null,
     "kind": "TRANSFER",
     "reference": "633700000950"
+   }
+  },
+  {
+   "id": 622,
+   "group": "another wing, another sign or a word between (design 18.2)",
+   "kinds": [
+    "WING_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000951",
+   "text": "WING, B A-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000951"
+   }
+  },
+  {
+   "id": 623,
+   "group": "another wing, another sign or a word between (design 18.2)",
+   "kinds": [
+    "WING_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000952",
+   "text": "WING \"B\" A-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000952"
+   }
+  },
+  {
+   "id": 624,
+   "group": "another wing, another sign or a word between (design 18.2)",
+   "kinds": [
+    "WING_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000953",
+   "text": "A-101 WING*B",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000953"
+   }
+  },
+  {
+   "id": 625,
+   "group": "another wing, another sign or a word between (design 18.2)",
+   "kinds": [
+    "WING_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000954",
+   "text": "WING NAME B A-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000954"
+   }
+  },
+  {
+   "id": 626,
+   "group": "another wing, another sign or a word between (design 18.2)",
+   "kinds": [
+    "WING_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000955",
+   "text": "BLOCK IS B A-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000955"
+   }
+  },
+  {
+   "id": 627,
+   "group": "another wing, another sign or a word between (design 18.2)",
+   "kinds": [
+    "WING_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000956",
+   "text": "UPI/CR/633700000956/SUNITA/ABCD/sunita@bank/WING, B",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000956"
+   }
+  },
+  {
+   "id": 628,
+   "group": "another wing, another sign or a word between (design 18.2)",
+   "kinds": [
+    "WING_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000957",
+   "text": "UPI/CR/633700000957/SUNITA/ABCD/sunita@bank/WING NAME B",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000957"
+   }
+  },
+  {
+   "id": 629,
+   "group": "another wing, another sign or a word between (design 18.2)",
+   "kinds": [
+    "WING_ANY_SIGN"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000958",
+   "text": "WEST, WING B-302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000958"
+   }
+  },
+  {
+   "id": 630,
+   "group": "another wing, another sign or a word between (design 18.2)",
+   "kinds": [
+    "WING_ANY_SIGN"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000959",
+   "text": "WING \"WEST\" B-302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000959"
+   }
+  },
+  {
+   "id": 631,
+   "group": "another wing, another sign or a word between (design 18.2)",
+   "kinds": [
+    "WING_ANY_SIGN"
+   ],
+   "society": "numbers",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000960",
+   "text": "TOWER, 2 1-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "1-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000960"
+   }
+  },
+  {
+   "id": 632,
+   "group": "the name of a wing written as a word (design 18.2)",
+   "kinds": [
+    "WING_AS_WORD"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000961",
+   "text": "A-101 TOWER TWO",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000961"
+   }
+  },
+  {
+   "id": 633,
+   "group": "the name of a wing written as a word (design 18.2)",
+   "kinds": [
+    "WING_AS_WORD"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000962",
+   "text": "A-101 TOWER II",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000962"
+   }
+  },
+  {
+   "id": 634,
+   "group": "the name of a wing written as a word (design 18.2)",
+   "kinds": [
+    "WING_AS_WORD"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000963",
+   "text": "UPI/CR/633700000963/SUNITA/ABCD/sunita@bank/TOWER TWO",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000963"
+   }
+  },
+  {
+   "id": 635,
+   "group": "the name of a wing written as a word (design 18.2)",
+   "kinds": [
+    "WING_AS_WORD"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000964",
+   "text": "UPI/CR/633700000964/SUNITA/ABCD/sunita@bank/TOWER II",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000964"
+   }
+  },
+  {
+   "id": 636,
+   "group": "the name of a wing written as a word (design 18.2)",
+   "kinds": [
+    "WING_AS_WORD"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000965",
+   "text": "UPI/CR/633700000965/SUNITA/ABCD/sunita@bank/2ND TOWER",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000965"
+   }
+  },
+  {
+   "id": 637,
+   "group": "the name of a wing written as a word (design 18.2)",
+   "kinds": [
+    "WING_AS_WORD"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000966",
+   "text": "UPI/CR/633700000966/SUNITA/ABCD/sunita@bank/SECOND TOWER",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000966"
+   }
+  },
+  {
+   "id": 638,
+   "group": "the name of a wing written as a word (design 18.2)",
+   "kinds": [
+    "WING_AS_WORD"
+   ],
+   "society": "numbers",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000967",
+   "text": "TOWER TWO 1-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "1-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000967"
+   }
+  },
+  {
+   "id": 639,
+   "group": "the name of a wing written as a word (design 18.2)",
+   "kinds": [
+    "WING_AS_WORD"
+   ],
+   "society": "numbers",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000968",
+   "text": "TOWER II 1-101",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "1-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000968"
+   }
+  },
+  {
+   "id": 640,
+   "group": "a remembered payer, his number with the wing of another flat (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000969",
+   "text": "UPI/CR/633700000969/SUNITA/ABCD/sunita@bank/302,B",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000969"
+   }
+  },
+  {
+   "id": 641,
+   "group": "a remembered payer, his number with the wing of another flat (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000970",
+   "text": "UPI/CR/633700000970/SUNITA/ABCD/sunita@bank/302 (B)",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000970"
+   }
+  },
+  {
+   "id": 642,
+   "group": "a remembered payer, his number with the wing of another flat (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000971",
+   "text": "UPI/CR/633700000971/SUNITA/ABCD/sunita@bank/302_B",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000971"
+   }
+  },
+  {
+   "id": 643,
+   "group": "a remembered payer, his number with the wing of another flat (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000972",
+   "text": "UPI/CR/633700000972/SUNITA/ABCD/sunita@bank/302 -- B",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000972"
+   }
+  },
+  {
+   "id": 644,
+   "group": "a remembered payer, his number with the wing of another flat (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000973",
+   "text": "UPI/CR/633700000973/SUNITA/ABCD/sunita@bank/B:302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000973"
+   }
+  },
+  {
+   "id": 645,
+   "group": "a remembered payer, his number with the wing of another flat (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000974",
+   "text": "UPI/CR/633700000974/SUNITA/ABCD/sunita@bank/302 FLAT B",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000974"
+   }
+  },
+  {
+   "id": 646,
+   "group": "a remembered payer, his number with the wing of another flat (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000975",
+   "text": "UPI/CR/633700000975/SUNITA/ABCD/sunita@bank/302 FOR B",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000975"
+   }
+  },
+  {
+   "id": 647,
+   "group": "a remembered payer, his number with the wing of another flat (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000976",
+   "text": "UPI/CR/633700000976/SUNITA/ABCD/sunita@bank/302 NO B",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000976"
+   }
+  },
+  {
+   "id": 648,
+   "group": "a remembered payer, his number with the wing of another flat (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000977",
+   "text": "UPI/CR/633700000977/SUNITA/ABCD/sunita@bank/302 MAINT FOR DEC B",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000977"
+   }
+  },
+  {
+   "id": 649,
+   "group": "a remembered payer, his number with the wing of another flat (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000978",
+   "text": "UPI/CR/633700000978/SUNITA/ABCD/sunita@bank/B 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000978"
+   }
+  },
+  {
+   "id": 650,
+   "group": "a remembered payer, his number with the wing of another flat (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_ANY_SIGN"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000979",
+   "text": "UPI/CR/633700000979/SUNITA/ABCD/sunita@bank/302 C",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     },
+     {
+      "flat": "C-302",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000979"
+   }
+  },
+  {
+   "id": 651,
+   "group": "a remembered payer, his number with a letter that is not his wing (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_LETTER"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000980",
+   "text": "UPI/CR/633700000980/SUNITA/ABCD/sunita@bank/302K",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000980"
+   }
+  },
+  {
+   "id": 652,
+   "group": "a remembered payer, his number with a letter that is not his wing (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_LETTER"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000981",
+   "text": "UPI/CR/633700000981/SUNITA/ABCD/sunita@bank/K302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000981"
+   }
+  },
+  {
+   "id": 653,
+   "group": "a remembered payer, his number with a letter that is not his wing (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_LETTER"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000982",
+   "text": "UPI/CR/633700000982/SUNITA/ABCD/sunita@bank/302-K",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000982"
+   }
+  },
+  {
+   "id": 654,
+   "group": "a remembered payer, his number with a letter that is not his wing (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_LETTER"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000983",
+   "text": "UPI/CR/633700000983/SUNITA/ABCD/sunita@bank/K 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000983"
+   }
+  },
+  {
+   "id": 655,
+   "group": "a remembered payer, his number with a letter that is not his wing (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_LETTER"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000984",
+   "text": "UPI/CR/633700000984/SUNITA/ABCD/sunita@bank/302 D",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000984"
+   }
+  },
+  {
+   "id": 656,
+   "group": "a remembered payer, his number with a letter that is not his wing (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_LETTER"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000985",
+   "text": "UPI/CR/633700000985/SUNITA/ABCD/sunita@bank/302 K SHARMA",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000985"
+   }
+  },
+  {
+   "id": 657,
+   "group": "a remembered payer, his number with a letter that is not his wing (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_LETTER"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000986",
+   "text": "UPI/CR/633700000986/SUNITA/ABCD/sunita@bank/302 MAINT K",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000986"
+   }
+  },
+  {
+   "id": 658,
+   "group": "a remembered payer, his number with a letter that is not his wing (design 18.2)",
+   "kinds": [
+    "REMEMBERED_NUMBER_LETTER"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000987",
+   "text": "UPI/CR/633700000987/SUNITA/ABCD/sunita@bank/302 बी",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000987"
+   }
+  },
+  {
+   "id": 659,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000988",
+   "text": "A-101 GREEN TOWER CHS",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000988"
+   }
+  },
+  {
+   "id": 660,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000989",
+   "text": "GREEN TOWER CHS A-101 MAINT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000989"
+   }
+  },
+  {
+   "id": 661,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000990",
+   "text": "A-101 EAST WING",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000990"
+   }
+  },
+  {
+   "id": 662,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000991",
+   "text": "A-101 BUILDING FUND",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000991"
+   }
+  },
+  {
+   "id": 663,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000992",
+   "text": "A-101 WING",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000992"
+   }
+  },
+  {
+   "id": 664,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000993",
+   "text": "MAINT A-101 TOWER",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000993"
+   }
+  },
+  {
+   "id": 665,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000994",
+   "text": "UPI/CR/633700000994/SUNITA/ABCD/sunita@bank/GREEN TOWER MAINT",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000994"
+   }
+  },
+  {
+   "id": 666,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000995",
+   "text": "UPI/CR/633700000995/SUNITA/ABCD/sunita@bank/302 GREEN TOWER",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000995"
+   }
+  },
+  {
+   "id": 667,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000996",
+   "text": "UPI/CR/633700000996/SUNITA/ABCD/sunita@bank/BUILDING FUND",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000996"
+   }
+  },
+  {
+   "id": 668,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "numbers",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000997",
+   "text": "1-101 TOWER VIEW",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "1-101",
+      "signs": [
+       "FLAT_LABEL",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000997"
+   }
+  },
+  {
+   "id": 669,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000998",
+   "text": "UPI/CR/633700000998/SUNITA/ABCD/sunita@bank/302 WING",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000998"
+   }
+  },
+  {
+   "id": 670,
+   "group": "a wing word in the name of a building or in a plain phrase (design 18.2)",
+   "kinds": [
+    "WING_WORD_IN_NAME"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700000999",
+   "text": "UPI/CR/633700000999/SUNITA/ABCD/sunita@bank/TOWER 302",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI",
+       "TEXT_NOT_CLEAR"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700000999"
+   }
+  },
+  {
+   "id": 671,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001000",
+   "text": "WING A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001000"
+   }
+  },
+  {
+   "id": 672,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001001",
+   "text": "WING NO A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001001"
+   }
+  },
+  {
+   "id": 673,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001002",
+   "text": "BLOCK A 101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001002"
+   }
+  },
+  {
+   "id": 674,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001003",
+   "text": "TOWER A-101 MAINT DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001003"
+   }
+  },
+  {
+   "id": 675,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001004",
+   "text": "WING, A A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001004"
+   }
+  },
+  {
+   "id": 676,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001005",
+   "text": "WING \"A\" A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001005"
+   }
+  },
+  {
+   "id": 677,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001006",
+   "text": "A-101 WING*A",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001006"
+   }
+  },
+  {
+   "id": 678,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001007",
+   "text": "A-101 WING, A",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001007"
+   }
+  },
+  {
+   "id": 679,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001008",
+   "text": "A-101 MAINT DEC 2026",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001008"
+   }
+  },
+  {
+   "id": 680,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001009",
+   "text": "A-101 TWO",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001009"
+   }
+  },
+  {
+   "id": 681,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001010",
+   "text": "UPI/CR/633700001010/SUNITA/ABCD/sunita@bank/302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001010"
+   }
+  },
+  {
+   "id": 682,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001011",
+   "text": "UPI/CR/633700001011/SUNITA/ABCD/sunita@bank/302, A",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001011"
+   }
+  },
+  {
+   "id": 683,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001012",
+   "text": "UPI/CR/633700001012/SUNITA/ABCD/sunita@bank/302 (A)",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001012"
+   }
+  },
+  {
+   "id": 684,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001013",
+   "text": "UPI/CR/633700001013/SUNITA/ABCD/sunita@bank/302/A",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001013"
+   }
+  },
+  {
+   "id": 685,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001014",
+   "text": "UPI/CR/633700001014/SUNITA/ABCD/sunita@bank/302 FLAT A",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001014"
+   }
+  },
+  {
+   "id": 686,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001015",
+   "text": "UPI/CR/633700001015/SUNITA/ABCD/sunita@bank/302 A WING",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001015"
+   }
+  },
+  {
+   "id": 687,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001016",
+   "text": "UPI/CR/633700001016/SUNITA/ABCD/sunita@bank/WING, A",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001016"
+   }
+  },
+  {
+   "id": 688,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001017",
+   "text": "UPI/CR/633700001017/SUNITA/ABCD/sunita@bank/302 MAINT DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001017"
+   }
+  },
+  {
+   "id": 689,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001018",
+   "text": "UPI/CR/633700001018/SUNITA/ABCD/sunita@bank/MAINT DEC",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001018"
+   }
+  },
+  {
+   "id": 690,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001019",
+   "text": "UPI/CR/633700001019/SUNITA/ABCD/sunita@bank/302 SHARMA",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001019"
+   }
+  },
+  {
+   "id": 691,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001020",
+   "text": "UPI/CR/633700001020/SUNITA/ABCD/sunita@bank/302 MAINT SHARMA",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001020"
+   }
+  },
+  {
+   "id": 692,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001021",
+   "text": "UPI/CR/633700001021/SUNITA/ABCD/sunita@bank/302 TWO",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001021"
+   }
+  },
+  {
+   "id": 693,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001022",
+   "text": "UPI/CR/633700001022/SUNITA/ABCD/sunita@bank/A-302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_LABEL",
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001022"
+   }
+  },
+  {
+   "id": 694,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001023",
+   "text": "UPI/CR/633700001023/SUNITA/ABCD/sunita@bank/A-302 MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "FLAT_LABEL",
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001023"
+   }
+  },
+  {
+   "id": 695,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001024",
+   "text": "UPI/CR/633700001024/SUNITA/ABCD/sunita@bank/FLAT 302",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001024"
+   }
+  },
+  {
+   "id": 696,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001025",
+   "text": "UPI/CR/633700001025/SUNITA/ABCD/sunita@bank/FLAT NO 302 JAN",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001025"
+   }
+  },
+  {
+   "id": 697,
+   "group": "must stay sure (design 18.2)",
+   "kinds": [
+    "WING_STAYS_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001026",
+   "text": "UPI/CR/633700001026/SUNITA/ABCD/sunita@bank/GREEN TOWERS MAINT",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001026"
+   }
+  },
+  {
+   "id": 698,
+   "group": "the own wing beside a wing word with another sign, sure since this rule (design 18.2)",
+   "kinds": [
+    "SAME_WING_ANY_SIGN_SURE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001027",
+   "text": "B-302 B, WING",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "B-302",
+    "signs": [
+     {
+      "flat": "B-302",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001027"
+   }
+  },
+  {
+   "id": 699,
+   "group": "the own wing beside a wing word with another sign, sure since this rule (design 18.2)",
+   "kinds": [
+    "SAME_WING_ANY_SIGN_SURE"
+   ],
+   "society": "numbers",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001028",
+   "text": "TOWER, 1 FLAT 1-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "1-101",
+    "signs": [
+     {
+      "flat": "1-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001028"
+   }
+  },
+  {
+   "id": 700,
+   "group": "known limits L-6, L-7 and L-9 (design 18.4) (design 18.2)",
+   "kinds": [
+    "WING_LIMIT_LEFT",
+    "KNOWN_LIMIT"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001029",
+   "text": "BLCK B A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001029"
+   }
+  },
+  {
+   "id": 701,
+   "group": "known limits L-6, L-7 and L-9 (design 18.4) (design 18.2)",
+   "kinds": [
+    "WING_LIMIT_LEFT",
+    "KNOWN_LIMIT"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001030",
+   "text": "BLOCKNO B A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001030"
+   }
+  },
+  {
+   "id": 702,
+   "group": "known limits L-6, L-7 and L-9 (design 18.4) (design 18.2)",
+   "kinds": [
+    "WING_LIMIT_LEFT",
+    "KNOWN_LIMIT"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001031",
+   "text": "2ND TOWER A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001031"
+   }
+  },
+  {
+   "id": 703,
+   "group": "known limits L-6, L-7 and L-9 (design 18.4) (design 18.2)",
+   "kinds": [
+    "WING_LIMIT_LEFT",
+    "KNOWN_LIMIT"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001032",
+   "text": "GREEN TOWER A-101",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-101",
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_LABEL"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001032"
+   }
+  },
+  {
+   "id": 704,
+   "group": "known limits L-6, L-7 and L-9 (design 18.4) (design 18.2)",
+   "kinds": [
+    "WING_LIMIT_LEFT",
+    "KNOWN_LIMIT"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001033",
+   "text": "UPI/CR/633700001033/SUNITA/ABCD/sunita@bank/BLCK B",
+   "expected": {
+    "state": "MATCHED",
+    "flat": "A-302",
+    "signs": [
+     {
+      "flat": "A-302",
+      "signs": [
+       "REMEMBERED_UPI"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001033"
+   }
+  },
+  {
+   "id": 705,
+   "group": "asked before for another reason (design 18.2)",
+   "kinds": [
+    "WING_ASKED_BEFORE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001034",
+   "text": "A-101 B TOWERS",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "A-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "B-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     },
+     {
+      "flat": "C-101",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001034"
+   }
+  },
+  {
+   "id": 706,
+   "group": "asked before for another reason (design 18.2)",
+   "kinds": [
+    "WING_ASKED_BEFORE"
+   ],
+   "society": "odd",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001035",
+   "text": "WING \"WEST\" WEST-7",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "WEST-7",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001035"
+   }
+  },
+  {
+   "id": 707,
+   "group": "asked before for another reason (design 18.2)",
+   "kinds": [
+    "WING_ASKED_BEFORE"
+   ],
+   "society": "yard",
+   "date": "2026-12-10",
+   "amount": "1234.00",
+   "referenceColumn": "633700001036",
+   "text": "C-5 C WING",
+   "expected": {
+    "state": "CHECK",
+    "flat": null,
+    "signs": [
+     {
+      "flat": "C-5",
+      "signs": [
+       "FLAT_NUMBER"
+      ]
+     }
+    ],
+    "known": null,
+    "kind": "TRANSFER",
+    "reference": "633700001036"
    }
   }
  ]

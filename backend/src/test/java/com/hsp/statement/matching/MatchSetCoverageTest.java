@@ -31,6 +31,8 @@ class MatchSetCoverageTest {
                 "REFERENCE_ZEROS", "REFERENCE_ALIKE", "CHEQUE_ZEROS");
         assertThat(kinds).as("design section 17").containsKeys("WING_BEFORE_LABEL", "WING_BEHIND_LABEL", "REMEMBERED_WING", "REMEMBERED_NUMBER_WING", "WING_NUMBERS", "WING_WORDS", "SAME_WING", "WING_LIMIT")
                 .containsEntry("SAME_WING_SURE", 13L);
+        assertThat(kinds).as("design section 18").containsKeys("WING_ANY_SIGN", "WING_AS_WORD", "REMEMBERED_NUMBER_ANY_SIGN", "REMEMBERED_NUMBER_LETTER", "WING_WORD_IN_NAME", "WING_STAYS_SURE", "WING_LIMIT_LEFT",
+                "WING_ASKED_BEFORE").containsEntry("SAME_WING_ANY_SIGN_SURE", 2L);
     }
 
     @Test
