@@ -16,6 +16,8 @@
 
 **Answers of 2027-01-02, third round (section 15):** the finding F-9 (a payment refused beside the matching of the largest statement), deviation 34 (the link to the cheque form), the deviations 26 to 44 and the shared change of `summaries` were judged after part 2b. Section 15 goes before sections 5.1, 7, 14.1 (row 21), 14.8 (T-18) and 14.9 (R-12) where they differ; the places are marked **[15.n]**. It adds the tasks T-20 and T-21, the questions Q30 to Q33 and a remark in ADR-013 (a reversal takes the lock of the statement lines before the billing lock); no migration, ADR-020 is unchanged.
 
+**Answers of 2027-01-02, seventh round (section 19):** the security test failed with one High finding (SEC-1). Section 19 goes before 5.4, 14, 16.6, 17.1 and 18.1 where they differ; the place is marked **[19.2]**. A remembered payer is a hint and never a proof; a file is limited in what it holds in all and in the time of its reading (SEC-2, SEC-3, SEC-5). It adds the tasks T-36 to T-43, the questions Q48 to Q50 and a third remark in ADR-020; no migration.
+
 ## 0. What is different from the requirements (they are older than F-025 and the fix round)
 
 Each point has the smallest correction. The same points are in `01-requirements.md` as dated notes. Nothing else of the scope is changed.
@@ -261,7 +263,7 @@ The word lists are data in one resource file. They are a guess until real statem
 
 Input: one line (date, amount, the result of 5.3, a flat chosen by hand or not) and `MatchFacts`. Output: state, flat, reasons, up to 3 suggestions, the known payment. Pure, total, the same answer for the same input.
 
-**[13.2 to 13.5] From 2027-01-01:** the table of step 1 below is replaced by the table of section 13.2 (A-1, A-6); step 4 does not look at a payment from another line of the same statement (A-2); the row "The Treasurer chose the flat" of step 3 and the last sentence of step 4 are replaced by A-3; a line "Already recorded" is worked out again (A-4); sure signs are read with X-1, X-3, X-4 and X-6 of section 13.7. **[14.4]** Sure signs are also read with Y-1 to Y-3, and the suggestions are ordered with Y-4. **[14.1]** After a receipt of the line was reversed as a mistake, HSP's own answer only suggests (deviation 23). **[16.4 to 16.6, 16.9]** From 2027-01-02: a label or a bill number is a sure sign only when the label is whole and the text is explained (A-13). Sections 16.4 to 16.6 replace (b) of step 2, the rows of step 3 for HSP's own answer, X-1, X-3, X-4 and Y-1 to Y-3; references are compared by 16.9 (A-14).
+**[13.2 to 13.5] From 2027-01-01:** the table of step 1 below is replaced by the table of section 13.2 (A-1, A-6); step 4 does not look at a payment from another line of the same statement (A-2); the row "The Treasurer chose the flat" of step 3 and the last sentence of step 4 are replaced by A-3; a line "Already recorded" is worked out again (A-4); sure signs are read with X-1, X-3, X-4 and X-6 of section 13.7. **[14.4]** Sure signs are also read with Y-1 to Y-3, and the suggestions are ordered with Y-4. **[14.1]** After a receipt of the line was reversed as a mistake, HSP's own answer only suggests (deviation 23). **[16.4 to 16.6, 16.9]** From 2027-01-02: a label or a bill number is a sure sign only when the label is whole and the text is explained (A-13). Sections 16.4 to 16.6 replace (b) of step 2, the rows of step 3 for HSP's own answer, X-1, X-3, X-4 and Y-1 to Y-3; references are compared by 16.9 (A-14). **[19.2]** From section 19: a remembered payer is a hint and never makes a line "Matched" (A-22, SEC-1); (c) of step 2 and the words "a sure remembered UPI ID" of 16.6 are read with P-1 to P-5 of 19.2.
 
 **Step 1, already in the books (US-4), before everything else:**
 
@@ -1925,24 +1927,196 @@ Defaults applied, product owner to review. **None blocks:** each only asks the T
 | R-32 | The rule asks more, and nobody knows how often on real statements (names of societies with `TOWER`, `BLOCK`, `PHASE`, `BUILDING`) | Two lines of 695 change; the limit of Q47 is measured at T-19; B-149 is sketched |
 | R-33 | "Beside" without a list of signs gives sureness to the own wing in more written forms (2 of 100 own lines) | The same narrow condition as R-27; `OnlySaferTest` green in the run; T-32 (4) |
 
+## 19. Answers of 2027-01-02 (architect), seventh round: a remembered payer is a hint and never a proof (SEC-1), how much a file may hold and how long it may be read (SEC-2, SEC-3, SEC-5)
+
+Asked by `05-security-report.md` (round 1, FAIL). This section goes before 5.4, 14, 16.6, 17.1 and 18.1 where they differ; the place is marked **[19.2]** in 5.4. Everything here is designed, not built. **This repository is public: the steps, texts and files of the open weaknesses are not written here.** The developer has them from the coordinator. The tests that show the way are pushed only together with the repair.
+
+**What was run for it:** the matcher of the product at commit `05edd220`, unchanged, over all 930 lines of the three sets and seven own lines, once with the facts as they are and once with every remembered UPI ID taken out of the facts (a throw-away program outside the repository; no file of the repository was changed). Every count of 19.3 is what these two runs gave. The rule of 19.2 itself was not built, so the new answers are read from the two runs, not produced by a changed matcher. Nothing of SEC-2 and SEC-3 was run by me: the laptop was on battery, and the security tester had shown them. No real statement was seen (Q12).
+
+### 19.1 SEC-1: what is wrong, said as a class (A-22)
+
+A sure sign so far came in two kinds. A flat label or a bill number is **what the payer of this line says about this money**; who writes another flat there gives his own money away, and sections 16 to 18 made sure that HSP reads it only when it is whole and clear. A remembered payer is of another kind: **an earlier line decides about a later line**, and the two are tied together by a piece of text. HSP has one text for each line. It cannot tell which part of it the bank wrote and which part the payer wrote: that differs from bank to bank and from one way of paying to another, and no real statement has been seen. So anything HSP takes from a text as "who paid" can have been written by somebody else than the one it names.
+
+**That is the class, and no rule about where a piece stands in the text closes it.** Three narrower rules were looked at and refused:
+
+| Rule | Why it does not close the class |
+| ---- | ------------------------------- |
+| Learn a payer only from certain places of a text, or not beside a label | It needs to know which part of a text is the payer's. A choice by hand learns too, and there no label says where the remark is. It would be the list of forms that sections 16 to 18 gave up |
+| Keep the name of the payer with the UPI ID, and be sure only when both come back | HSP takes the name from the same text. Some banks print no name or cut it; then an honest payer is never sure, and where the bank prints none, both pieces can be written by the payer |
+| Be sure only when the text also holds the name of an owner or tenant of the remembered flat | Every resident can change his own name in HSP (the profile, `ProfileService.update`). The name in the books of HSP is not proof either |
+
+What HSP would need is something that only the bank can have written, or something the society has checked (a UPI ID that a resident registered after logging in). It has neither today.
+
+### 19.2 The rule (A-22)
+
+**A remembered payer never makes a line "Matched". It is a hint.** Only what the text of the line itself says for sure (a whole flat label, a live bill number, sections 16 to 18) can make a line "Matched"; only such a line is ticked.
+
+| #   | Rule |
+| --- | ---- |
+| P-1 | HSP works out its own answer exactly as before (5.4, 16.6, 17.1, 18.1), with the remembered UPI ID as before. **If that answer is "Matched" and `REMEMBERED_UPI` is one of its reasons, it stays "Matched" only when the same line is "Matched" also without any remembered payer.** Then the flat and the reasons are as before (`FLAT_LABEL` or `BILL_NUMBER`, and `REMEMBERED_UPI` beside it) |
+| P-2 | Otherwise the line is **"Check"**. Its flats and signs are those that the same line has without any remembered payer (the weak signs of BR-5, or a label with `TEXT_NOT_CLEAR` and what stands beside it), and the flat of the payer gets `REMEMBERED_UPI` in addition. Order: as Y-4, with the flat of the payer first, **except** that a flat whose owner's or tenant's name stands in the text (`NAME`) goes in front of it when the flat of the payer has no `NAME` itself. At most 3, and the flat of the payer is always one of them |
+| P-3 | **Everything that takes sureness away today stays.** A remembered payer whose flat is another one than the label or the bill number names still makes the line "Check" (two flats). A text that names another wing or number beside a remembered payer still asks with the same signs as today. No line that asks today is "Matched" afterwards |
+| P-4 | **Learning, forgetting and the list do not change.** A payer is learnt from every recorded line of one flat, also after a choice by hand (AC-8.1); several flats, a split, a change of owner or tenant and 24 months work as before (AC-8.3, AC-8.4, AC-8.7); a receipt reversed as a mistake forgets the payer for that flat (AC-8.6, 14.6). What is learnt is only ever a hint, so a wrong entry can suggest a flat and can never tick it |
+| P-5 | A choice by hand, "Already recorded", the date, the ticking and the recording are unchanged. A remembered name was never a sure sign (D-10) and stays so. There is no other kind of remembered payer in the code (`PayerKind` has `UPI_ID` and `NAME`) |
+
+**Why at this end only.** P-1 looks at the later line alone. Whatever was learnt before, and however, cannot make it "Matched". So the rule does not need to know how a wrong entry came to be, and it holds for the entries that exist already.
+
+**What a person sees.** The line stands under "Check" with its text, the flat of the payer as a suggestion with the reason "Remembered payer: a hint, not a proof", and, when the text names an owner or tenant of another flat, that flat in front of it. One choice and the usual press record it. The flat is still found for the Treasurer; it is no longer ticked for him.
+
+**Checked against the rule:**
+
+| Question | Answer |
+| -------- | ------ |
+| HSP was brought to remember, for one flat, a payer who pays for another (SEC-1), by whatever way | It may be learnt as before. The later line of that payer is "Check", never ticked by HSP |
+| The Treasurer chose the flat by hand | Learnt as before (AC-8.1), a hint as every other |
+| A split, one payer for several flats | `REMEMBERED_SEVERAL`, a weak sign, as before |
+| Payers remembered before the repair | The same rule. **No migration, no row is changed or deleted** |
+| A reversal as a mistake, a corrected flat | Forgotten for the old flat, learnt for the new one with the next recorded line, as before |
+| Can somebody use the rule to spoil the remembered payer of another person? | The rule gives no new way: it reads nothing but the line itself. The old way stays (AC-8.3): who gets a UPI ID recorded for a second flat turns it into `REMEMBERED_SEVERAL` for both. Since a remembered payer is only a hint now, that costs the other person nothing but the first place among the suggestions. It is seen and deleted under "Remembered payers" |
+| Can a line be surer than today? | No. P-1 only adds a condition to "Matched"; P-3 keeps every case that asks. T-36 proves it over all lines |
+| The order of the suggestions | A wrongly remembered flat can still stand among the suggestions of another person's line. A person decides there, with the text in front of him; P-2 puts a flat that the text names by a name in front. This is limit L-11 |
+
+### 19.3 What it costs
+
+**The requirement changes.** AC-8.2 and BR-4 (c) said that a remembered payer is a sure sign; that is withdrawn (N-38, Q48). US-8 keeps this much: the flat of a known payer is suggested, so the Treasurer chooses with one press and does not search. It loses the tick without a look.
+
+**In the three sets (930 lines), counted:**
+
+| Set | "Matched" by HSP today | with `REMEMBERED_UPI` among the reasons | stay "Matched" (P-1) | become "Check" | "Matched" afterwards |
+| --- | ---- | ---- | ---- | ---- | ---- |
+| `match-cases.json` (707) | 225 | 34 | 4: 199, 606, 693, 694 | **30** | 195 |
+| `tester-match-cases.json` (74) | 19 | 1 | 0 | **1:** 61 | 18 |
+| `tester-match-cases-round-2.json` (149) | 66 | 19 | 2: 187, 189 | **17** | 49 |
+| Together | 310 | 54 | 6 | **48, that is 15 %** | 262 |
+
+No line changes its flat. No line that asks today is "Matched" afterwards. No other answer of the 930 changes, no state and no sign (read from P-3; T-36 shows it).
+
+**Against the answers of the tester:** of his 72 answers "Matched", 62 are met today. Nine of them are not met afterwards: 61, 182 to 186, 188, 219, 220. He wrote them from AC-8.2, which is withdrawn; the developer does not change an answer, he marks them (T-36), and the tester decides at the re-check. Nine other lines (198 to 206) are "Matched" today against his answer "ASK" (BUG-8 of the test report); they ask afterwards, so their mark `defect` goes. **AC-12.2:** in `LineMatcherSetTest` the 95 % hold by construction once the answers are rewritten; measured against the answers of the tester, 53 of 72 are "Matched" afterwards (74 %). That is the price of this finding and is not claimed as the 95 %.
+
+**In an ordinary month, not measured:** a payment whose text holds the whole flat label or the bill number is "Matched" as today. A payment whose text names no flat (`MAINT DEC`, `3500`, only the flat number without the wing) was ticked from the second month on and now asks every month, with the right flat first. How many these are in a real society nobody knows (Q12); in the tester's lines written as "what residents type" (182 to 189) it is 6 of 8. **For such a society the Treasurer chooses once per line and month what HSP ticked before.** What he does not lose: the reading, the search for the flat, "Already recorded", and the recording in one run.
+
+**The expected answers that change** (first commit of T-36, before any code). Nothing else in these cases changes:
+
+| New answer: "Check", flat none, suggestions in this order | `match-cases.json` | Lines of the tester (state only) |
+| ---- | ---- | ---- |
+| A-101 `REMEMBERED_UPI`, `AMOUNT` | 197 | |
+| A-101 `REMEMBERED_UPI` | 198 | |
+| A-302 `REMEMBERED_UPI` | 449, 587, 588, 590, 592, 617, 619, 687, 689, 697, 704 | 61; 182 to 186, 204 to 206 |
+| A-302 `REMEMBERED_UPI`, `FLAT_NUMBER`; B-302 `FLAT_NUMBER`; C-302 `FLAT_NUMBER` | 448, 589, 591, 604, 605, 681 to 686, 688, 690, 691, 692, 695, 696 | 188, 198 to 203 |
+| A-5 `REMEMBERED_UPI`, `FLAT_NUMBER`, `AMOUNT`; SHOP-5 `FLAT_NUMBER`, `AMOUNT`; B-7 `AMOUNT` | | 219, 220 |
+
+A case whose state would change and that is not in this table, or one of the 30 that the rule cannot give this answer, goes back to the architect; it is not bent. The kinds of the cases stay (`WING_STAYS_SURE`, `SAME_WING_SURE` and the others are names of groups; the counts of `MatchSetCoverageTest` do not change), and the note of the file says that since section 19 "sure" in these names means "asks for no other reason than the payer".
+
+**New made-up lines** (cases 708 to 713; `hill` has `son@bank` remembered for A-101, whose owner is Asha Nair, and Esha Gupta owns B-101; `yard` has `sunita@bank` remembered for A-302). Today's answer is what the run gave:
+
+| Case | Society | Text | Today | Answer, fixed here |
+| ---- | ------- | ---- | ----- | ------------------ |
+| 708 | hill | `UPI/CR/<r>/ESHA GUPTA/ABCD/son@bank/MAINTENANCE` | Matched A-101 | Check: B-101 `NAME`; A-101 `REMEMBERED_UPI` |
+| 709 | hill | `UPI/CR/<r>/ASHA NAIR/ABCD/son@bank/MAINTENANCE` | Matched A-101 | Check: A-101 `REMEMBERED_UPI`, `NAME`. The name in the books of HSP does not make it sure (19.1) |
+| 710 | yard | `UPI/CR/<r>/SUNITA/ABCD/sunita@bank/A-302 & 999` | Matched A-302 | Check: A-302 `FLAT_LABEL`, `REMEMBERED_UPI`, `TEXT_NOT_CLEAR`. A remembered payer no longer excuses a text that is not clear (16.6) |
+| 711 | yard | `UPI/CR/<r>/SUNITA/ABCD/sunita@bank/B-302 DEC` | Check | Check, unchanged: A-302 `REMEMBERED_UPI`; B-302 `FLAT_LABEL` (P-3) |
+| 712 | hill | `UPI/CR/<r>/ROHAN N/ABCD/son@bank/BILL 2026-27/000201` | Matched A-101 | Matched A-101: `BILL_NUMBER`, `REMEMBERED_UPI` (P-1) |
+| 713 | hill | `UPI/CR/<r>/ROHAN N/ABCD/son@bank/BILL 2026-27/000202` | Check | Check, unchanged: A-101 `REMEMBERED_UPI`; A-102 `BILL_NUMBER` (P-3) |
+
+Amount ₹1,234.00, date 10 December 2026, `<r>` a made-up reference of the usual form, also in the reference column. Kinds: `REMEMBERED_ONLY_A_HINT` for 708 to 710, `REMEMBERED_STILL_ASKS` for 711 and 713, `REMEMBERED_BESIDE_A_SURE_SIGN` for 712 and for 199, 606, 693, 694; `MatchSetCoverageTest` demands the three.
+
+### 19.4 What changes in the contract, the data and the texts
+
+- **No address, no field, no value of a list and no migration.** V46 is not used. `REMEMBERED_UPI` stays a value of the signs; the field `sure` of a remembered payer (E24) stays and is worked out as before. It now means "one flat, and nobody of it changed since: suggested first"; it no longer means that a line is ticked. The description of the field in the OpenAPI file says so.
+- **`Sign.REMEMBERED_UPI` keeps its place in the order of the suggestions** (Y-4), so that no answer of a line that asks today changes. Its Javadoc and that of `PayerKind` and `LineMatcher.isSure` say what 19.2 says.
+- **Texts,** English final, Hindi and Marathi drafts for the product owner as before: `statements.sign.REMEMBERED_UPI` "Remembered payer: a hint, not a proof"; `statements.payers.intro` "HSP learns from each recorded line who pays for which flat. A remembered payer is a hint: HSP suggests the flat, and you choose it. Only a flat label or a bill number in the bank text ticks a line."; `statements.payers.certainty` "Kind of hint"; `statements.payers.sure` "Suggested first"; `statements.payers.hint` "One hint among others".
+- **The worked example** of the requirements (4.1, last sentence) and of `samples/README.md`, if it says the same: in January the line of the remembered payer is "Check" with B-302 first.
+
+### 19.5 SEC-2: how much text a file may hold in all (A-23)
+
+Every limit so far counted one thing: the bytes of the file, the unpacked bytes, the rows, the columns, the characters of one cell. None counted what the whole table holds once it is built. **One new limit counts it while the table is built, in both readers of spreadsheets and in the reader of `.csv`.**
+
+| What | Decision |
+| ---- | -------- |
+| The count | `ReadBudget` in `com.hsp.common.spreadsheet`: every text of a cell is counted **at the moment it is taken out of the file, before it is kept**, over all sheets and all passes of one call. One more than the figure refuses the file at once; nothing is cut and nothing more is read |
+| The figure for a statement | `hsp.statements.max-total-chars`, default **4,194,304**, the same number as `xlsx-max-total-bytes`: the table of an honest file holds no more text than the file has unpacked bytes. `StartupSettingsGuard` checks the range (1 to 16,777,216). A `.csv` is below it by its size; it is counted all the same, so there is one rule |
+| The figure for the flat import (F-003) | A constant, **8,388,608** (`MAX_TOTAL_BYTES`). The largest valid file, every cell at its longest, has 6.16 MB unpacked (Javadoc of `SpreadsheetReader`), so no valid file is refused |
+| The refusal | The existing `UNPACKED_TOO_LARGE`, with its existing text, for both. No new reason, no new text |
+| What the library has copied before HSP can count | At most one cell. That is part of the measurement below |
+
+**Proof (T-40):** hostile files are built inside the tests, never kept as files. The developer then measures by hand, as the security tester did: each reader by itself in a program with the heap of the server definition, once with the file that is refused and once with the largest made-up file that is allowed. The sentence of the README about the largest allowed file is written again from that measurement and says what was measured and what was not. If the largest allowed file does not fit, the developer stops and comes back; the figure is not raised to make it fit.
+
+### 19.6 SEC-3 and SEC-5: time (A-24)
+
+| Place | Decision |
+| ----- | -------- |
+| The headings (`StatementLayouts.normalise`) | A heading is brought to its plain form in passes that cannot go back, none of them with a pattern that can be tried in more than one way (the order of the steps is with the coordinator). The time grows with the length of the cell and not faster. The remembered headings are made ready once for a file, not once for each row |
+| The headings, SEC-5 | `StatementLayouts.headings` cleans a cell as the cells below are cleaned (`TextRules`, the same call as in `StatementRows`): what is not a visible character goes, before the text is compared, shown or remembered. A file that could be looked at can be saved. The same small place as the row above, so it is repaired with it; the rest of B-153 (SEC-4) needs a migration and stays in the backlog |
+| The sheets of a workbook | Refused before a sheet is read, with the existing `UNREADABLE`: a workbook with more than **20** sheets, visible or not (a statement has one to three, the template of the flat import four), and a workbook whose list of sheets does not name a part of its own for each sheet. In both readers. What a sheet costs is counted by `ReadBudget` anyway, over all sheets |
+| A limit on the time | `ReadBudget` also holds the moment at which the reading must be over: `hsp.statements.read-time-limit`, default **20 s**, checked at each row of a sheet and each record of a `.csv`; the flat import uses the same figure as a constant. After it the file is refused with `UNREADABLE`. The clock is given to it, so a test can move it. It is a second guard: after the rows above no known file comes near it. It does not cover the opening of the file by the library, whose work is bounded by the unpacked bytes |
+| Lines with one and the same reference | The lines of one reference are put in order once, when the facts are made (by date, row and id; those set aside left out). For one line HSP then asks three things without going through the group again: is there another line, is a given line one of them, and which is the nearest. The answers are the same as today for every line (no expected answer changes); the time for a group grows with its size, not with its square |
+
+The place for reading statements stays one per server (D-13). With these repairs one file holds it for as long as a large honest file does.
+
+### 19.7 Limits that remain
+
+| #    | Limit | Why it stays |
+| ---- | ----- | ------------ |
+| L-11 | A wrongly remembered flat can stand among the suggestions of another person's line, first when the text names no owner or tenant | A suggestion is a question to a person, who has the text before him; the reason says that it is a hint. Not suggesting it at all would take US-8 away for the honest payer too |
+| L-12 | One payer can still turn the remembered payer of another person into "more than one flat" (AC-8.3) | It changes the order of suggestions only. Seen and deleted in the list |
+| L-13 | The name of an owner or tenant in the text is a weak sign as before, and residents choose their names in HSP themselves | Never more than a suggestion (BR-5) |
+| L-14 | HSP ticks fewer lines than the requirements promised, and nobody knows how many fewer in a real society | Measured at T-19: the lines that ask only because of 19.2. B-155 is the way back |
+
+**B-155 (proposal for the Manager, not built): a remembered payer that may tick again.** Only with something that the payer of another line cannot write: either the place where the society's bank itself prints the payer's UPI ID, learnt per bank account from real statements as the columns are (it needs T-19), or a UPI ID that a resident or the Treasurer has entered for a flat in HSP. Both are designs of their own. Until then 19.2 holds.
+
+### 19.8 Tasks and tests
+
+For the developer, in this order. **Tests first and red, then the change; the tests of T-36 and T-38 and the change of T-37 are pushed together, in one push,** and so are the tests and the change of T-40 to T-42: a test of an open weakness alone in the public repository shows the way. No commit message, test name or note names a step before the repair is in the same push.
+
+| Task | What | Serves | Tests that must exist first |
+| ---- | ---- | ------ | --------------------------- |
+| **T-36** | Tests only. (1) `match-cases.json`: the 30 answers of 19.3 rewritten by hand from its table, the cases 708 to 713 with the full answers of 19.3, the three new kinds, the note of the file. (2) The two files of the tester: no `answer` changes; 61, 182 to 186, 188, 219 and 220 get `"defect": "price of N-38 (design 19.3)"`, and `defect` goes from 198 to 206. (3) `OnlySaferTest`, over every line of the three sets and with every flat of the society remembered in turn for the UPI ID of the line: **a line that is not "Matched" without remembered payers is never "Matched" with them,** and a line that is "Matched" keeps its flat or asks. Every older assertion that a line with only a remembered payer is "Matched" becomes "it asks, and the flat of the payer is among the suggestions"; those that say a line asks stay. (4) `LineMatcherTest`: P-1 to P-3, one test each | AC-12.1, AC-12.3, AC-8.2 as N-38 | These are the tests; red for 33 cases of the set and the lines of the tester named above |
+| **T-37** | A-22 in `LineMatcher` only: P-1 and P-2 around the existing answer. `SureSigns`, `LineTexts`, `FlatWords`, `RememberedPayers`, `MatchFactsLoader` and `statement-words.json` do not change. Javadoc of `Sign`, `PayerKind`, `LineMatcher.isSure`, `RememberedPayers` | SEC-1; AC-5.2, AC-8.2 as N-38, AC-12.1 | `LineMatcherSetTest`, `OnlySaferTest`, `TesterLinesTest`, `MatchSetCoverageTest` green |
+| **T-38** | Through the server, from the upload to the books, in a test class of its own: the cases that the coordinator hands over (two statements each: the first is recorded, the second must ask, must not be ticked, and one press of "Record" must leave the dues of both flats as they were), a payer remembered before the repair (a row written by the test), a payer whose own second line is chosen with one press and recorded, the reversal that forgets. `RememberedPayerIT`, `StatementMatchIT` and the browser tests (`bank-statements.spec.ts`) are brought to N-38: where they expected "Matched" from a remembered payer alone, they expect "Check" with the flat suggested | SEC-1; AC-8.1 to AC-8.6, AC-7.1 | Red before T-37 |
+| **T-39** | The texts of 19.4 in three languages, the description of `sure` in the OpenAPI file, the screen test of "Remembered payers", the worked example in `samples/README.md` if it names it | AC-8.5, AC-11.x (texts) | Screen test first |
+| **T-40** | A-23: `ReadBudget` (characters), used by `SpreadsheetReader.readGrid`, `SpreadsheetReader.read` and `DelimitedTextReader`; the property, its guard, `application.yml`; the measurement of 19.5 and the sentence of the README | SEC-2 (B-151); AC-2.6 as N-40 | In `SpreadsheetSecurityTest` and the test of the flat import: the files that the coordinator hands over, built inside the test and inside every older limit, are refused with `UNPACKED_TOO_LARGE`, and no more than the figure and one cell was taken out; the largest allowed made-up file is read; a `.csv` at its largest is read |
+| **T-41** | A-24, the reader: `normalise` in one pass, the headings cleaned (SEC-5), the sheets, the time limit in `ReadBudget` | SEC-3 (B-152), SEC-5 (from B-153); AC-2.2, AC-2.5, AC-2.6 | Heading cells at their longest in the forms that the coordinator hands over: read, and four times the length takes less than eight times the work (as the existing tests of time do; no measured time in the repository). 20 sheets are read, 21 are refused, a list of sheets that names one part twice is refused. A clock moved past the limit refuses. A heading with characters that are not visible: preview, save, and the next file of the account finds the remembered columns |
+| **T-42** | A-24, lines with one reference: the group in order once in `MatchFacts`, the three questions; `LineMatcher` asks them | SEC-3 (B-152); AC-4.2, AC-4.4 | Every answer of the three sets unchanged; a group of five lines with dates on both sides gets the same "nearest" as before, pinned by hand; four times the lines of one reference take less than eight times the work |
+| **T-43** | `03-dev-notes.md` (the counts of 19.3 made with the product, the measurement of 19.5, every deviation), `docs/FEATURE_REGISTRY.md` (`ReadBudget`, the rows of `LineMatcher`, `SpreadsheetReader`, `DelimitedTextReader`), the README | | |
+
+About one and a half days. The mapping of the 77 criteria (12.2) changes in one row: **AC-8.2** now reads as N-38 and is served by T-36 to T-38; AC-2.6 (a refused file says why) is also served by T-40 and T-41. Every other row is unchanged.
+
+**For the security tester at the re-check:** SEC-1 again with own texts, in every form he finds, with and without a choice by hand, and with a changed name in HSP; the order of the suggestions (L-11) judged as a person who ticks; SEC-2 and SEC-3 with own files against the new figures, and the largest allowed file in the heap of the server definition. **For the tester:** the nine answers of 19.3, and the price of 19.3 judged as a Treasurer.
+
+### 19.9 Questions and risks that are new
+
+Defaults applied, product owner to review. **None blocks:** each is the safe side.
+
+| #   | Question | Default in this section | Effect of the other answer |
+| --- | -------- | ----------------------- | -------------------------- |
+| Q48 | May a remembered payer tick a line by itself (AC-8.2)? | **No.** It suggests the flat; a person chooses | As before: fewer lines to choose each month, and SEC-1 stays open, a High finding that blocks the sign-off (ADR-008) |
+| Q49 | How much text may one file hold in all, and how long may it be read? | 4,194,304 characters for a statement, 8,388,608 for a flat import, 20 seconds | Larger figures need a larger server; they are settings for the statement and constants for the flat import |
+| Q50 | When may a remembered payer tick again (B-155)? | Not before real statements are there (T-19), and only by a design of its own | Earlier: built on guesses about what a bank prints |
+
+| #    | Risk | What is done |
+| ---- | ---- | ------------ |
+| R-34 | The feature ticks clearly fewer lines than planned; in a society whose residents write no flat label, most lines ask | Said in 19.3, measured at T-19 (L-14), B-155 sketched. The matching is still right: AC-12.1 goes before AC-12.2 |
+| R-35 | The rule for a sure sign was found wrong a seventh time, this time not by a form but by what a sign is | The rule no longer rests on who a text says the payer is. `OnlySaferTest` proves over every line and every flat that memory never ticks |
+| R-36 | The figures of 19.5 and 19.6 are set from made-up files | The largest made-up honest file is a test; T-19 compares with real ones. The figures are settings |
+
 ## ▶ START NEXT AGENT
 
 |                     |     |
 | ------------------- | --- |
-| **Next agent**      | `developer` (T-32 to T-35), then `tester` (re-check) |
+| **Next agent**      | `developer` (T-36 to T-43), then `tester` (the answers of 19.3), then `security-tester` (re-check of SEC-1 to SEC-3 and SEC-5) |
 | **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
 | **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: deviations 57 to 60 are answered in section 18 of `02-design.md`. The developer checks first that the GitHub run of the last commit of the branch is green |
+| **Ready to start?** | ✅ Yes: section 19 of `02-design.md` decides SEC-1, SEC-2, SEC-3 and SEC-5. The developer needs the details of the findings from the coordinator (they are not in this repository) and checks first that the GitHub run of the last commit of the branch is green |
 | **Command**         | `/next-step F-012.1` (→ developer) |
-| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q21 to Q47, the new ones are Q45 to Q47 (section 18.7) |
+| **Waiting on you**  | Nothing blocks. To review when you like: Q48 to Q50 (section 19.9); Q48 takes the tick without a look away from remembered payers. Still open: two real statements, made anonymous, for T-19 |
 
 **Copy-paste prompt:**
 
-> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, tasks T-32 to T-35 (`docs/features/F-012.1-bank-statement-payments/`).
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, tasks T-36 to T-43 (`docs/features/F-012.1-bank-statement-payments/`).
 >
-> 1. Read first: `CLAUDE.md` → `02-design.md`, **section 18** (it goes before 17.1 where they differ) and 17.1 → the last note in `HANDOFF.md` (architect → developer, 2027-01-02).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` → `02-design.md`, **section 19** (it goes before 5.4, 14 and 16 to 18 where they differ) → the last note in `HANDOFF.md` (architect → developer, 2027-01-02). The steps, texts and files of SEC-1 to SEC-3 come from the coordinator with this start; they are not in the repository.
 > 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
-> 3. Check before starting: section 18 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean, the status is "Rework – developer". If not, stop and report.
-> 4. Your task: **T-32** (tests only: the lines of 18.2 from case 622 on, the four older answers of 18.2, the loop over signs in `OnlySaferTest`, the two lines that become sure, the time), **T-33** (O-4 and the new O-2 in `SureSigns`, one method for "may stand between"), **T-34** (three lines through the server), **T-35** (notes, registry). **Tests first and red, then the change;** T-32 and T-33 are pushed together.
-> 5. Watch out: a label of F explains a wing word only on its right (`WING A-101` sure, `A-101 WING` asks). The cases 545 to 551 keep their answers: the wing of another flat beside the own number adds `FLAT_NUMBER` for that flat and nothing else. The limits of 18.4 (`BLCK B`, `BLOCKNO B`, `WINGB`, `B A-101`, `EAST WING WEST-7`, `2ND TOWER A-101`) are pinned, not repaired; no list of misspellings and no new word in `statement-words.json`. B-149 is not built. A line the rule cannot meet, or an older line whose state changes beside 586 and 593, goes back to the architect. Never change an `answer` of `tester-match-cases.json`. No measured time, no local path and no real bank data in the repository; every line is made up and passes `NoRealDataTest`.
-> 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md`, finish with `plan-check`, `handoff` (→ tester, with the points "for the tester at the re-check" of 16.14, 17.5 and 18.6) and your own ▶ START NEXT AGENT block.
+> 3. Check before starting: section 19 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean, the status is "Rework – developer", and you have the details from the coordinator. If not, stop and report.
+> 4. Your task: **T-36** (tests only: the 30 answers and the cases 708 to 713 of 19.3, the marks in the lines of the tester, the property in `OnlySaferTest`), **T-37** (P-1 and P-2 in `LineMatcher`, nothing else of the matching), **T-38** (from the upload to the books), **T-39** (texts), **T-40** (`ReadBudget`, characters, in three readers; the measurement; the README), **T-41** (headings, sheets, the limit on the time, SEC-5), **T-42** (lines with one reference), **T-43** (notes, registry). **Tests first and red, then the change.**
+> 5. Watch out: **one push for the tests and the change of a weakness;** no step of an open weakness in a commit message, a test name or a note before that push. Only take sureness away: a line that asks today never becomes "Matched" (711 and 713 pin it). `SureSigns` does not change, and there is no new rule about wings or labels. Never change an `answer` of the tester's files. A case of the 930 whose state changes and that 19.3 does not name goes back to the architect. No migration; V46 stays free; SEC-4 stays in the backlog. If the largest allowed file does not fit into the heap of the server definition, stop and come back; do not raise a figure. No measured time, no local path and no real bank data in the repository.
+> 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md` and the README, finish with `plan-check`, `handoff` (→ tester for the nine answers of 19.3, then security-tester for the re-check, with the points of 19.8) and your own ▶ START NEXT AGENT block.

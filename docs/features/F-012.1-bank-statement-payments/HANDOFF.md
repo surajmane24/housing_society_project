@@ -1201,3 +1201,64 @@
 > 4. Your task: repair SEC-1 → code, tests, a new section in `03-dev-notes.md`, committed and pushed on the feature branch.
 > 5. Focus on: SEC-1; SEC-2 and SEC-3 only if the coordinator says so. Reuse: `LineMatcher.isSure`, `RememberedPayers`, `StatementWorld`. Watch out: only take sureness away; no steps of an open weakness in the public repository.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (architect to confirm the rule, then tester, then security-tester for SEC-1 again).
+
+## 2027-01-02 16:00 — architect → developer
+**Feature:** F-012.1 Bank statement upload and payment matching  **Stage result:** DONE (the repair of the security findings is decided; nothing is built)
+**Plan status set to:** Rework – developer (unchanged)
+**Branch:** `feature/F-012.1-bank-statement-payments`  **Last commit:** the commit `F-012.1: design — ...` that holds this note  **Pushed:** yes
+
+### What I did
+- `02-design.md` **section 19**: SEC-1 decided (A-22), SEC-2 (A-23), SEC-3 and SEC-5 (A-24); tasks T-36 to T-43; questions Q48 to Q50; limits L-11 to L-14; risks R-34 to R-36.
+- `01-requirements.md` section 13.5: notes N-38 to N-41. **AC-8.2 is taken back:** a remembered payer is a hint, not a sure sign.
+- `docs/decisions/ADR-020-bank-statements.md`: third remark. `docs/architecture/ARCHITECTURE.md`: one sentence in the row "Bank statements". `docs/PROJECT_PLAN.md`: B-151, B-152 and the SEC-5 half of B-153 placed in this round, B-155 proposed, one line in the status log.
+- No code, no test, no fixture and no migration changed. The GitHub run of this commit checks the same product as `05edd220`.
+
+### The decision in short
+- **SEC-1:** a remembered payer never makes a line "Matched". HSP works out its answer as before; an answer "Matched" with `REMEMBERED_UPI` among its reasons stays only when the same line is "Matched" without any remembered payer. Otherwise "Check", with the flat of the payer suggested (19.2, P-1 to P-5). Learning, forgetting and the list do not change. No migration.
+- **Cost, counted with the matcher of the product:** 48 of the 310 lines that HSP matches today in the three sets ask afterwards (30 in `match-cases.json`, 1 and 17 in the lines of the tester). No line changes its flat, none becomes surer, no other answer changes.
+- **SEC-2, SEC-3, SEC-5:** one `ReadBudget` (characters of all cells, and the time) in the three readers; headings in passes that cannot go back and cleaned as other cells; at most 20 sheets, each a part of its own; the lines of one reference put in order once. SEC-4 stays in the backlog (B-153).
+
+### Self-verification
+- The five points of the task: the rule at both ends (19.1, 19.2), migration (none, 19.2 and 19.4), SEC-2, SEC-3 and SEC-5 (19.5, 19.6), the tests with answers fixed before the code (19.3, 19.8), defaults Q48 to Q50 and notes N-38 to N-41 (19.9, requirements 13.5).
+- Every finding maps to a task: SEC-1 → T-36 to T-39; SEC-2 → T-40; SEC-3 → T-41, T-42; SEC-5 → T-41; SEC-4 → backlog B-153, on purpose.
+- AC mapping (12.2 of the design): one row changes, AC-8.2 (read as N-38; T-36 to T-38). AC-2.6 is also served by T-40 and T-41. The other 75 rows are unchanged.
+- Run: the matcher at `05edd220`, unchanged, over the 930 lines and seven own lines, with and without remembered UPI IDs (a throw-away program outside the repository). **Not run:** the rule itself (it is not built; the new answers are read from the two runs), anything of SEC-2 and SEC-3 (laptop on battery), a real statement.
+
+### Instructions for developer
+1. Read: `05-security-report.md`, `02-design.md` section 19, this note. **Get the steps, texts and files of SEC-1 to SEC-3 from the coordinator before you start;** they are not in this repository.
+2. Do T-36 to T-43 in this order. Tests first and red, then the change. **The tests and the change of one weakness go out in one push.**
+3. Reuse: `LineMatcher.proposed` and `surePayer` (the rule is a condition around the existing answer), `weakSigns` and `best` for P-2, `LineMatcherSetTest.society` and `OnlySaferTest` for the property, `StatementWorld` for T-38, `Grid.put` and `GridLimits` as the place where cells are already checked, `TextRules` for the headings, `StartupSettingsGuard` for the two new figures.
+4. Traps:
+   - `SureSigns` does not change. No new rule about wings, labels or forms of a text.
+   - Never surer than today: a remembered payer whose flat differs from the label still makes the line ask (cases 711 and 713).
+   - `Sign.REMEMBERED_UPI` keeps its place in the order of suggestions; only P-2 puts a flat with `NAME` in front.
+   - The list "Remembered payers" keeps its field `sure`; only its meaning and its texts change. No address, field or list value changes, so `pnpm api:sync` should show a changed description only.
+   - Never change an `answer` of the tester's files; mark with `defect` as 19.8 says, and take `defect` away from 198 to 206.
+   - `MatchSetCoverageTest` counts kinds (`SAME_WING_SURE` 13, `SAME_WING_ANY_SIGN_SURE` 2): the kinds of the 30 cases stay as they are.
+   - The figures of 19.5 and 19.6 are not raised to make a file fit. If the largest allowed made-up file does not fit into the heap of the server definition, stop and come back.
+   - No measured time, no local path and no real bank data in the repository.
+5. A case of the 930 whose state changes and that 19.3 does not name, or one that P-2 cannot give the answer of 19.3, goes back to the architect.
+
+### Open questions / blockers
+- Q48 to Q50: defaults applied, for the product owner to review; none blocks. Q48 is the one that changes what the feature gives.
+- How many lines of a real society ask only because a remembered payer is a hint: not known before T-19 (two anonymous statements, still open).
+- B-155 (a remembered payer that may tick again) is a proposal for the Manager.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (T-36 to T-43), then `tester`, then `security-tester` |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: section 19 of `02-design.md` is done, status "Rework – developer". The coordinator gives the details of SEC-1 to SEC-3 with the start |
+| **Command** | `/next-step F-012.1` |
+| **Waiting on the product owner** | Nothing for this step. To review: Q48 to Q50. Still open: two anonymous statements (T-19) |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, tasks T-36 to T-43 (`docs/features/F-012.1-bank-statement-payments/`).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` → `02-design.md`, **section 19** → the latest note in `HANDOFF.md` (architect → developer, 2027-01-02 16:00). The steps, texts and files of SEC-1 to SEC-3 come from the coordinator with this start.
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. Never commit to `housing_society_1`.
+> 3. Check before starting: section 19 exists, the last GitHub run of the branch is green, the working tree is clean, the status is "Rework – developer", and you have the details from the coordinator. If not, stop and report BLOCKED.
+> 4. Your task: T-36 (tests only: the 30 answers and the cases 708 to 713 of 19.3, the marks in the tester's lines, the property in `OnlySaferTest`), T-37 (P-1 and P-2 in `LineMatcher`), T-38 (from the upload to the books), T-39 (texts), T-40 (`ReadBudget`, the measurement, the README), T-41 (headings, sheets, time, SEC-5), T-42 (lines with one reference), T-43 (notes, registry). Tests first and red, then the change.
+> 5. Watch out: one push for the tests and the change of a weakness, and no step of an open weakness in a message, a test name or a note before it. Only take sureness away. `SureSigns` does not change. No migration. Never change an `answer` of the tester. Do not raise a figure to make a file fit.
+> 6. Finish with `plan-check`, `handoff` (→ tester, then security-tester) and your own ▶ START NEXT AGENT block.

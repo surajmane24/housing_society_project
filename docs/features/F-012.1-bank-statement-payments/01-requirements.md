@@ -9,6 +9,8 @@
 
 **Notes of 2027-01-01 (architect, with section 13 of the design):** after the first half was built, three rules of US-4 were found to hide real money or to stop the second of two real payments. Notes **N-17 to N-23** at the end of section 13 say what is read differently. Each of them only makes HSP ask the Treasurer more often, except N-19 and the choice by hand in N-22. No story or criterion was added or removed.
 
+**Notes of 2027-01-02 (architect, with section 19 of the design):** the security test showed that a remembered payer cannot be a sure sign. Notes **N-38 to N-41** in section 13.5 say what is read differently; AC-8.2 is the one criterion whose promise is taken back.
+
 **How to read this file:** rules marked **[Qn]** rest on the recommended default of question Qn (section 10). **Default applied, product owner to review; no default is approved.** Everything else is a fixed requirement.
 
 ## 0. Scope, dependencies and overlaps
@@ -144,7 +146,7 @@ As a Treasurer I want to record all sure payments with one press so that dues an
 ### US-8 Remember who pays for which flat
 As a Treasurer I want HSP to learn from my choices so that next month there is less to check.
 - **AC-8.1** **[N-7]** Given a line was recorded for exactly one flat and has a UPI ID, or else a payer name, Then HSP remembers "this payer → this flat", also when I had chosen the flat by hand [Q5].
-- **AC-8.2** **[N-7]** Given the next statement has a line of the same payer, Then this is a sure sign (BR-4).
+- **AC-8.2** **[N-7, N-38]** Given the next statement has a line of the same payer, Then this is a sure sign (BR-4).
 - **AC-8.3** Given one payer was recorded for two different flats, or by a split, Then it is only a weak sign for all of them.
 - **AC-8.4** **[N-21]** Given an owner or a tenant of the flat started or ended after the payer was last used, Then it is only a weak sign until I confirm it again. *(A tenant who moved out may now pay for another flat.)*
 - **AC-8.5** Given "Remembered payers", Then I see payer, flat and last use, can search, and can delete each one. A deleted one is not used again until the next recorded line.
@@ -191,8 +193,8 @@ As the product owner I want the matching measured before I trust it with money.
 | BR-1 | Everything belongs to one society and one bank account of it. |
 | BR-2 | Only money that came in is used. HSP never records money paid out from a statement (expenses stay in F-007). |
 | BR-3 | HSP suggests, a person records. There is no automatic recording, also not as a setting. [Q1] |
-| BR-4 | **[N-10, N-22]** **Sure signs**, each a whole word in the bank text, ignoring case: (a) the number of a live bill, `2026-27/000123`, also with `-` or a space instead of `/`; (b) a flat label, `A-302`, also `A302`, `A 302`, `A/302`; (c) a remembered payer (US-8). The reference, UPI IDs, IFSC codes and phone numbers are taken out of the text before (a) and (b). |
-| BR-5 | **[N-9]** **Weak signs:** (a) a flat number without its wing; (b) the payer's name equals the name of a current owner or tenant; (c) the amount equals the total dues of a flat; (d) a remembered payer in the cases of AC-8.3 and AC-8.4. Weak signs never add up to a sure one. |
+| BR-4 | **[N-10, N-22, N-38]** **Sure signs**, each a whole word in the bank text, ignoring case: (a) the number of a live bill, `2026-27/000123`, also with `-` or a space instead of `/`; (b) a flat label, `A-302`, also `A302`, `A 302`, `A/302`; (c) a remembered payer (US-8). The reference, UPI IDs, IFSC codes and phone numbers are taken out of the text before (a) and (b). |
+| BR-5 | **[N-9, N-38]** **Weak signs:** (a) a flat number without its wing; (b) the payer's name equals the name of a current owner or tenant; (c) the amount equals the total dues of a flat; (d) a remembered payer in the cases of AC-8.3 and AC-8.4. Weak signs never add up to a sure one. |
 | BR-6 | The amount never decides alone: many flats pay the same amount. |
 | BR-7 | **[N-8]** The payment made from a line: flat = the chosen one; amount = the line (or its part); date received = the transaction date in the statement; mode = UPI when the bank text says UPI, else Bank transfer; reference = from the line, F-005 format (6 to 35 letters or digits); received from = the payer's name in the bank text, else the primary owner, and I can change it before recording; recorded by = the person who pressed "Record". |
 | BR-8 | Because the transaction date counts, a payment made before the due date is on time, also when the statement is uploaded later (F-005 BR-6, BR-14). Late fees already billed are not taken back by themselves; the existing hint and waiver of F-005 apply. |
@@ -213,7 +215,7 @@ Society with wings A and B; flats A-301, A-302, B-302. Dues ₹3,500.00 each. Ra
 | 5 | 05-Dec-2026 | INT.PD 01-09-2026 TO 30-11-2026 | 812.00 | No match; the Treasurer sets it aside as Interest |
 | 6 | 06-Dec-2026 | CHQ DEP 004512 | 3,500.00 | Already recorded if the live cheque payment 004512 of ₹3,500.00 exists, else the normal form |
 
-The Treasurer chooses B-302 for line 2 and records it. In January a line of `raju@bank` is "Matched B-302 (remembered payer)".
+The Treasurer chooses B-302 for line 2 and records it. In January a line of `raju@bank` is "Matched B-302 (remembered payer)". **[N-38]**
 
 ## 4a. Permission table additions
 | Action | Society Admin | Treasurer | Committee member | Owner | Tenant | Family member |
@@ -405,6 +407,19 @@ The reasons and the exact rules are in `02-design.md` section 16. **Default appl
 | N-37 | AC-6.5, Q7 | A UPI transfer whose remark held the word "clearing" was taken for a cheque | The first word of the text that says what the line is (a cheque word, a cash word, or UPI, NEFT, IMPS, RTGS) decides |
 
 O-5 of the test report (a date written with the year first, one amount column with plus and minus) stays as built: such rows are shown with their reason and are not read (Q40, backlog B-147).
+
+### 13.5 Notes of 2027-01-02 (architect), fifth round: what the security test showed
+
+The reasons and the exact rules are in `02-design.md` section 19. **Default applied, product owner to review** (questions Q48 to Q50 there, section 19.9); none blocks. Q48 is the one to look at: it takes away something that US-8 promised, because it cannot be given safely with what HSP knows today.
+
+| Note | Where | What is different now | Smallest correction |
+|---|---|---|---|
+| N-38 | AC-8.2, BR-4 (c), BR-5 (d), the last sentence of 4.1 | A remembered payer was a sure sign, so a line was ticked because an earlier line had been recorded for that flat. HSP cannot know from a bank text who wrote which part of it; a remembered payer could be made wrong, and the money of one family was then ticked for the flat of another (SEC-1 of `05-security-report.md`) | **A remembered payer is a hint and never a sure sign.** The line is "Check" with the flat of the payer suggested, and a flat that the text names by the name of an owner or tenant in front of it; a person chooses. Only a whole flat label or a live bill number in the text of the line itself ticks a line. Learning, AC-8.1 and AC-8.3 to AC-8.7 stay as they are. In 4.1 the line of January is "Check" with B-302 first (Q48) |
+| N-39 | AC-8.5 | The list "Remembered payers" said "Sure" or "Only a hint" | It says "Suggested first" or "One hint among others", and the text above the list says that a remembered payer never ticks a line |
+| N-40 | AC-2.6, AC-3.x (limits of a file, Q13) | A file could be inside every limit and still hold more than the server can take, or take very long to read (SEC-2, SEC-3) | Two more limits, each with the refusal and the text that exist: what all cells of a file hold together, and the time of reading. A workbook with more than 20 sheets is refused. The flat import (F-003) gets the same limits (Q49) |
+| N-41 | AC-2.2, AC-2.5 | A heading with characters that cannot be seen could be looked at and not saved (SEC-5) | Headings are cleaned as every other cell; such a file is saved, and its columns are found again next time |
+
+B-155 (a remembered payer that may tick again, with something that only the bank or the society can have written) is a proposal for the backlog (Q50).
 
 ## ▶ START NEXT AGENT
 | | |
