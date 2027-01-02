@@ -126,6 +126,12 @@
     "CASH",
     "CDM"
   ],
+  "electronic": [
+    "UPI",
+    "NEFT",
+    "IMPS",
+    "RTGS"
+  ],
   "upi": [
     "UPI"
   ],

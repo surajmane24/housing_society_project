@@ -767,8 +767,7 @@
       "referenceColumn": "633700000660",
       "text": "UPI/CR/633700000660/MEENA/ABCD/meena@bank/CLEARING DUES B-101",
       "answer": "M B-101",
-      "kind": "TRANSFER",
-      "defect": "BUG-4"
+      "kind": "TRANSFER"
     },
     {
       "id": 61,

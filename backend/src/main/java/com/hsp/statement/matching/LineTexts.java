@@ -7,6 +7,7 @@ import com.hsp.statement.reading.StatementWords;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -70,7 +71,7 @@ public record LineTexts(String reference, String upiId, String payerName, LineKi
         String withoutBills = BILL.matcher(text).replaceAll(GONE);
         words(withoutBills + " " + (referenceColumn == null ? "" : referenceColumn)).stream().filter(LineTexts::isSixDigits).forEach(cheques::add);
         List<String> all = words(text).stream().map(w -> w.toUpperCase(Locale.ROOT)).toList();
-        LineKind kind = contains(all, StatementWords.ALL.cheque()) ? LineKind.CHEQUE : contains(all, StatementWords.ALL.cash()) ? LineKind.CASH : LineKind.TRANSFER;
+        LineKind kind = all.stream().map(LineTexts::kindOf).filter(Objects::nonNull).findFirst().orElse(LineKind.TRANSFER);
         PaymentMode mode = contains(all, StatementWords.ALL.upi()) ? PaymentMode.UPI : PaymentMode.BANK_TRANSFER;
 
         Matcher upi = UPI_ID.matcher(text);
@@ -90,6 +91,12 @@ public record LineTexts(String reference, String upiId, String payerName, LineKi
         boolean cut = bankText != null && bankText.codePointCount(0, bankText.length()) >= STORED && !Character.isWhitespace(bankText.charAt(bankText.length() - 1));
         Matcher padded = PADDED_CHEQUE.matcher(referenceColumn == null ? "" : referenceColumn.strip());
         return new LineTexts(reference, upiId, payer(left), kind, mode, Set.copyOf(cheques), padded.matches() ? padded.group(1) : null, cut ? left + CUT : left);
+    }
+
+    /** The words of the bank stand before the words of the payer, so the first that says it is right (16.10): {@code UPI/.../CLEARING DUES} is no cheque. */
+    private static LineKind kindOf(String word) {
+        StatementWords w = StatementWords.ALL;
+        return w.cheque().contains(word) ? LineKind.CHEQUE : w.cash().contains(word) ? LineKind.CASH : w.electronic().contains(word) ? LineKind.TRANSFER : null;
     }
 
     /** Letters and digits only. Empty for a length F-005 does not take, for a cell of zeros, which stands for "none", and for a number that a spreadsheet has cut. */
