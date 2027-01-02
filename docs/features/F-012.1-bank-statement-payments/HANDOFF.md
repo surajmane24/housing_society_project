@@ -1156,3 +1156,48 @@
 > 4. Your task: the security test of the whole feature → `05-security-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: the 25 addresses with every role and a second society; the upload (hostile `.xlsx` and `.csv`, limits, many at once); the six tables of V43, V44 and V45 under row level security, and the rights of the functions; bank texts, names and UPI IDs in logs, audit, messages and exports; the clean-up after 12 and 24 months; what a resident can read of a payment from a statement; the question of the payment form, which names receipt and flat. Watch out: the repository is public, every line made up, weaknesses described by effect only. Only Critical and High findings block (ADR-008).
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2027-01-02 15:00 — security-tester → developer
+**Feature:** F-012.1 Bank statement upload and payment matching  **Stage result:** SENT BACK
+**Plan status set to:** Rework – developer
+**Branch:** `feature/F-012.1-bank-statement-payments`  **Last commit:** the commit `F-012.1: security — ...` that holds this note  **Pushed:** yes
+
+### What I did
+- `05-security-report.md`: **FAIL**. 0 Critical, 1 High (SEC-1), 2 Medium (SEC-2, SEC-3), 2 Low (SEC-4, SEC-5). Only SEC-1 blocks (ADR-008).
+- `StatementSecurityTesterIT`: five new tests, green. Together with 17 other classes 161 tests run by me, all green. No product code changed.
+- Plan: status, B-151 to B-154 as proposals, one risk, one line in the status log.
+
+### Self-verification
+- Input items covered: the eight points of the task, `05-security-report.md` sections 1 to 7.
+- Not run: section 10 of the report (real statements, a whole running server for SEC-2, a load test with many uploads, the repeated checks of B-136, a real server, mailbox and phone, attacks in a browser).
+
+### Instructions for developer
+1. Read: `05-security-report.md` section 2, `02-design.md` 5.4, 14 (remembered payers) and 16 to 18. **The steps, the texts and the repair proposal of SEC-1 to SEC-3 are with the coordinator, not in this repository. Ask for them before you start.**
+2. Do: SEC-1, with tests from the upload to the books. The repair changes the rule of design 5.4 and Q16: write it as a deviation for the architect to confirm.
+3. SEC-2 and SEC-3 are small and lie in the reader. Do them in the same round if the coordinator agrees; otherwise they stay B-151 and B-152.
+4. Reuse: `LineMatcher.isSure`, `RememberedPayers`, `MatchFacts`, the keyed hash of the payer key, `StatementWorld` in the tests.
+5. Watch out for: the change may only take sureness away, never add it (`OnlySaferTest`). Each commit here is public: no steps in messages, notes or test names before the repair is in the same push.
+
+### Open questions / blockers
+- Does the coordinator want SEC-2 and SEC-3 in this round? → for the coordinator. It does not stop SEC-1.
+- Which texts a real bank passes on (T-19, Q12) → for the product owner. If such a text never arrives, SEC-1 would be Medium.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch** | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` is done, status "Rework – developer". The coordinator gives the details of SEC-1 with the start |
+| **Command** | `/next-step F-012.1` |
+| **Waiting on the product owner** | Nothing for this step. Still open: two anonymous statements (T-19) |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching** (`docs/features/F-012.1-bank-statement-payments/`).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` → `02-design.md` 5.4, 14, 16 to 18 → the latest note in `HANDOFF.md` (security-tester → developer, 2027-01-02 15:00).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status is "Rework – developer" and you have the details of SEC-1 from the coordinator. If not, stop and report BLOCKED.
+> 4. Your task: repair SEC-1 → code, tests, a new section in `03-dev-notes.md`, committed and pushed on the feature branch.
+> 5. Focus on: SEC-1; SEC-2 and SEC-3 only if the coordinator says so. Reuse: `LineMatcher.isSure`, `RememberedPayers`, `StatementWorld`. Watch out: only take sureness away; no steps of an open weakness in the public repository.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (architect to confirm the rule, then tester, then security-tester for SEC-1 again).
