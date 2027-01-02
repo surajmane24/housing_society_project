@@ -1,6 +1,6 @@
 # F-012.1 Bank statement upload and payment matching: Developer notes
 
-**Author:** developer · **Date:** 2027-01-01 · **Round:** 1, part 1 (B-143, B-146, T-0 to T-6); part 2a (T-6a to T-12) from section 11 on; rework after the test report (T-22 to T-27) from section 38 on
+**Author:** developer · **Date:** 2027-01-01 · **Round:** 1, part 1 (B-143, B-146, T-0 to T-6); part 2a (T-6a to T-12) from section 11 on; rework after the test report (T-22 to T-27) from section 38 on; a text that names another wing (T-28 to T-31) from section 47 on
 
 The design was approved by the product owner on 2027-01-01, with four choices: a remembered UPI ID is a sure sign and a remembered name only a hint; "received from" is the main owner of the flat; the amount alone is a hint only when at most 3 flats owe it; every recorded payment sends the usual message. The defaults of Q1 to Q20 are used; they were not approved one by one.
 
@@ -154,7 +154,7 @@ There is no screen of this feature yet. Tests without a database, in `backend/`:
 | T-9 | `StatementLineService`: E10, E14 to E18 | 5cc3b563 |
 | T-10 | `RecordRunService`, `LineRecorder`: E20 to E23; README: what happens to e-mails above the share of a society | 29263e11 |
 | T-11 | `RememberedPayers` (E24, E25), `PaymentReversedListener` | 465f2408 |
-| T-12 | `StatementCleanupJob` (04:15 IST), `StatementLogIT`, registry, these notes | the commit after it |
+| T-12 | `StatementCleanupJob` (04:15 IST), `StatementLogIT`, registry, these notes | the commit of T-30 |
 
 **C-17, mails above the share of a society (read in the code of F-025, not tried with a mail server):** each recorded line makes the usual message. When the society has used its e-mails of the day (at least 200), the rest is skipped for good with "limit of this society" in the notification log; it is not sent the next day. The message in the app is there for everybody. The payments do not depend on it.
 
@@ -475,6 +475,7 @@ Design: `02-design.md` section 15. Two commits (T-20 `5024bf65`, T-21 `02abf365`
 - [x] T-25 references through a key, V45, the form of F-005 (BUG-3)
 - [x] T-26 three values of the contract, three texts in three languages
 - [x] T-27 notes, registry, README
+- [x] T-28 to T-31: a text that names another wing asks in every form (from section 47 on)
 - [ ] T-19 waits for two anonymous statements (Q12)
 
 ## 30. What each task built
@@ -681,3 +682,89 @@ S-65, tab "Check", in Chrome at **1280 and 390 px, in en, hi and mr:** a line wi
 | The other criteria | unchanged | section 29 |
 
 **Self-check list:** (1) Every viewer: no address, right or field is new; only three more values. The question of the payment form shows what it showed before, to the same people. (2) Traps of the handoff note: the answers of the tester are untouched (compared by a script), nothing stored is rewritten, `LineKeys` is not touched, cheque numbers keep their zeros (`StatementReferenceIT.aPaddedChequeNumberAsks`), `billing` does not use `statement` (build rule). (3) Deviations 51 and 55 go to the architect. (4) Inputs: hostile and very long texts, zeros only, 35 characters, no digits. (5) Screens: section 44. (6) Nothing weakened: section 41. (7) Clean push: run 53239659436 green; the commit after it holds documents only.
+
+## 47. What T-28 to T-31 built (design section 17)
+
+| Task | What | Where |
+|---|---|---|
+| T-28 | Tests only, red first: the 151 lines of 17.1 as cases 471 to 621 with their answers written by hand from the rule; six new pieces with a wing B in `OnlySaferTest`; the test that each of the 13 lines that become sure asks with every other wing; the time of the new search | `628edba9`, tests of the time and of point 57 in `2ef7a365` |
+| T-29 | The four rows of 17.1 in `SureSigns`. `wingNames` is the one method that says what a wing word names; O-3 and U-3 (g) use it. Ten words in `statement-words.json` (`wingWords` only). Nothing else of the product changed | `2ef7a365` |
+| T-30 | `StatementSureSignIT.aTextThatNamesAnotherWingIsNotTicked`: the three lines of the design between four sure ones, for a payer whom HSP remembers from a statement recorded before. One press records only the four | the commit of T-30 |
+| T-31 | These sections, the release note "F-012.1 (V43 to V45)" in the README (the sentence on V45 is taken out of the Phase 1 note), registry rows of `ReferenceKey` and `SureSigns` | |
+
+Not touched: V45, every address, field, contract, text and screen, `LineTexts`, `LineMatcher`, `FlatWords`, and `tester-match-cases.json`.
+
+## 48. Counts, made with the product
+
+The state of every line of both sets was written out with the code of `85f68e22` and with the new code, and compared.
+
+| What | Count |
+|---|---|
+| Lines matched to a wrong flat, all 621 and 74 | **0** |
+| Of the 151 new lines: matched before, ask now | 68, as the design says |
+| Asked before, ask now | 34 |
+| Matched before and now | 30, and the 6 pinned limits |
+| **Asked before, sure now** | **13, exactly the lines the design names** (600 to 612) |
+| Older lines (470 and 74) whose state or flat changed | **0** |
+| Older lines whose signs changed | 1: line 63 of the tester, `.../302 B WING`, stays "Check" and now also suggests B-302 (O-2). His answer is untouched and met |
+| AC-12.2 on the older sets | **126 of 135, 93 %, unchanged:** the finding of 16.7 stays |
+
+Every "today" and every "after" of 17.1 came out as written, also `A-101 ए विंग`, which the architect had only read.
+
+## 49. Tests, red before and green after
+
+| Test | Before T-29 | After |
+|---|---|---|
+| `LineMatcherSetTest.everyLineGetsTheAnswerThatWasWrittenFirst` | red: 68 lines matched although the text names another place, 180 of 193 sure lines matched | green: 0 and 193 of 193 |
+| `OnlySaferTest.aPieceBesideASureLineNeverMovesTheMoney` | red: about 2,200 texts stayed sure beside another wing | green |
+| `OnlySaferTest.theOwnWingGivesSurenessAndNoOtherDoes` | red | green |
+| `OnlySaferTest.noLineThatAskedIsSureNow` | green, as it must be; its list now goes to case 621 and lets only the 13 lines through | green |
+| `OnlySaferTest.theNumberOfTheFlatBesideAWingWordAsks` | written with the change; red with the wording of the design (point 57) | green |
+| `OnlySaferTest.manyWingWordsAreNotSlow` | new with the new search | green. The time of the search grows with the length of the text, not with its square (looked at from 500 to 40,000 characters) |
+| `StatementSureSignIT.aTextThatNamesAnotherWingIsNotTicked` | red: 6 lines ticked instead of 4 | green |
+
+## 50. Existing tests that changed, and why
+
+| Test | Change | Why |
+|---|---|---|
+| `OnlySaferTest` | The list of lines that were sure before has the cases 452 to 621, read with the code of `85f68e22`; without it the test did not look at them. The 13 lines of 17.1 are let through by their kind `SAME_WING_SURE` | 17.1 gives sureness there, on purpose |
+| `MatchSetCoverageTest` | Nine kinds more, `SAME_WING_SURE` exactly 13 times | AC-12.3 |
+| `match-cases.json` | 151 lines more and one sentence in the note | No older answer changed |
+
+Nothing was switched off or made weaker.
+
+## 51. Deviations and points for the next stages
+
+| # | What | For |
+|---|---|---|
+| **57** | **One half-sentence of 17.1 would have given sureness in a second place, so I did not build it word for word.** A wing name is "the number of a live flat only when a live flat has it as its wing". When that number is the one of the flat itself, nothing else asks: `C-5 TOWER 5`, `A-102 TOWER 102` and a remembered payer with `TOWER 302` ask today and would have become sure (run, five of seven texts). 17.1 also says that only the own wing beside a wing word gives sureness, and I followed that: the own number beside a wing word is still read as a wing, unless the own wing stands on the other side of the same word (`A WING 302`). It only asks more; all 151 answers are met | **architect, to confirm** |
+| 58 | `BWING` glued is read only in a society that has a wing B, as 17.1 defines "glued" (`SWING` is a plain word). So the piece ` BWING` of `OnlySaferTest` must ask only there; T-28 says "never matches unless B is the wing of the flat" | – |
+| **59** | **Forms outside the class of 17.1 that are still matched,** found with forty own texts after the change; not built, because the design names the signs and words. (a) Another sign between name and wing word: `WING, B A-101`, `WING "B" A-101`, `A-101 WING*B`. (b) A remembered payer: `302,B`, `302 (B)`, `302_B`, `302 -- B`, `B:302`, `302 FLAT B`. (c) A word between, or the word glued or misspelt: `WING NAME B`, `BLOCK IS B`, `BLOCKNO B`, `BLCK B`. (d) The name as a word: `TOWER TWO`, `TOWER II`, `2ND TOWER`. (a) and (b) are the same fault as deviation 55 with one more sign; (c) and (d) are like L-7 | **tester, to judge; then architect** |
+| 60 | `C-5 C WING` (a flat number of one or two digits) keeps asking: W-5 does not know the letter behind a short label. Safe, and no line of 17.1 | – |
+
+## 52. Test results
+
+| Where | What | Result |
+|---|---|---|
+| Local | all unit tests of `com.hsp.statement`, `GuardRailRulesTest`, `RequestListRulesTest`: 228 | green |
+| Local | all integration tests of `com.hsp.statement` without `StatementSpeedIT` | 107 green |
+| Local, with nothing of mine beside it | `StatementSpeedIT` | green, inside every limit |
+| GitHub | run 53255627463 of T-28 and T-29 (`2ef7a365`, all code of the product), ten jobs | green. T-30 and T-31 add one integration test and documents; their run is the last one of the branch |
+
+**Not run:** the full suites locally (GitHub runs them); the screens, because no text, field or screen changed; a real statement (Q12, T-19).
+
+## 53. Self-verification of T-28 to T-31
+
+| ID | Status | Evidence |
+|---|---|---|
+| T-28 | ✅ | cases 471 to 621, `OnlySaferTest`, `MatchSetCoverageTest`, section 49 |
+| T-29 (A-19) | ✅ with point 57 | `LineMatcherSetTest`, `OnlySaferTest`, `TesterLinesTest` |
+| T-30 | ✅ | `StatementSureSignIT` |
+| T-31 | ✅ | README, registry, this part |
+| AC-5.2, AC-5.3 | ✅ | the sets, `StatementSureSignIT` |
+| AC-12.1 | ⚠️ 0 of 695 made-up lines go to a wrong flat; the forms of point 59 and the limits L-1 to L-8 stay | section 48 |
+| AC-12.2 | ⚠️ 93 %, the finding of 16.7 | section 48 |
+| AC-12.3, AC-12.4 | ✅ | `MatchSetCoverageTest`, `NoRealDataTest` |
+| The other criteria | unchanged | sections 29 and 46 |
+
+**Self-check list:** (1) Every viewer: no address, right or field is new. (2) Traps of the handoff note: one place gives sureness (point 57), `WINGB` stays a limit, `labelWords` and V45 untouched. (3) Deviations: section 51. (4) Inputs: hostile and very long texts, letters of other scripts, signs in every place. (5) Screens: none changed. (6) Nothing weakened: section 50. (7) Clean push: section 52.

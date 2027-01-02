@@ -902,3 +902,66 @@
 > 4. Your task: **T-28** (tests only: the 151 lines of 17.1 from case 471 on, the new pieces of `OnlySaferTest`, the test of the 13 lines that become sure), **T-29** (the four rows of 17.1 in `SureSigns`, one method for the wing names, ten words in `statement-words.json`), **T-30** (three lines through the server), **T-31** (notes, release note of F-012.1 in the README, registry). **Tests first and red, then the change;** T-28 and T-29 are pushed together.
 > 5. Watch out: V45 stays as it is (deviation 51 is confirmed). The answers "after" of 17.1 were read from the rule and not run: a line the rule cannot meet, or an older line whose state changes, goes back to the architect and is not bent. The only place that gives sureness is the own wing beside a wing word; `B-302 B` and `A-101 A` keep asking. A letter glued behind a wing word (`WINGB`) is a pinned limit, not a case to repair. Never change an `answer` of `tester-match-cases.json`. No measured time, no local path and no real bank data in the repository; every line is made up and passes `NoRealDataTest`.
 > 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md`, finish with `plan-check`, `handoff` (→ tester, with the points "for the tester at the re-check" of 16.14 and 17.5) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2027-01-02 11:27 — developer → tester
+
+**Feature:** F-012.1 Bank statement upload and payment matching **Stage result:** DONE WITH ISSUES (points 57 and 59 are for the architect; they do not block the re-check)
+**Plan status set to:** Dev done
+**Branch:** `feature/F-012.1-bank-statement-payments` **Last commit:** the commit with this note (`F-012.1: dev — T-31 …`) **Pushed:** yes
+
+### What I did
+
+- T-28 to T-31 of `02-design.md` section 17: a text that names another wing beside a wing word, or glued to it, asks in every form of the design; the own wing of the label stays sure.
+- 151 made-up lines written first and red, then the change in `SureSigns` and ten words in `statement-words.json`. Nothing else of the product changed: V45, addresses, fields, texts and screens are as they were.
+- Counted with the product: 0 of 695 lines go to a wrong flat; 68 lines that were matched ask; 13 lines that asked are sure, exactly those of the design; no older line changed its state; AC-12.2 stays at 126 of 135 (93 %).
+- README: release note "F-012.1 (V43 to V45)". Registry: what to do when the key of a reference changes.
+
+### Self-verification
+
+- T-28 to T-31: 4 of 4, `03-dev-notes.md` sections 47 to 53.
+- ⚠️ AC-12.1: made-up lines only, and the forms of point 59 are still matched. ⚠️ AC-12.2: 93 %, the finding of 16.7.
+
+### Instructions for tester
+
+1. Read: `02-design.md` sections 16 and 17 → `03-dev-notes.md` sections 38 to 53 → this note.
+2. Do the re-check of 16.14: your 74 lines without the field `defect`; line 49 (16.7: change your answer or report it); the 124 lines of 16.8 (cases 328 to 451) read blind; the steps of BUG-3 and the payment form of F-005; a statement of a bank that pads every reference, recorded after ten payments were typed by hand; BUG-1, BUG-2, BUG-4 and BUG-5 through the server.
+3. Do the re-check of 17.5: the cases from 471 on read blind, **first the 13 that become sure (600 to 612)**; own forms of a wing that section 17 does not list.
+4. Judge point 59: `WING, B A-101`, `WING "B" A-101`, and a remembered payer with `302,B` or `302 (B)` are matched today. Is this a defect, and how severe?
+5. Reuse: `MatchSet`, `LineMatcherSetTest.society`, `TesterLinesTest`, `OnlySaferTest` (pieces beside every sure line), `StatementWorld` for the server.
+6. Watch out for:
+   - Point 57: the own number of the flat beside a wing word (`C-5 TOWER 5`) asks, although one half-sentence of 17.1 reads otherwise.
+   - `WINGB`, `B A-101`, `EAST WING WEST-7` are pinned limits (L-6, L-7), `BWING` counts only where a wing B exists.
+   - Line 63 of your set stays "Check" and now also suggests B-302.
+   - The release step of V45: server stopped, backup before.
+   - What I am least sure about: forms nobody has listed. The rule was found incomplete five times, and I found more by trying.
+
+### Open questions / blockers
+
+- Points 57 and 59 → architect (59 after the tester's judgement).
+- Q21 to Q44: defaults applied → product owner, to review. None blocks.
+- Q12: two anonymous statements → product owner (T-19).
+- F-13 (Minor, `OperatorWarningsIT`) → manager, as before.
+
+## ▶ START NEXT AGENT
+
+|                     |     |
+| ------------------- | --- |
+| **Next agent**      | `tester` (re-check) |
+| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: T-28 to T-31 are built, status "Dev done". The tester checks first that the GitHub run of the last commit of the branch is green |
+| **Command**         | `/next-step F-012.1` (→ tester) |
+| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q21 to Q44 |
+
+**Copy-paste prompt:**
+
+> Use the **tester** agent for **F-012.1 Bank statement upload and payment matching**, re-check after the rework (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` sections 16 and 17 → `03-dev-notes.md` sections 38 to 53 → `04-test-report.md` → the last note in `HANDOFF.md` (developer → tester, 2027-01-02).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. Never commit to `housing_society_1`.
+> 3. Check before starting: status "Dev done", working tree clean, the last GitHub run of the branch green in ten jobs. If not, stop and report BLOCKED.
+> 4. Your task: check BUG-1 to BUG-5 and O-1 to O-3 again and the new rule for wings → a new part in `04-test-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: the points of 16.14 and 17.5; the 13 lines that become sure (cases 600 to 612) first and blind; own forms of a wing; point 59 of the developer notes (`WING, B A-101`, `302,B`) with a severity. Watch out: every line made up and passing `NoRealDataTest`; no local path, no measured time.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
