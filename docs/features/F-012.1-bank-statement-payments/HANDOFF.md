@@ -965,3 +965,64 @@
 > 4. Your task: check BUG-1 to BUG-5 and O-1 to O-3 again and the new rule for wings → a new part in `04-test-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: the points of 16.14 and 17.5; the 13 lines that become sure (cases 600 to 612) first and blind; own forms of a wing; point 59 of the developer notes (`WING, B A-101`, `302,B`) with a severity. Watch out: every line made up and passing `NoRealDataTest`; no local path, no measured time.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+## 2027-01-02 11:56 — architect → developer
+
+**Feature:** F-012.1 Bank statement upload and payment matching **Stage result:** DONE (answers to the deviations 57 to 60; documents only)
+**Plan status set to:** Rework – developer
+**Branch:** `feature/F-012.1-bank-statement-payments` **Last commit:** the commit with this note (`F-012.1: design — section 18 …`) **Pushed:** yes
+
+### What I did
+
+- `02-design.md` section 18: the wing rule is turned round (A-21). A wing word in the text must be explained by the own wing beside it, or the line asks (row O-4). The own number of a remembered payer names nobody only when no other letter stands beside it (row O-2, written anew). "Beside" is any characters that are neither letters nor digits; the list of signs goes.
+- Run with the product at `e359b586`, the rule put in for the run and taken out again: 2 of 695 made-up lines change from matched to "Check" (586 `A-101 TOWER VIEW`, 593 `<p>302 K`), 2 get one more suggestion (527, 528), no line of the older 470 and none of the tester changes, none becomes sure. Of 100 own lines 46 that are matched today ask, 44 stay matched, 8 keep asking, 2 that name the own wing become sure.
+- Deviation 57 confirmed, the row "Wing name" of 17.1 corrected. 58 confirmed. 60 accepted.
+- Limits named in 18.4 (L-6 to L-10). Defaults Q45 to Q47. Backlog proposal B-149. Risk row and status in `docs/PROJECT_PLAN.md`. `ARCHITECTURE.md` and ADR-020 are unchanged: nothing cross-cutting moved.
+
+### Self-verification
+
+- Every point asked is answered: the rule (18.1), its cost in both sets and the own lines (18.2), the name of the society (18.3), misspelt wing words and a wing without a wing word (18.4, L-7 and L-9), the deviations (18.5), tasks (18.6), defaults and risks (18.7).
+- The mapping of the 77 criteria (12.2) is unchanged; AC-5.2, AC-5.3, AC-12.1 to AC-12.3 are served by T-32 to T-34.
+- ⚠️ Read from the rule and not run: `GREEN TOWER A-101` (L-7 b); that the cases 545 to 551 keep their signs (the run added `TEXT_NOT_CLEAR` there, the design says not to); `C-5 C WING`. T-32 shows all three.
+
+### Instructions for developer
+
+1. Read: `02-design.md` section 18, then 17.1 with its marks **[18.n]**.
+2. Order: T-32 (tests only, red) → T-33 (`SureSigns`) → T-34 (through the server) → T-35 (notes, registry). T-32 and T-33 are pushed together.
+3. Reuse: `wingNames` and `hasWingBehind` of `SureSigns`, `OnlySaferTest` (pieces beside every sure line), `MatchSetCoverageTest`, `StatementSureSignIT`.
+4. Watch out for:
+   - A label of F explains a wing word only on its right (`WING A-101` sure, `A-101 WING` asks); on the right also behind one `NO` or `NUMBER`.
+   - The neighbour of the own number passes over words of `labelWords`, however many; a removed piece ends the way.
+   - The wing of another flat beside the own number adds `FLAT_NUMBER` for that flat and nothing else; another letter adds `TEXT_NOT_CLEAR`.
+   - The signs in `OnlySaferTest` come from a loop, with signs outside ASCII and runs of signs; no written list of cases stands in for it.
+   - The limits of 18.4 are pinned, not repaired. No list of misspellings, no new word in `statement-words.json`, B-149 is not built.
+   - A line the rule cannot meet, or an older line whose state changes beside 586 and 593, goes back to the architect.
+   - The time of the search grows with the length of the text, also over long runs of signs and label words.
+
+### Open questions / blockers
+
+- Q45 to Q47: defaults applied → product owner, to review. None blocks.
+- Q12: two anonymous statements → product owner (T-19); T-19 also measures the limit of Q47.
+- B-149 → manager, to place.
+
+## ▶ START NEXT AGENT
+
+|                     |     |
+| ------------------- | --- |
+| **Next agent**      | `developer` (T-32 to T-35), then `tester` (re-check) |
+| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: deviations 57 to 60 are answered in section 18 of `02-design.md`. The developer checks first that the GitHub run of the last commit of the branch is green |
+| **Command**         | `/next-step F-012.1` (→ developer) |
+| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q21 to Q47, the new ones are Q45 to Q47 (section 18.7) |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, tasks T-32 to T-35 (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `02-design.md`, **section 18** (it goes before 17.1 where they differ) and 17.1 → the last note in `HANDOFF.md` (architect → developer, 2027-01-02).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
+> 3. Check before starting: section 18 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean, the status is "Rework – developer". If not, stop and report.
+> 4. Your task: **T-32** (tests only: the lines of 18.2 from case 622 on, the four older answers of 18.2, the loop over signs in `OnlySaferTest`, the two lines that become sure, the time), **T-33** (O-4 and the new O-2 in `SureSigns`, one method for "may stand between"), **T-34** (three lines through the server), **T-35** (notes, registry). **Tests first and red, then the change;** T-32 and T-33 are pushed together.
+> 5. Watch out: a label of F explains a wing word only on its right (`WING A-101` sure, `A-101 WING` asks). The cases 545 to 551 keep their answers: the wing of another flat beside the own number adds `FLAT_NUMBER` for that flat and nothing else. The limits of 18.4 (`BLCK B`, `BLOCKNO B`, `WINGB`, `B A-101`, `EAST WING WEST-7`, `2ND TOWER A-101`) are pinned, not repaired; no list of misspellings and no new word in `statement-words.json`. B-149 is not built. A line the rule cannot meet, or an older line whose state changes beside 586 and 593, goes back to the architect. Never change an `answer` of `tester-match-cases.json`. No measured time, no local path and no real bank data in the repository; every line is made up and passes `NoRealDataTest`.
+> 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md`, finish with `plan-check`, `handoff` (→ tester, with the points "for the tester at the re-check" of 16.14, 17.5 and 18.6) and your own ▶ START NEXT AGENT block.
