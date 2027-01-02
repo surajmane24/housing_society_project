@@ -53,3 +53,9 @@ Point 6 is read more narrowly; the decision itself stands (one pure function, th
 | Ask for every label that is not the whole text | Safe, but ends most sure lines: a name or a month beside the label is the usual case |
 | A stored column with the normal form of a reference | Changes `payment`, a table that is written once (see the alternatives above), and needs a backfill; an index over a function gives the same look-up |
 | A list of bank prefixes for references | One more list that is a guess without real statements; the digits at the end need none |
+
+## Second remark of 2027-01-02 (F-012.1 design section 17, architect)
+
+- **The key of a reference stands in a stored generated column** `reference_key` on `payment` and on `statement_line` (V45; design 17.2, A-20). The first remark and the row "A stored column" above said "an index over a function gives the same look-up". It does not: under row level security PostgreSQL uses a condition as an index condition only when every function in it is leakproof, and only a superuser can mark a function so; the owner of the tables is none (ADR-019). What stays refused is a column that code fills and that needs a backfill. This column is made by the database, changes no stored value and cannot differ from the reference. The price is that V45 writes the table of the payments anew once, while the server is stopped for the migration step.
+- **The function of the key is never changed in place:** the database does not compute stored values again. A new rule is a new migration that takes the columns away and adds them again, together with `ReferenceKey` and the test that holds the two together.
+- **A text that names another wing asks, in every written form** (design 17.1, A-19): the row that knew only a blank or a dot between the letter and the word "wing" now names a class (a wing name beside a wing word or glued to it). The own wing of the label stays sure.

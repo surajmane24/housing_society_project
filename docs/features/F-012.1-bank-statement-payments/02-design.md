@@ -1343,7 +1343,7 @@ What fails either check is at most a hint: the line is "Check", with the flat of
 | Evidence | Present rule, with BUG-1, BUG-2 and BUG-5 repaired one by one | Turned rule |
 | -------- | ------------------------------------------------------------- | ----------- |
 | The 17 lines of the tester that are wrongly sure today (BUG-1, BUG-2, BUG-5, O-1, O-2, O-3) | 11 repaired; O-1 to O-3 need three more lists | All 17 ask (counted) |
-| 124 new made-up lines written to break the rule (16.8): 88 must ask, 34 a person calls sure, 2 pin a known limit | Not run. Read in the code: nothing in it looks at `A-101 102`, `101 A-102`, `A-101 / 102`, `A-101 3500`, `B-A-101`, `b302 meena@bank`, `SECTOR C-12` or `A-1 TRADERS`, so these are "Matched" today, and each would need a repair of its own | The 88 ask and the 34 stay sure (counted; three answers of mine were wrong at first, 16.8) |
+| 124 new made-up lines written to break the rule (16.8): 90 must ask, 32 a person calls sure, 2 pin a known limit **[17.4: it said 88 and 34]** | Not run. Read in the code: nothing in it looks at `A-101 102`, `101 A-102`, `A-101 / 102`, `A-101 3500`, `B-A-101`, `b302 meena@bank`, `SECTOR C-12` or `A-1 TRADERS`, so these are "Matched" today, and each would need a repair of its own | The 90 ask and the 32 stay sure (counted; three answers of mine were wrong at first, 16.8) |
 | Sure lines that stay sure | 115 of 115 and 20 of 20 | 107 of 115 and 19 of 20 (16.7) |
 | The next unknown form | Sure until somebody finds it | Asks until somebody allows it |
 
@@ -1396,7 +1396,7 @@ A candidate is **whole** when every row holds. The rows replace X-1, X-4, Y-1 (i
 | --- | --- | ------------------ |
 | W-1 | Its text is not a day and a month written `d/m` (as today) | `1/12` |
 | W-2 | **The character directly before it** is: nothing, a space, a removed piece, or one of `/ - , : ; ( [ # = > * "`. A dot is allowed only when the word that ends directly before the dot is on `labelWords` (`NO.B-101`). **The character directly behind it** is: nothing, a space, a removed piece, or one of `/ - , . : ; ) ] < * " & +`; a dot must not be followed by a letter or a digit | `b302@b`, `meena.b302`, `a-101.meena`, `B_302`, `A-101'S`, `A-101%`, `A-101.5` |
-| W-3 | **Nothing hangs on it.** (a) Behind it `-` or `/` and then a digit (today). (b) It begins with a digit, and before it stand a digit and `-` or `/` (today). (c) Behind it `-` or `/` and then a single letter that does not begin another candidate (X-4). (d) New, the mirror of (c): directly before it `-` or `/`, and before that a single letter or a number. (e) New: the next word, reached over spaces only, is a single letter that is the wing of a live flat and does not begin another candidate | `A-101/102`, `5-1-302`, `A-101-B`, `B-A-101`, `5-A-101`, `K-A-101`, `A-101 B` |
+| W-3 | **[17.1: (e) has one exception]** **Nothing hangs on it.** (a) Behind it `-` or `/` and then a digit (today). (b) It begins with a digit, and before it stand a digit and `-` or `/` (today). (c) Behind it `-` or `/` and then a single letter that does not begin another candidate (X-4). (d) New, the mirror of (c): directly before it `-` or `/`, and before that a single letter or a number. (e) New: the next word, reached over spaces only, is a single letter that is the wing of a live flat and does not begin another candidate | `A-101/102`, `5-1-302`, `A-101-B`, `B-A-101`, `5-A-101`, `K-A-101`, `A-101 B` |
 | W-4 | **The word in front**, for (i) the space form of a wing of one letter and (ii) every form of a short label. Go back from the candidate over spaces and the signs `. / - , : ; ( [ # = >`. What is met first decides: **nothing** or a **removed piece** other than a short form: whole. A removed **short form**: not whole. A word of `labelWords`: whole. A **single letter**: not whole. **Any other word**: whole only when at least one of `/ - , : ; ( [ # = >` was passed and no dot | `SUNIL B 302`, `M. B 302`, `A / C 302`, `N/A 302`, `A/C B 302`, `DR A 302`, `TDS 194 A 101`, `SECTOR C-12`, `SUNIL C-5`, `PAID ON 1-12` |
 | W-5 | **The word behind a short label,** reached over spaces only, is: nothing (the end, a sign, a removed piece), a word of `labelWords`, a year, or the beginning of another candidate of the same flat | `A-1 TRADERS`, `C5 MOTORS`, `C-5 SUNIL`, `C-12 12 DEC`, `SHOP 5 STORES` |
 | W-6 | The word behind it, reached over spaces only, is not on `countWords`, and the character behind it is not `%` | `SHOP 5 MONTHS`, `B 10 DAYS`, `2-3 MONTHS`, `11-12 AM` |
@@ -1415,8 +1415,8 @@ Take the text as 5.3 leaves it. F is the one flat that the sure signs name (16.6
 | #   | What | Suggested with |
 | --- | ---- | -------------- |
 | O-1 | A candidate of another flat, whole or not | Whole: it is a second sure sign (as today). Not whole: `FLAT_NUMBER`, as `doubtfulIn` today |
-| O-2 | A number of a live flat stands in the rest as a whole word (today's `numbers.in`, so `101A` and `12/B` count where such flats exist). It names every flat with that number except F. **One exception:** when F is named by a remembered UPI ID and by nothing in the text, its own number names nobody | `FLAT_NUMBER` |
-| O-3 | A single letter, or a number, stands directly before or behind a word of `wingWords` (spaces or one dot between) and is not the wing of F; or the single letter of W-3 (e) stands behind a candidate of F | none; F gets `TEXT_NOT_CLEAR` |
+| O-2 | **[17.1: the exception is narrower]** A number of a live flat stands in the rest as a whole word (today's `numbers.in`, so `101A` and `12/B` count where such flats exist). It names every flat with that number except F. **One exception:** when F is named by a remembered UPI ID and by nothing in the text, its own number names nobody | `FLAT_NUMBER` |
+| O-3 | **[17.1: replaced]** A single letter, or a number, stands directly before or behind a word of `wingWords` (spaces or one dot between) and is not the wing of F; or the single letter of W-3 (e) stands behind a candidate of F | none; F gets `TEXT_NOT_CLEAR` |
 | O-4 | The number of a live bill of another flat (as today) | `BILL_NUMBER` |
 
 O-2 takes the place of X-3 and Y-3 and ends the known limit `A-101 102`: the number no longer needs `&`, `+`, a comma or "and" beside it.
@@ -1427,7 +1427,7 @@ O-2 takes the place of X-3 and Y-3 and ends the known limit `A-101 102`: the num
 | --- | ---- |
 | U-1 | An `@` is left in the text |
 | U-2 | A number in the form of a bill number (`YYYY-YY`, then `/`, `-` or a space, then 6 digits) that is no live bill |
-| U-3 | A number in the rest that is not the number of a live flat and is **not explained**. Explained is only: (a) zeros only; (b) five or more digits, unless it is the last part of a live bill of another flat; (c) a year; (d) two digits directly behind a year and `-` (`2026-27`); (e) 1 to 31, or two digits, directly beside a month word, with at most two of space, `-`, `/`, `.`, `'` between; (f) directly behind a removed short form, with at most `NO`, `NO.` or `:` between (`A/C 55`); (g) the wing of F, directly beside a word of `wingWords` (`TOWER 1 FLAT 1-101`). **Never explained:** a number directly behind `&`, `+` or a word of `joinWords` |
+| U-3 | **[17.1: (g) reads "beside" as O-3 does; 17.3: deviations 52 and 54]** A number in the rest that is not the number of a live flat and is **not explained**. Explained is only: (a) zeros only; (b) five or more digits, unless it is the last part of a live bill of another flat; (c) a year; (d) two digits directly behind a year and `-` (`2026-27`); (e) 1 to 31, or two digits, directly beside a month word, with at most two of space, `-`, `/`, `.`, `'` between; (f) directly behind a removed short form, with at most `NO`, `NO.` or `:` between (`A/C 55`); (g) the wing of F, directly beside a word of `wingWords` (`TOWER 1 FLAT 1-101`). **Never explained:** a number directly behind `&`, `+` or a word of `joinWords` |
 | U-4 | A word that holds a digit of another script (`३०२`) |
 | U-5 | A word of letters and digits in the shape of a label: one or two letters, one to four digits, at most one letter (`D101`, `X2`, `Q3`), or one to four digits and one letter (`101B`); not the number of a live flat, not on `noPayerName`, not a counting word (`1ST`, `2ND`, `3RD`, `4TH`) |
 | U-6 | A single letter directly behind `&`, `+` or a word of `joinWords` |
@@ -1519,7 +1519,7 @@ The tester's other answers are met (counted): 68 (`MAINT NOV 1-101`) and 69 stay
 | A remembered payer (Y) | ASK: `…/sunita@bank/FLAT 101`, `…/sunita@bank/B WING`, `…/sunita@bank/C 5`, `…/sunita@bank/A-302 B`. **M A-302:** `…/sunita@bank/MAINT 302`, `…/sunita@bank/3500` |
 | Known limits, pinned so that nobody takes them for proof (16.13) | **M B-302:** `UPI/CR/<r>/MEENA/ABCD/b302` (L-1). **M A-1:** `A-1/TRADERS` (L-3) |
 
-All 124 were put through the throw-away script (88 ASK, 34 M, 2 limits): 121 got the answer above at the first run. Three answers were my mistake, not the rule's, and are corrected above: `C-12 12 DEC` and `FLAT C-5 FLOOR 5` ask by W-5, and `…/sunita@bank/A-302 B` asks by the second half of O-3, which the script did not hold yet.
+All 124 were put through the throw-away script (90 ASK, 32 M, 2 limits; **[17.4]** it said 88 and 34): 121 got the answer above at the first run. Three answers were my mistake, not the rule's, and are corrected above: `C-12 12 DEC` and `FLAT C-5 FLOOR 5` ask by W-5, and `…/sunita@bank/A-302 B` asks by the second half of O-3, which the script did not hold yet.
 
 ### 16.9 BUG-3: how references are compared (A-14)
 
@@ -1562,7 +1562,7 @@ A choice by hand (A-3) treats `REFERENCE_ALIKE` like the other hints. At recordi
 | The reference of the payment that HSP records from a line | As read | Unchanged |
 | The search of payments and lines | Part of the text | Unchanged |
 
-**Data.** `V45__reference_key.sql` (or the next free number): one SQL function `hsp_reference_key(text)`, immutable, that gives the key; an index on `payment (society_id, hsp_reference_key(reference))` for live payments with a reference, and on `statement_line` for `reference` and for `reference_typed`. No column, no change of a stored row, no backfill: the old rows are found through the index. The function follows the rules of ADR-019 for owner and rights. The Java side is one class `ReferenceKey` in `com.hsp.billing.service` (public: `key`, `same`), used by `billing` and `statement`; `billing` still does not depend on `statement`. **One test holds the two together:** the SQL function and `ReferenceKey.key` give the same answer for at least 30 made-up references.
+**Data.** `V45__reference_key.sql` (or the next free number): one SQL function `hsp_reference_key(text)`, immutable, that gives the key; an index on `payment (society_id, hsp_reference_key(reference))` for live payments with a reference, and on `statement_line` for `reference` and for `reference_typed`. **[17.2: the key stands in a stored generated column, confirmed]** No column, no change of a stored row, no backfill: the old rows are found through the index. The function follows the rules of ADR-019 for owner and rights. The Java side is one class `ReferenceKey` in `com.hsp.billing.service` (public: `key`, `same`), used by `billing` and `statement`; `billing` still does not depend on `statement`. **One test holds the two together:** the SQL function and `ReferenceKey.key` give the same answer for at least 30 made-up references.
 
 **Cheque numbers keep their zeros.** They are never compared through the key: `004512` is a text of six digits, as today, in the matching and in the form of F-005. One addition for cheque lines: when the reference column holds digits only, more than six of them, and all before the last six are zeros (`0000000004712`), the last six are a cheque number **for row 1g only**. It asks with the receipt; it never says "Already recorded". The tester's line 23 stays "ASK".
 
@@ -1599,7 +1599,7 @@ The tester's lines: 64 and 65 "Already recorded" (1a), 66 "Already recorded" (1a
 | `sign` of a reason (E12) | Two new values: `TEXT_NOT_CLEAR`, `MONEY_BACK`. Weak, without a detail |
 | `why` of `known` | One new value: `REFERENCE_ALIKE` |
 | `kind` of a line | Values unchanged; worked out by 16.10. A stored line gets its kind again at the next matching, as its signs do |
-| Database | `V45__reference_key.sql` (16.9). No column |
+| Database | `V45__reference_key.sql` (16.9). **[17.2]** One stored generated column `reference_key` on `payment` and on `statement_line`; no stored value changes |
 | Word file | 16.2 |
 | `openapi.json`, `schema.d.ts`, zod | The three enum values |
 | F-005 | The duplicate check of the form compares by key (16.9). No new field, no new code |
@@ -1663,24 +1663,164 @@ Defaults applied, product owner to review. **None blocks and none needs his deci
 | R-24 | The SQL function and the Java class for the key are two copies of one rule | One test compares them on a list; the function is four lines |
 | R-25 | Stored lines that are "Matched" today by a text that the new rule asks about | They are open lines, so the next matching (E11, and before every run) gives them the new answer; a recorded line is not touched. The feature has not been released |
 
+## 17. Answers of 2027-01-02 (architect), fifth round: a wing named beside a label or a remembered payer (deviation 55), the stored key (deviation 51), the deviations 52 to 56
+
+Asked by `03-dev-notes.md` sections 38 to 46. This section goes before 16.4, 16.5, 16.9 and 16.12 where they differ; the places are marked **[17.n]** there. Everything in 17.1 is designed, not built.
+
+**What was run for it:** the matcher of the product at commit `85f68e22`, over 150 of the 151 made-up lines of 17.1 and some forty beside them, in a throw-away test that was deleted again (the working tree was clean afterwards). Every "today" in 17.1 is what that run gave, except one line that is marked. **The answers "after" are mine, read from the rule, and not run:** T-28 writes them as tests first. The code of `SureSigns`, `LineTexts`, `LineMatcher`, `FlatWords`, `ReferenceKey` and V45 was read; every query on a reference was searched. No real statement was seen (Q12).
+
+### 17.1 Deviation 55: a text that names another wing asks, in every written form (A-19)
+
+**Decision: it must ask.** `B-WING A-301` recorded for A-301 is the fault this rework was meant to end: the text names two places and HSP takes one. The developer was right not to build it without a row.
+
+**The cause** is my row O-3 of 16.5: it knew "spaces or one dot" between the letter and the word, and only a single letter or a number as the name of a wing. That is a list of forms again. Found with it, all confirmed by the run:
+
+| #   | Relative | Example, matched today |
+| --- | -------- | ---------------------- |
+| 1   | A sign between the name and the wing word | `B-WING A-101`, `WING-B A-101`, `WING: B A-101`, `B/WING A-101`, `WING (B) A-101` |
+| 2   | `NO` between | `BLDG NO B A-101`, and behind a remembered payer `TOWER NO 7` |
+| 3   | Glued | `BWING A-101`, `TOWER2 A-101`, `2WING 1-101` |
+| 4   | A wing of several letters | `WEST WING B-302`, `SHOP WING WEST-7` |
+| 5   | A wing word that is on no list | `BLK B A-101`, `TWR B A-101`, `A-101 बी विंग`. **No Hindi or Marathi wing word is on a list today,** in Latin or in Devanagari letters |
+| 6   | **New, not in deviation 55:** a remembered payer writes his own number with the wing of another flat that has this number | `…/sunita@bank/302 B`, `302-B`, `302/B`, `302B`, `B. 302` are matched to A-302, although B-302 is a live flat. The exception of O-2 ("his own number names nobody") lets it through |
+| 7   | The other side: **the same wing asks today** in some forms | `B-302 B WING`, `A-101 A-WING` (W-3 e), `1-WING 1-101`, `TOWER-1 FLAT 1-101` (U-3 g), `…/sunita@bank/A WING 302` (the number 302 is read as the name of a wing) |
+
+**Words**
+
+| Word | Meaning |
+| ---- | ------- |
+| **Wing name** | A word of the rest that is (a) a single letter; (b) a number, but the number of a live flat only when a live flat has it as its wing; (c) the wing of a live flat, of any length (`T1`, `WEST`); (d) a word of one to three characters that holds a letter outside `A` to `Z` (`बी`, `ए`): HSP cannot read it |
+| **Beside** a word of `wingWords` | On its left or on its right, with nothing between but spaces and the signs `- . : / # ( ) [ ] _ =`; on the right also one word `NO` or `NUMBER`. A removed piece and the place of a label of F end the way |
+| **Glued** | One word that is a word of `wingWords` with the wing of a live flat or a number directly in front of it, or a number directly behind it: `BWING`, `WESTWING`, `2WING`, `TOWER2` |
+
+`wingWords` gets ten more entries, guesses like the others (L-4): `BLK`, `BLD`, `TWR`, `IMARAT`, `विंग`, `ब्लॉक`, `बिल्डिंग`, `इमारत`, `टॉवर`, `टावर`. `labelWords` does not change.
+
+**The rule.** Four rows of section 16 are read so from now on:
+
+| Row | New text |
+| --- | -------- |
+| **O-3** (16.5) | A word of `wingWords` in the rest has a wing name **beside it or glued to it** that is not the wing of F (letters without upper and lower case); or the single letter of W-3 (e) stands behind a candidate of F. As before: no suggestion, F gets `TEXT_NOT_CLEAR`, and it holds for a remembered payer too |
+| **O-2** (16.5), its exception | The own number of a remembered payer names nobody, **unless the wing of another live flat that has this number stands directly before or behind it** (between them only spaces and at most one of `-`, `/`, `.`), or is glued behind it. Then it names that flat, with `FLAT_NUMBER` |
+| **U-3 (g)** (16.5) | The wing of F, **beside** a word of `wingWords` or **glued** to it, in the same meaning as in O-3 |
+| **W-3 (e)** (16.4) | Not applied when the letter is the wing of the flat of this candidate **and** a word of `wingWords` stands beside the letter on its other side (`B-302 B WING`). `B-302 B` alone still asks |
+
+**The same wing stays sure.** `B WING B-302`, `B-WING B-302`, `WING: B B-302`, `BWING B-302`, `…/sunita@bank/302 A-WING` are matched today and stay so. Thirteen lines of the table below that name only the own wing ask today and are matched afterwards. **This is the one place of this section that gives sureness; every other row only takes it away.** It is narrow on purpose: the name must be the wing of F itself, and a wing word must stand beside it. `B-302 B` and `A-101 A` (a letter without a wing word) keep asking.
+
+**One method in `SureSigns`** finds the wing names of a wing word; O-3 and U-3 (g) both use it. `LineTexts`, `LineMatcher`, `FlatWords`, the contract, the database and the texts do not change.
+
+**The made-up lines, with their answers.** Societies of `match-cases.json`: **Y** = `yard` (A-101, A-102, A-302, B-101, B-302, C-5, C-12, C-101, C-302), **N** = `numbers`, **D** = `digits`, **O** = `odd` (wings A, B, T1, SHOP, WEST, 1). `<p>` = `UPI/CR/<r>/SUNITA/ABCD/sunita@bank/`, remembered for A-302; `<r>` is a made-up reference. **ASK** = "Check" or "No match", **M** = Matched to the flat of the label or of the payer.
+
+| Group | Today | After | Lines |
+| ----- | ----- | ----- | ----- |
+| Another wing before the label (Y) | ASK | ASK | `B.WING A-101`, `WING B A-101`, `(B WING) A-101`, `BLDG. B A-101`, `TOWER 2 A-101`, `PHASE-2 A-101`, `TOWER NO 2 A-101` |
+|       | **M** | **ASK** | `B-WING A-101`, `BWING A-101`, `B_WING A-101`, `B/WING A-101`, `WING-B A-101`, `WING: B A-101`, `WING:B A-101`, `WING - B A-101`, `WING NO B A-101`, `WING (B) A-101`, `B-BLOCK A-101`, `BLOCK-B A-101`, `TOWER-B A-101`, `BLDG-B A-101`, `BLDG NO B A-101`, `TOWER2 A-101`, `2TOWER A-101`, `BLK B A-101`, `TWR B A-101`, `BLD B A-101` |
+| Another wing behind the label (Y) | ASK | ASK | `A-101 WING B`, `A-101 TOWER B`, `A-101 BLDG B`, `A-101 B-WING`, `A-101 B BLOCK`, `A-101 TOWER-2`, `A-101/B-WING`, `A-101 K WING` |
+|       | **M** | **ASK** | `A-101 WING-B`, `A-101 WING: B`, `A-101 TOWER-B`, `A-101 BLDG-B`, `A-101 BWING`, `A-101 TOWER2`, `A-101, B-WING`, `A-101 K-WING`, `A-101 WING (B)`, `A-101 BLOCK NO. B`, `A-101 बी विंग`, `बी विंग A-101`, `A-101 विंग B`, `A-101 IMARAT B`, `A-101 ए विंग` (the own wing in Devanagari, which HSP cannot read; "today" read in the code, not run) |
+| A remembered payer, another wing (Y) | ASK | ASK | `<p>B.WING`, `<p>WING B`, `<p>B BLOCK`, `<p>TOWER B`, `<p>BLDG B`, `<p>TOWER 2`, `<p>302, B WING`, `<p>B-WING 302` |
+|       | **M** | **ASK** | `<p>302 B-WING`, `<p>B-WING`, `<p>BWING`, `<p>WING-B`, `<p>WING: B`, `<p>B-BLOCK`, `<p>TOWER-B`, `<p>BLDG-B`, `<p>BLDG NO B`, `<p>TOWER-2`, `<p>TOWER2`, `<p>TOWER NO 7`, `<p>BLK B`, `<p>बी विंग`, `<p>B विंग`, `<p>ब्लॉक B` |
+| A remembered payer, his number with the wing of another flat (Y) | **M** | **ASK** | `<p>302 B`, `<p>302-B`, `<p>302/B`, `<p>302B`, `<p>B. 302`, `<p>B.302`, `<p>302 B SHARMA` |
+| Wings that are numbers, another wing | ASK | ASK | N: `2 WING 1-101`, `2-WING 1-101`, `WING-2 1-101`, `TOWER-11 1-101`, `3-WING 1-101`. D: `13 WING 1-302` |
+|       | **M** | **ASK** | N: `TOWER2 1-101`, `2WING 1-101`. D: `TOWER2 1-302` |
+| Wings of several letters, another wing (O) | ASK | ASK | `T1 WING WEST-7`, `WING-T1 B-302` |
+|       | **M** | **ASK** | `SHOP WING WEST-7`, `WEST WING B-302`, `WEST-WING B-302`, `B-302 WEST WING`, `B-302 WING WEST`, `WESTWING B-302`, `T1TOWER B-302` |
+| The same wing, or no wing at all | M | M | Y, B-302: `B WING B-302`, `B-WING B-302`, `WING-B B-302`, `WING: B B-302`, `BWING B-302`, `WING B B-302`, `TOWER-B B-302`, `B-302 WING B`, `B-302 WING-B`, `B-302, B WING`, `B-302 BWING`. Y, A-101: `A-WING A-101`, `WING-A 101`, `A-101 WING A`, `A-101 GREEN TOWERS`, `SWING A-101`, `A-101 TOWER VIEW`. Y, A-302: `<p>A WING`, `<p>A-WING`, `<p>302 A-WING`, `<p>WING A`, `<p>302 A`, `<p>302A`, `<p>302 K`. N: `1 WING 1-101`, `TOWER1 1-101`. D: `WING 1 1-302`. O: `WEST WING WEST-7`, `WEST-WING WEST-7`, `WEST-7 WING WEST` |
+|       | **ASK** | **M** | Y: `B-302 B WING`, `B-302 B-WING`, `A-101 A WING`, `A-101 A-WING`, `<p>A WING 302`, `<p>302 WING A`, `<p>A-302 A WING`. N: `1-WING 1-101`, `TOWER-1 FLAT 1-101`, `WING: 1 1-101`, `TOWER NO 1 FLAT 1-101`, `1-101 TOWER-1`. D: `1-WING 1-302` |
+|       | ASK | ASK | Y: `B-302 B`, `A-101 A`, `<p>A-302 B WING` |
+| Limits, pinned (L-6, L-7) | M | M | Y: `A-101 WINGB`, `<p>WINGB`, `B A-101`, `<p>B`. O: `WEST B-302`, `EAST WING WEST-7` |
+
+**Counts:** 151 lines. 68 are matched today and must ask; 34 ask and keep asking; 30 are matched and stay so; 13 ask today and are matched afterwards; 6 pin a limit. Of the 68, 61 name another wing and 7 another flat by the payer's number.
+
+**No older answer changes** (read, not run): the only lines of both sets that hold a wing word and are matched are 383, 384, 404 and 432; each names the own wing or is a label. Line 63 of the tester keeps asking. If the tests of T-28 show another line whose state changes, it goes back to the architect.
+
+**Limits that stay, named:**
+
+| #   | Limit | Why it stays |
+| --- | ----- | ------------ |
+| L-6 | A letter glued **behind** a wing word (`WINGB`) is not read | `TOWERS`, `BLOCKS`, `WINGS` are plain words; in a society with a wing S every text with the name of a building would ask. A number glued behind is read |
+| L-7 | A wing named **without a wing word** before a label (`B A-101`, `WEST B-302`), and a wing word beside a plain word that is no wing of the society (`EAST WING`, `GREEN TOWER`) | The first is an initial or a name (16.5); the second is the name of a building. HSP does not know names. T-19 looks at both |
+| L-8 | A wing word in Devanagari with a short word beside it asks also when that word is the own wing (`A-101 ए विंग`) | HSP does not read letters of one script as those of another. The safe side; for the native reader (L-4, B-024) |
+
+### 17.2 Deviation 51: the key in a stored generated column: confirmed (A-20)
+
+**Confirmed. V45 stays as built.** My sentence "no column" in 16.9 and 16.12 and the row "A stored column" of ADR-020 are corrected (remark in the ADR). What I had refused was a column that code fills and that needs a backfill; this one is made by the database, changes no stored value and cannot differ from the reference.
+
+| Checked | Result |
+| ------- | ------ |
+| The claim about leakproof functions | **Right for PostgreSQL 16.** Under row level security a condition of the asker may be used as an index condition, before the policy is checked, only when every function in it is leakproof. `hsp_reference_key(reference) IN (…)` holds our function, so an index over it is not used for the role of the application; `reference_key IN (…)` holds only the comparison of two texts, which is leakproof. A function is marked leakproof by a superuser only, and the owner of the tables is none (ADR-019). The developer's test shows the plan for the role of the application with row level security on. The other way, a function that goes round row level security, is refused for his reason |
+| Who may compute the key | The function runs with the rights of its caller, reads no table and answers from its argument alone: whoever calls it learns nothing he did not pass in. `EXECUTE` is taken from `PUBLIC` and given to the role of the application, which needs it because the column is computed with the rights of whoever writes the row. The column is part of its table, so the rights and the policy of the table cover it. The same as `hsp_natural_key` of V42 |
+| Typed before read | Right: `coalesce(reference_typed, reference)` is the "used reference" of 16.9 and of the entity and the matcher. A typed reference is stored only when it differs from the read one, so a corrected line is found under what the person typed and no longer under what the bank printed; that is what the correction means |
+| The three dropped indexes | **Unused, confirmed by a search of every query.** Equality on a reference exists only through the key (`PaymentRepository`, three queries of `StatementLineRepository`). The two searches by a part of the text (`PaymentQueryService`, `StatementQueryService`) use `LIKE` with a sign in front, which those indexes never served. No SQL outside the migrations names a reference |
+| The release step | V45 writes the table `payment` anew, once, with its indexes, under a lock that stops every read and write; `statement_line` is new with V43 and empty at the first release. Nothing of a row changes. The rule of ADR-019 and of the README for V42 holds: the server is stopped while `migrate` runs, free disk of about the size of the table, a longer stop from about a million payments on. The README says it in one sentence under the heading of the Phase 1 fix round; **T-31 moves it into a release note of F-012.1** |
+
+**One rule that follows, for whoever changes the key later:** the database does not compute stored values again when a function is replaced. `hsp_reference_key` is never changed in place; a new rule is a new migration that takes the two columns away and adds them again (the tables are written anew once more), together with `ReferenceKey` and `ReferenceKeyIT`. T-31 writes this sentence into the registry row of `ReferenceKey`.
+
+### 17.3 The other deviations, and the signs of lines 189 and 190
+
+| #   | Decision |
+| --- | -------- |
+| 52  | **Confirmed.** The form without zeros is taken out only when six or more characters are left. Taking less out leaves more in the text, so it can only ask more; P-4 of 16.3 is read so |
+| 53  | **Confirmed.** A sign that no row allows in front of a short label asks; that is A-13 itself. `MAINT "A-101"` is no short label and stays matched |
+| 54  | **Accepted.** `TEXT_NOT_CLEAR` beside two suggested flats is true and no state depends on it. U-3 and U-5 of 16.5 are read so |
+| 56  | **Accepted.** T-26 as a commit of its own, pushed with T-23 and T-25; the run of the last commit is green |
+| 189 | `A101+A102`: **accepted.** "Check" as before. A-101 is the label, A-102 is suggested by its number, because `+` may stand behind a label and not in front of one (W-2) |
+| 190 | `A-101/A-102`: **accepted.** "Check" as before, A-101 first, then A-102, then B-102 by the number (W-3 d). The third suggestion is weak and records nothing; to leave it out when the number is the end of a label that stands there is cosmetic and not part of this round |
+
+### 17.4 Correction of section 16: the split of the 124 lines
+
+**Yes.** The table of 16.8 holds 90 lines that must ask, 32 that a person calls sure and 2 limits, as the product counts. The two sentences in 16.1 and at the end of 16.8 said "88, 34, 2": they were written before three of my answers were corrected and not counted again. Both are corrected in place. No answer and no other count changes.
+
+### 17.5 Tasks and tests
+
+For the developer, in this order. **Tests first and red, then the change;** T-28 and T-29 are pushed together. A line that the rule of 17.1 cannot meet goes back to the architect, it is not bent.
+
+| Task | What | Serves | Tests that must exist first |
+| ---- | ---- | ------ | --------------------------- |
+| **T-28** | Tests only. (1) The 151 lines of 17.1 as new cases of `match-cases.json` from 471 on, in groups with kinds that `MatchSetCoverageTest` demands, the full expected answer written by hand; the note of the file says that no older answer changed. (2) `OnlySaferTest`: the pieces ` B-WING`, ` WING-B`, ` WING: B`, ` BWING`, ` TOWER-B`, ` BLK B` and their mirrors in the kind that never matches unless B is the wing of the flat; `WING-`, `B-WING ` and `WING NO ` among the hostile texts. (3) A test that each of the 13 lines that become sure stops being sure when the letter or number is changed to another wing | AC-12.1, AC-12.3 | These are the tests; 68 lines red |
+| **T-29** | A-19: the four rows of 17.1 in `SureSigns`, one method for the wing names; ten words in `statement-words.json` | Deviation 55; AC-5.2, AC-5.3, AC-12.1 | `LineMatcherSetTest`, `OnlySaferTest`, `TesterLinesTest` green |
+| **T-30** | Through the server, in `StatementSureSignIT`: `B-WING A-301`, `<p>302 B-WING` and `<p>302 B` are uploaded with sure lines; only the sure ones are ticked, one press records only them | AC-12.1 | Red before T-29 |
+| **T-31** | `03-dev-notes.md`; README: a release note "F-012.1 (V43 to V45)" with the sentence of 17.2 about the table of the payments, taken out of the note of the Phase 1 fix round; the registry row of `ReferenceKey` with the rule of 17.2; the count of AC-12.2 again | | |
+
+About one day. No address, no field, no migration, no text and no screen changes. The mapping of the 77 criteria (12.2) is unchanged.
+
+**For the tester at the re-check,** beside the points of 16.14: the lines from 471 on read blind, first the 13 that become sure; own forms of a wing that this section does not list.
+
+### 17.6 Questions and risks that are new
+
+Defaults applied, product owner to review. **None blocks:** Q41, Q42 and Q44 only ask the Treasurer more often.
+
+| #   | Question | Default in this section | Effect of the other answer |
+| --- | -------- | ----------------------- | -------------------------- |
+| Q41 | A text with a sure label or a remembered payer names another wing, in any written form (`B-WING`, `WING: B`, `BWING`, `TOWER2`) | Ask (A-19) | Matched to the label or the remembered flat, also when the money is for the other wing |
+| Q42 | A remembered payer writes his flat number with the wing of another flat that has this number (`302 B`, and B-302 exists) | Ask | Matched to his own flat; wrong when he pays for the other one |
+| Q43 | The text names the wing of the label itself (`B-302 B WING`, `TOWER-1 FLAT 1-101`) | Sure. 13 made-up lines that ask today are matched | They keep asking: safe, and a payer who writes his wing in words is asked every month |
+| Q44 | Wing words in Hindi and Marathi (`विंग`, `ब्लॉक`, `इमारत`, `IMARAT`) and short forms (`BLK`, `TWR`, `BLD`): guesses without a native reader | On the list; a short word in Devanagari beside one always asks | Not on the list: `A-101 बी विंग` is matched to A-101 |
+
+| #    | Risk | What is done |
+| ---- | ---- | ------------ |
+| R-26 | The rule for a sure sign was found incomplete a fifth time, and again by a form nobody had listed. O-3 was the last row that named forms instead of a class; other rows may still hide one | O-3 now names a class (a wing name beside or glued to a wing word). The tester reads the new lines blind and writes own forms. L-6 to L-8 are named and pinned. Nothing is recorded without a press, and a remembered payer does not depend on the text |
+| R-27 | 17.1 gives sureness in one place (the own wing beside a wing word) | Narrow condition, 13 lines, and a test that each stops being sure with another wing (T-28) |
+| R-28 | The answers "after" of 17.1 are read from the rule, not run | T-28 writes every line first; a line the rule cannot meet is reported, not bent |
+| R-29 | V45 writes the table of the payments anew at the release | The server is stopped for the step (ADR-019); release note by T-31; tested on a filled database by the developer |
+| R-30 | A stored key does not follow a changed function | The rule of 17.2, in the registry |
+
 ## ▶ START NEXT AGENT
 
-|                     |                                                                                                                                                                                                 |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Next agent**      | `developer` (T-22 to T-27), then `tester` (re-check)                                                                                                                                            |
-| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/`                                                                                     |
-| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`)                                                                                                                            |
-| **Ready to start?** | ✅ Yes: BUG-1 to BUG-5 and O-1 to O-5 are answered in section 16 of `02-design.md`. The developer checks first that the GitHub run of the last commit of the branch is green                    |
-| **Command**         | `/next-step F-012.1` (→ developer)                                                                                                                                                              |
-| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q34 to Q40 (section 16.15), first Q37 (nine of 135 made-up sure lines ask now) and Q39 (references) |
+|                     |     |
+| ------------------- | --- |
+| **Next agent**      | `developer` (T-28 to T-31), then `tester` (re-check) |
+| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: deviations 51 to 56 are answered in section 17 of `02-design.md`. The developer checks first that the GitHub run of the last commit of the branch is green |
+| **Command**         | `/next-step F-012.1` (→ developer) |
+| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q34 to Q44, the new ones are Q41 to Q44 (section 17.6) |
 
 **Copy-paste prompt:**
 
-> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, tasks T-22 to T-27 (`docs/features/F-012.1-bank-statement-payments/`).
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, tasks T-28 to T-31 (`docs/features/F-012.1-bank-statement-payments/`).
 >
-> 1. Read first: `CLAUDE.md` → `04-test-report.md` (sections 2, 3, 6) → `02-design.md`, **section 16** (all of it; it goes before sections 5.3, 5.4, 13 and 14) → `docs/decisions/ADR-020-bank-statements.md` (remark of 2027-01-02) → the last note in `HANDOFF.md` (architect → developer, 2027-01-02).
+> 1. Read first: `CLAUDE.md` → `02-design.md`, **section 17** (it goes before 16.4, 16.5, 16.9 and 16.12 where they differ) → `docs/decisions/ADR-020-bank-statements.md` (second remark of 2027-01-02) → the last note in `HANDOFF.md` (architect → developer, 2027-01-02).
 > 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
-> 3. Check before starting: section 16 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean, the status is "Rework – developer". If not, stop and report.
-> 4. Your task: **T-22** (tests only: the eight changed answers, the 124 new lines, the tests of `ReferenceKey` and of the kind, the two property tests), **T-23** (the rule of 16.2 to 16.6), **T-24** (the kind of a line), **T-25** (references, V45, the form of F-005), **T-26** (three enum values and three texts), **T-27** (notes, registry, README). **Tests first and red, then the change;** T-22 and T-23 are pushed together.
-> 5. Watch out: in `tester-match-cases.json` never change an `answer`; remove only the field `defect` of a repaired case, and give line 49 the field of section 16.7. An expected answer of `match-cases.json` changes only as the table of 16.7 says; a line whose state would change and that is not in that table, or a case the rule cannot meet, goes back to the architect. Nothing that is stored is rewritten: references keep their zeros, `LineKeys` is not touched, cheque numbers are never compared through the key. "Alike" never says "Already recorded". `billing` must not depend on `statement`. No measured time, no local path and no real bank data in the repository; every line is made up and passes `NoRealDataTest`.
-> 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md`, finish with `plan-check`, `handoff` (→ tester, with the points "for the tester at the re-check" of section 16.14) and your own ▶ START NEXT AGENT block.
+> 3. Check before starting: section 17 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean, the status is "Rework – developer". If not, stop and report.
+> 4. Your task: **T-28** (tests only: the 151 lines of 17.1 from case 471 on, the new pieces of `OnlySaferTest`, the test of the 13 lines that become sure), **T-29** (the four rows of 17.1 in `SureSigns`, one method for the wing names, ten words in `statement-words.json`), **T-30** (three lines through the server), **T-31** (notes, release note of F-012.1 in the README, registry). **Tests first and red, then the change;** T-28 and T-29 are pushed together.
+> 5. Watch out: V45 stays as it is (deviation 51 is confirmed). The answers "after" of 17.1 were read from the rule and not run: a line the rule cannot meet, or an older line whose state changes, goes back to the architect and is not bent. The only place that gives sureness is the own wing beside a wing word; `B-302 B` and `A-101 A` keep asking. A letter glued behind a wing word (`WINGB`) is a pinned limit, not a case to repair. Never change an `answer` of `tester-match-cases.json`. No measured time, no local path and no real bank data in the repository; every line is made up and passes `NoRealDataTest`.
+> 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md`, finish with `plan-check`, `handoff` (→ tester, with the points "for the tester at the re-check" of 16.14 and 17.5) and your own ▶ START NEXT AGENT block.

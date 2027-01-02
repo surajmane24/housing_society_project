@@ -839,3 +839,66 @@
 > 4. Your task: re-check BUG-1 to BUG-5 and O-1 to O-3, and the regression of the payment form of F-005 → a new section in `04-test-report.md` with PASS or FAIL, committed and pushed on the feature branch.
 > 5. Focus on: your 74 lines and your decision on line 49; the 124 lines of 16.8 read blind; the steps of BUG-3; a bank that pads every reference after ten payments typed by hand. Watch out: deviation 55 is known and with the architect; no real bank data, no local path and no measured time in the repository; every made-up line passes `NoRealDataTest`.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2027-01-02 10:42 — architect → developer
+
+**Feature:** F-012.1 Bank statement upload and payment matching **Stage result:** DONE (deviations 51 to 56 answered; one of them needs a repair)
+**Plan status set to:** Rework – developer
+**Branch:** `feature/F-012.1-bank-statement-payments` **Last commit:** the commit with this note (`F-012.1: design — section 17 …`) **Pushed:** yes
+
+### What I did
+
+- `02-design.md` section 17, documents only. No code and no test changed.
+- **Deviation 55: it must ask (A-19).** Your line was one of a family. I ran the matcher of the product over 150 made-up lines in a throw-away test, deleted again: 68 are matched today and must ask. Among them is a second gap that deviation 55 does not name: a remembered payer who writes `302 B` where B-302 is a flat is matched to his own flat.
+- **Deviation 51: confirmed (A-20).** V45 stays. ADR-020 has a second remark; 16.9 and 16.12 are marked.
+- Deviations 52, 53, 54, 56 and the signs of 189 and 190: confirmed or accepted (17.3).
+- Section 16 corrected in place: 90, 32 and 2 (17.4).
+
+### Self-verification
+
+- Every point of the order has its part: 17.1 (55 and its relatives, with the table of forms), 17.2 (51, five checks), 17.3, 17.4, 17.5 (tasks), 17.6 (questions and risks).
+- ⚠️ The answers "after" of 17.1 are read from the rule, not run (R-28). One "today" (`A-101 ए विंग`) is read in the code.
+- AC-12.1 and AC-5.2 map to T-28 to T-30; no other criterion changes.
+
+### Instructions for developer
+
+1. Read: `02-design.md` section 17 → ADR-020, second remark → this note.
+2. Order: **T-28** (tests only, 68 lines red) → **T-29** (the rule) → **T-30** (through the server) → **T-31** (notes, README, registry). T-28 and T-29 are pushed together.
+3. Reuse: everything is in `SureSigns`. One new method gives the wing names of a wing word; O-3 (`namesAnotherWing`) and U-3 g (`isKnownNumber`) both use it, and `hasWingBehind` gets the exception of W-3 e. `LineTexts`, `LineMatcher`, `FlatWords`, the contract, the database and the texts stay as they are.
+4. Traps:
+   - **One place gives sureness:** the own wing beside a wing word (13 lines). Keep it as narrow as the row says; T-28 (3) tests each of the 13 with another wing.
+   - The number of a live flat is no wing name unless a live flat has it as its wing; else `<p>A WING 302` keeps asking.
+   - A letter glued behind a wing word (`WINGB`) is a pinned limit (L-6), not a case to repair.
+   - The ten new words go into `wingWords` only, not into `labelWords`.
+   - An older line whose state changes, or a line the rule cannot meet, goes back to me.
+   - V45 is not touched.
+
+### Open questions / blockers
+
+- Q41 to Q44: defaults applied → product owner, to review. None blocks.
+- Q12: two anonymous statements → product owner (T-19), as before.
+- F-13 (Minor, `OperatorWarningsIT`) → manager, as the developer reported; not part of this round.
+
+## ▶ START NEXT AGENT
+
+|                     |     |
+| ------------------- | --- |
+| **Next agent**      | `developer` (T-28 to T-31), then `tester` (re-check) |
+| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: deviations 51 to 56 are answered in section 17 of `02-design.md`. The developer checks first that the GitHub run of the last commit of the branch is green |
+| **Command**         | `/next-step F-012.1` (→ developer) |
+| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q34 to Q44, the new ones are Q41 to Q44 (section 17.6) |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-012.1 Bank statement upload and payment matching**, tasks T-28 to T-31 (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `02-design.md`, **section 17** (it goes before 16.4, 16.5, 16.9 and 16.12 where they differ) → `docs/decisions/ADR-020-bank-statements.md` (second remark of 2027-01-02) → the last note in `HANDOFF.md` (architect → developer, 2027-01-02).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. `git fetch origin` and merge `origin/housing_society_1` first if it moved. Never commit to `housing_society_1`.
+> 3. Check before starting: section 17 exists in `02-design.md`, the last GitHub run of the branch is green, the working tree is clean, the status is "Rework – developer". If not, stop and report.
+> 4. Your task: **T-28** (tests only: the 151 lines of 17.1 from case 471 on, the new pieces of `OnlySaferTest`, the test of the 13 lines that become sure), **T-29** (the four rows of 17.1 in `SureSigns`, one method for the wing names, ten words in `statement-words.json`), **T-30** (three lines through the server), **T-31** (notes, release note of F-012.1 in the README, registry). **Tests first and red, then the change;** T-28 and T-29 are pushed together.
+> 5. Watch out: V45 stays as it is (deviation 51 is confirmed). The answers "after" of 17.1 were read from the rule and not run: a line the rule cannot meet, or an older line whose state changes, goes back to the architect and is not bent. The only place that gives sureness is the own wing beside a wing word; `B-302 B` and `A-101 A` keep asking. A letter glued behind a wing word (`WINGB`) is a pinned limit, not a case to repair. Never change an `answer` of `tester-match-cases.json`. No measured time, no local path and no real bank data in the repository; every line is made up and passes `NoRealDataTest`.
+> 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md`, finish with `plan-check`, `handoff` (→ tester, with the points "for the tester at the re-check" of 16.14 and 17.5) and your own ▶ START NEXT AGENT block.
