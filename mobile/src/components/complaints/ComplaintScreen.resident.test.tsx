@@ -403,7 +403,8 @@ describe('comments of the raiser on the phone (F-009 AC-10.1, 10.2)', () => {
     await press('comment-send');
     expect(await screen.findByText('This complaint is closed.')).toBeTruthy();
     expect(screen.getByTestId('comment-text').props.value).toBe('One more thing');
-    expect(off('comment-send')).toBe(true);
+    // the message stands there from the refused send on; the box closes with the complaint that is read again after it
+    await waitFor(() => expect(off('comment-send')).toBe(true));
   });
 
   it('keeps the key for a second try after a lost answer', async () => {
