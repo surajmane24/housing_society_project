@@ -1,6 +1,6 @@
 # F-012.1 Bank statement upload and payment matching: Developer notes
 
-**Author:** developer · **Date:** 2027-01-01 · **Round:** 1, part 1 (B-143, B-146, T-0 to T-6); part 2a (T-6a to T-12) from section 11 on; rework after the test report (T-22 to T-27) from section 38 on; a text that names another wing (T-28 to T-31) from section 47 on
+**Author:** developer · **Date:** 2027-01-01 · **Round:** 1, part 1 (B-143, B-146, T-0 to T-6); part 2a (T-6a to T-12) from section 11 on; rework after the test report (T-22 to T-27) from section 38 on; a text that names another wing (T-28 to T-31) from section 47 on; the wing rule turned round (T-32 to T-35) from section 54 on
 
 The design was approved by the product owner on 2027-01-01, with four choices: a remembered UPI ID is a sure sign and a remembered name only a hint; "received from" is the main owner of the flat; the amount alone is a hint only when at most 3 flats owe it; every recorded payment sends the usual message. The defaults of Q1 to Q20 are used; they were not approved one by one.
 
@@ -768,3 +768,85 @@ Nothing was switched off or made weaker.
 | The other criteria | unchanged | sections 29 and 46 |
 
 **Self-check list:** (1) Every viewer: no address, right or field is new. (2) Traps of the handoff note: one place gives sureness (point 57), `WINGB` stays a limit, `labelWords` and V45 untouched. (3) Deviations: section 51. (4) Inputs: hostile and very long texts, letters of other scripts, signs in every place. (5) Screens: none changed. (6) Nothing weakened: section 50. (7) Clean push: section 52.
+
+## 54. What T-32 to T-35 built (design section 18)
+
+| Task | What | Where |
+|---|---|---|
+| T-32 | Tests only, red first: 86 new cases, 622 to 707. Section 18.2 lists 100 lines; 16 were cases already and are not written twice; `GREEN TOWER A-101` (L-7 b) and `C-5 C WING` (deviation 60), which the architect had only read, are two more. The answers of 586, 593, 527 and 528 as 18.2 says. In `OnlySaferTest` the loop over signs, a test of what ends the way, eight new pieces, the two lines that become sure with every other wing, eleven more texts for the time | `37c00017` |
+| T-33 | In `SureSigns`: O-4 (a wing word must be explained), the new O-2 (the neighbour of the own number, the letter glued to it), and `mayStandBetween`, the one method for "beside". The constant with the signs and the second way over "at most one sign" are gone. Nothing else of the product changed | `64179f54` |
+| T-34 | `StatementSureSignIT.aWingWordThatIsNotExplainedIsNotTicked`: `WING, B A-301`, `A-301 TOWER TWO` and `302,B` of a remembered payer between four sure lines; one press records only the four | `f184a2aa` |
+| T-35 | These sections, the registry row of `SureSigns`, plan, handoff | |
+
+Not touched: `statement-words.json`, `LineTexts`, `LineMatcher`, `FlatWords`, V45, every address, field, text and screen, and `tester-match-cases.json`. B-149 is not built.
+
+## 55. Counts, made with the product
+
+| What | Count |
+|---|---|
+| Lines matched to a wrong flat, all 707 and 74 | **0** |
+| Matched before, ask now | 46: 44 of the 86 new lines, and 586 and 593 |
+| **Asked before, sure now** | **2, exactly the two the design names:** `B-302 B, WING` and `TOWER, 1 FLAT 1-101` |
+| Older lines (621) whose state changed | **2:** 586 and 593, from "Matched" to "Check" |
+| Older lines whose signs changed, state as before | 2: 527 and 528 also suggest B-302 |
+| The 470 oldest lines, and the 74 of the tester with state, flat, reason and suggestions | nothing changed |
+| AC-12.2 on the older sets | **126 of 135, 93 %, unchanged:** the finding of 16.7 stays |
+| Lines of `match-cases.json` whose answer is "Matched" | 225 of 225 are matched |
+
+The cases 545 to 551 keep their signs, `GREEN TOWER A-101` is matched and `C-5 C WING` asks, as the architect had read from the rule. Every "today" and "after" of 18.2 came out as written.
+
+## 56. Tests, red before and green after
+
+| Test | Before T-33 | After |
+|---|---|---|
+| `LineMatcherSetTest.everyLineGetsTheAnswerThatWasWrittenFirst` | red: 46 lines matched that must ask, 223 of 225 sure lines matched | green |
+| `OnlySaferTest.aPieceBesideASureLineNeverMovesTheMoney` | red | green |
+| `OnlySaferTest.anySignMayStandBetween` (new) | red. More than fifty signs, 22 of them outside ASCII, every pair of them and as many runs of three, in 14 texts | green |
+| `OnlySaferTest.aRemovedPieceEndsTheWay` (new) | red | green |
+| `OnlySaferTest.theOwnWingGivesSurenessAndNoOtherDoes` | red for the two lines | green |
+| `OnlySaferTest.noLineThatAskedIsSureNow`, `manyWingWordsAreNotSlow` | green, as they must be | green |
+| `StatementSureSignIT.aWingWordThatIsNotExplainedIsNotTicked` (new) | red: 7 lines matched instead of 4 | green |
+
+## 57. Existing tests that changed, and why
+
+| Test | Change | Why |
+|---|---|---|
+| `match-cases.json` | 86 lines more; four answers (586, 593, 527, 528); the note names them | 18.2 |
+| `OnlySaferTest` | The list of lines matched before has the cases 622 to 704, taken from "Today" in 18.2 and confirmed by the red run; the two lines of the kind `SAME_WING_ANY_SIGN_SURE` are let through | 18.1 gives sureness there, on purpose |
+| `MatchSetCoverageTest` | Nine kinds more, `SAME_WING_ANY_SIGN_SURE` exactly twice | AC-12.3 |
+
+**Two expectations in the new tests were mine and wrong; both were corrected in T-33, after the change.** (1) `302 (A) TOWER TWO`: the own wing stands beside `TOWER`, so it is explained. (2) In texts that the design does not ask for (the mirrors, `302 FLAT B`), `B@WING` is a whole UPI ID and `**302` a masked account; `LineTexts` takes both out before this rule, as before. The loop leaves out only these, checks that it is nothing else, and never leaves out one of the forms of 18.6. Nothing was switched off or made weaker.
+
+## 58. Deviations and points for the next stages
+
+| # | What | For |
+|---|---|---|
+| 61 | A wing can be called like a word of `labelWords` (`SHOP`). "Words of `labelWords` are passed over" would pass over it, and `5 SHOP` of a payer remembered for A-5 would become sure although SHOP-5 exists; it asks today. So a word that is the wing of another flat with this number is not passed over. It only asks more; no line of the sets is one, and no test holds it | **architect, to confirm** |
+| **62** | **Forms that are still matched,** found with 45 own texts after the change; written down, not built, as agreed for this round. Of a remembered payer of A-302 where B-302 exists: (a) a word or number that is no `labelWord` between: `302 DEC 2026 B`, `302 SHARMA B`, `302 DUE B`, `302 TOWERS B`; (b) a second letter behind the own one: `302 A/B`, `302 A B`, and with a label `A-101 WING A/B`; (c) the bank itself writes one of the marks that stand for a removed piece: `302 \| B`; (d) more than one letter glued: `302KB`, `K302B`, `302बी`; (e) a number with a zero in front or glued to a word: `0302 B`, `FLAT302 B`; (f) a picture sign glued between: `302😀B`, `WING😀B A-101` (with spaces it asks); (g) `B@WING` is read as a UPI ID; (h) plural or unknown wing words: `WINGS B A-101`, `AB WING A-101` (L-6, L-7, L-9). **(a) and (b) look the most likely on real statements** | **tester, to judge** |
+| 63 | The price, seen from the other side: `WING FLAT A-101`, `BLOCK MAINT A-101` and `TOWER FLAT NO A-101` ask, because only `NO` or `NUMBER` may stand between a wing word and the own label | tester, with the prices of 18.2 |
+
+## 59. Test results
+
+| Where | What | Result |
+|---|---|---|
+| Local | all tests of `com.hsp.statement.matching`: 138; `GuardRailRulesTest` and `RequestListRulesTest`: 45 | green |
+| Local | `StatementSureSignIT`: 3 | green |
+| GitHub | the run of the last commit of the branch, ten jobs, with `StatementSpeedIT` and the full suites | the number stands in the report of the stage; a document cannot name its own run |
+
+**Not run:** the full suites and `StatementSpeedIT` locally (GitHub runs them); the screens, because no text, field or screen changed; a real statement (Q12, T-19).
+
+## 60. Self-verification of T-32 to T-35
+
+| ID | Status | Evidence |
+|---|---|---|
+| T-32 | ✅ | cases 622 to 707, `OnlySaferTest`, `MatchSetCoverageTest`, section 56 |
+| T-33 (A-21) | ✅ with point 61 | `LineMatcherSetTest`, `OnlySaferTest`, `TesterLinesTest` |
+| T-34 | ✅ | `StatementSureSignIT` |
+| T-35 | ✅ | registry, this part |
+| AC-5.2, AC-5.3 | ✅ | the sets, `StatementSureSignIT` |
+| AC-12.1 | ⚠️ 0 of 781 made-up lines go to a wrong flat; the forms of point 62 and the limits L-1 to L-10 stay | section 55 |
+| AC-12.2 | ⚠️ 93 %, the finding of 16.7 | section 55 |
+| AC-12.3, AC-12.4 | ✅ | `MatchSetCoverageTest`, `NoRealDataTest` |
+| The other criteria | unchanged | sections 29, 46 and 53 |
+
+**Self-check list:** (1) Every viewer: no address, right or field is new. (2) Traps of the handoff note: a label explains only on its right (`WING A-101`, `A-101 WING`), cases 545 to 551 unchanged, limits pinned (cases of the kind `WING_LIMIT_LEFT`), no new word. (3) Deviations: section 58. (4) Inputs: signs of other scripts, runs of signs, very long texts. (5) Screens: none changed. (6) Nothing weakened: section 57. (7) Clean push: section 59.

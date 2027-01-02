@@ -1026,3 +1026,71 @@
 > 4. Your task: **T-32** (tests only: the lines of 18.2 from case 622 on, the four older answers of 18.2, the loop over signs in `OnlySaferTest`, the two lines that become sure, the time), **T-33** (O-4 and the new O-2 in `SureSigns`, one method for "may stand between"), **T-34** (three lines through the server), **T-35** (notes, registry). **Tests first and red, then the change;** T-32 and T-33 are pushed together.
 > 5. Watch out: a label of F explains a wing word only on its right (`WING A-101` sure, `A-101 WING` asks). The cases 545 to 551 keep their answers: the wing of another flat beside the own number adds `FLAT_NUMBER` for that flat and nothing else. The limits of 18.4 (`BLCK B`, `BLOCKNO B`, `WINGB`, `B A-101`, `EAST WING WEST-7`, `2ND TOWER A-101`) are pinned, not repaired; no list of misspellings and no new word in `statement-words.json`. B-149 is not built. A line the rule cannot meet, or an older line whose state changes beside 586 and 593, goes back to the architect. Never change an `answer` of `tester-match-cases.json`. No measured time, no local path and no real bank data in the repository; every line is made up and passes `NoRealDataTest`.
 > 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md`, finish with `plan-check`, `handoff` (→ tester, with the points "for the tester at the re-check" of 16.14, 17.5 and 18.6) and your own ▶ START NEXT AGENT block.
+
+## 2027-01-02 12:21 — developer → tester
+
+**Feature:** F-012.1 Bank statement upload and payment matching **Stage result:** DONE WITH ISSUES (point 61 for the architect to confirm, point 62 for the tester to judge; neither blocks the re-check)
+**Plan status set to:** Dev done
+**Branch:** `feature/F-012.1-bank-statement-payments` **Last commit:** the commit with this note (`F-012.1: dev — T-35 …`) **Pushed:** yes
+
+### What I did
+
+- T-32 to T-35 of `02-design.md` section 18: a wing word asks unless the own wing stands beside it or the own label on its right; another letter beside the own number of a remembered payer asks; no list of signs any more.
+- 86 made-up lines (cases 622 to 707) and a loop over signs written first and red, then the change in `SureSigns` only.
+- Counted with the product: 0 of 781 lines go to a wrong flat; 46 lines that were matched ask; 2 that asked are sure, exactly those of the design; of the older lines only 586 and 593 changed their state; your 74 lines are unchanged in every detail; AC-12.2 stays at 126 of 135 (93 %).
+- Through the server: 7 lines were ticked before the change, 4 after, and one press records only these 4.
+
+### Self-verification
+
+- T-32 to T-35: 4 of 4, `03-dev-notes.md` sections 54 to 60.
+- ⚠️ AC-12.1: made-up lines only, and the forms of point 62 are still matched. ⚠️ AC-12.2: 93 %, the finding of 16.7.
+
+### Instructions for tester
+
+1. Read: `02-design.md` sections 16, 17 and 18 (18 goes before 17.1) → `03-dev-notes.md` sections 38 to 60 → this note.
+2. The re-check, all points of 16.14, 17.5 and 18.6 in one list:
+   1. Your 74 lines without the field `defect`; line 49 (16.7: change your answer or report it).
+   2. The 124 lines of 16.8 (cases 328 to 451), read blind.
+   3. BUG-3: its steps, the payment form of F-005, and a statement of a bank that pads every reference, recorded after ten payments were typed by hand.
+   4. BUG-1, BUG-2, BUG-4 and BUG-5 through the server.
+   5. The cases 471 to 621 read blind, first the 13 that become sure (600 to 612).
+   6. The cases from 622 on read blind, first the two that become sure (kind `SAME_WING_ANY_SIGN_SURE`: `B-302 B, WING`, `TOWER, 1 FLAT 1-101`).
+   7. Own forms of a wing, with signs and words that sections 17 and 18 do not use.
+   8. The prices of 18.2 (`TOWER VIEW`, `BUILDING FUND`, `302 K`) and point 63, judged as the person who does the ticking.
+3. Judge point 62 of the notes with a severity, first `302 DEC 2026 B`, `302 SHARMA B`, `302 A/B` and `302 | B` of a remembered payer of A-302.
+4. Reuse: `MatchSet`, `LineMatcherSetTest.society`, `TesterLinesTest`, `OnlySaferTest` (pieces and signs), `StatementWorld` for the server.
+5. Watch out for:
+   - A label explains a wing word only on its right: `WING A-101` is sure, `A-101 WING` asks.
+   - Section 18 is meant as the last change of this rule: a further rare form goes to the backlog unless it is Critical or Major.
+   - The limits of 18.4 (L-6 to L-10) are pinned on purpose.
+   - The release step of V45: server stopped, backup before.
+   - What I am least sure about: how often real texts ask now (T-19), and point 62 (a) and (b).
+
+### Open questions / blockers
+
+- Point 61 → architect, to confirm.
+- Q21 to Q47: defaults applied → product owner, to review. None blocks.
+- Q12: two anonymous statements → product owner (T-19, also for the limit of Q47).
+- B-149, and F-13 (Minor, `OperatorWarningsIT`) → manager, as before.
+
+## ▶ START NEXT AGENT
+
+|                     |     |
+| ------------------- | --- |
+| **Next agent**      | `tester` (re-check) |
+| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: T-32 to T-35 are built, status "Dev done". The tester checks first that the GitHub run of the last commit of the branch is green |
+| **Command**         | `/next-step F-012.1` (→ tester) |
+| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q21 to Q47 |
+
+**Copy-paste prompt:**
+
+> Use the **tester** agent for **F-012.1 Bank statement upload and payment matching**, re-check after the rework (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` sections 16, 17 and 18 → `03-dev-notes.md` sections 38 to 60 → `04-test-report.md` → the last note in `HANDOFF.md` (developer → tester, 2027-01-02 12:21).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. Never commit to `housing_society_1`.
+> 3. Check before starting: status "Dev done", working tree clean, the last GitHub run of the branch green in ten jobs. If not, stop and report BLOCKED.
+> 4. Your task: check BUG-1 to BUG-5, O-1 to O-3 and the rule for wings again → a new part in `04-test-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: the eight points of the list in the handoff note (16.14, 17.5, 18.6); the lines that become sure first and blind (cases 600 to 612, and the two of the kind `SAME_WING_ANY_SIGN_SURE`); point 62 of the developer notes with a severity. Watch out: a further rare form goes to the backlog unless it is Critical or Major; every line made up and passing `NoRealDataTest`; no local path, no measured time.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
