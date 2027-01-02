@@ -60,4 +60,28 @@ class StatementSureSignIT extends AbstractIntegrationTest {
         assertThat(w.openLines()).isEqualTo(asked.size());
         w.booksAreRight();
     }
+
+    /** Design 17.1: the text names another wing beside the label or beside a remembered payer, in a form nobody had listed. */
+    @Test
+    void aTextThatNamesAnotherWingIsNotTicked() throws Exception {
+        String payer = "UPI/CR/634300000%d/SUNITA/ABCD/sunita@bank/";
+        String first = w.upload(csv("02/12/2026|" + payer.formatted(301) + "A-302|WING000001|90.00"));
+        assertThat(w.record(first).get("recordedPayments").asInt()).as("sunita@bank pays for A-302 from now on").isEqualTo(1);
+
+        List<String> sure = List.of("MAINT A-WING A-301", payer.formatted(302) + "302 A-WING", payer.formatted(303) + "DEC", "B-302 B WING");
+        List<String> asked = List.of("B-WING A-301", payer.formatted(304) + "302 B-WING", payer.formatted(305) + "302 B");
+        List<String> all = java.util.stream.Stream.concat(asked.stream(), sure.stream()).toList();
+        String st = w.upload(csv(IntStream.range(0, all.size()).mapToObj(i -> "03/12/2026|" + all.get(i) + "|WING0000" + (10 + i) + "|" + (100 + i) + ".00").toArray(String[]::new)));
+        assertThat(w.match(st).get("counts").get("matched").asInt()).isEqualTo(sure.size());
+        Map<Integer, JsonNode> lines = w.lines(st);
+        assertThat(lines.values().stream().filter(l -> l.get("state").asString().equals("MATCHED")).map(l -> l.get("bankText").asString())).containsExactlyInAnyOrderElementsOf(sure);
+        assertThat(w.summary(st).get("payments").asInt()).isEqualTo(sure.size());
+        assertThat(lines.values().stream().filter(l -> l.get("bankText").asString().equals("B-WING A-301")).findFirst().orElseThrow().get("suggestions").toString()).contains("TEXT_NOT_CLEAR");
+
+        assertThat(w.record(st).get("recordedPayments").asInt()).isEqualTo(sure.size());
+        assertThat(w.owner.queryForList("select flat_label || ' ' || amount from payment where society_id = ? order by amount", String.class, w.society()))
+                .containsExactly("A-302 90.00", "A-301 103.00", "A-302 104.00", "A-302 105.00", "B-302 106.00");
+        assertThat(w.openLines()).isEqualTo(asked.size());
+        w.booksAreRight();
+    }
 }
