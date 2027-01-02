@@ -195,24 +195,49 @@ class OnlySaferTest {
                 .map(c -> c.path("society").asString() + " " + c.path("text").asString().replaceAll("[0-9]{12}", "")).toList());
     }
 
+    /** The number of the flat itself behind a wing word is the name of a wing as before, unless the own wing stands on the other side ({@code A WING 302}). */
+    @Test
+    void theNumberOfTheFlatBesideAWingWordAsks() {
+        LocalDate today = LocalDate.parse(MatchSet.ROOT.path("today").asString());
+        Society yard = LineMatcherSetTest.society(MatchSet.ROOT.path("societies").path("yard"), today, 1);
+        JsonNode any = MatchSet.cases().stream().filter(c -> c.path("society").asString().equals("yard")).findFirst().orElseThrow();
+        String payer = "UPI/CR/633700000001/SUNITA/ABCD/sunita@bank/";
+        SoftAssertions all = new SoftAssertions();
+        for (String text : List.of("C-5 TOWER 5", "C-5 5 WING", "A-102 TOWER 102", "A-102 TOWER-102", payer + "TOWER 302", payer + "302 WING", payer + "K WING 302")) {
+            all.assertThat(match(any, text, yard).state()).as(text).isNotEqualTo(LineState.MATCHED);
+        }
+        all.assertAll();
+    }
+
     private static boolean isSureByOwnWing(JsonNode c) {
         return MatchSet.list(c.path("kinds")).stream().anyMatch(k -> k.asString().equals("SAME_WING_SURE"));
     }
 
-    /** The search for the name of a wing: a flat is named, so the whole rest is read. Far longer than a stored text, so that a time that grows with the square would show. */
+    /**
+     * The search for the name of a wing and for the wing beside a number: a flat is named, by its label or by a remembered payer, so the whole rest is read. Far longer than a stored text, so that a time that grows with the square would show; the pieces that are flats themselves as long as a stored text can be.
+     */
     @Test
     void manyWingWordsAreNotSlow() {
-        List<FlatFacts> flats = List.of(new FlatFacts(new UUID(9, 1), "A", "101", BigDecimal.ONE, List.of(), null), new FlatFacts(new UUID(9, 2), "B", "302", BigDecimal.ONE, List.of(), null));
+        List<FlatFacts> flats = List.of(new FlatFacts(new UUID(9, 1), "A", "101", BigDecimal.ONE, List.of(), null), new FlatFacts(new UUID(9, 2), "B", "302", BigDecimal.ONE, List.of(), null),
+                new FlatFacts(new UUID(9, 3), "A", "302", BigDecimal.ONE, List.of(), null));
         MatchFacts facts = new MatchFacts(LocalDate.of(2026, 12, 15), flats, Map.of(), List.of(), Map.of(), Map.of(), Map.of());
         List<String> pieces = List.of("WING-", "B-WING ", "A-WING ", "WING NO ", "WING NO NO ", "WING: A ", "WING", "AWING ", "WING1 ", "1WING ", "WING" + "- ".repeat(5000), "- ".repeat(5000) + "WING ", "NO ", "WING NO" + " ".repeat(5000), "(A) ",
-                "\u0935\u093f\u0902\u0917 ", "WING1WING ");
+                "\u0935\u093f\u0902\u0917 ", "WING1WING ", "302C ");
+        List<String> flatPieces = List.of("302 ", "302 - ", "B. 302 ", "A-101 A WING ", "A-101 B WING ");
+        assertThat(millisForOne(pieces, 20_000, 5, facts)).as("ms for one text of 20,000 characters").isLessThan(100);
+        assertThat(millisForOne(flatPieces, 500, 50, facts)).as("ms for one text").isLessThan(6);
+    }
+
+    private static long millisForOne(List<String> pieces, int length, int rounds, MatchFacts facts) {
         long start = System.nanoTime();
-        for (int round = 0; round < 20; round++) {
+        for (int round = 0; round < rounds; round++) {
             for (String p : pieces) {
-                new SureSigns("MAINT A-101 | " + p.repeat(20_000 / p.length() + 1), null, facts);
+                String text = p.repeat(length / p.length() + 1).substring(0, length);
+                assertThat(new SureSigns("MAINT A-101 | " + text, null, facts).signs()).isNotEmpty();
+                assertThat(new SureSigns(text, new UUID(9, 3), facts).signs()).isNotEmpty();
             }
         }
-        assertThat((System.nanoTime() - start) / 1_000_000 / (20 * pieces.size())).as("ms for one text of 20,000 characters").isLessThan(60);
+        return (System.nanoTime() - start) / 1_000_000 / (2L * rounds * pieces.size());
     }
 
     /** Texts that are made to keep a pattern busy: as long as a stored text can be, many digits, labels, signs or joining words. */

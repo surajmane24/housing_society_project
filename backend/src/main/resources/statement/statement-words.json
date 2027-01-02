@@ -258,7 +258,17 @@
     "BLDG",
     "BUILDING",
     "TOWER",
-    "PHASE"
+    "PHASE",
+    "BLK",
+    "BLD",
+    "TWR",
+    "IMARAT",
+    "विंग",
+    "ब्लॉक",
+    "बिल्डिंग",
+    "इमारत",
+    "टॉवर",
+    "टावर"
   ],
   "countWords": [
     "MONTH",
