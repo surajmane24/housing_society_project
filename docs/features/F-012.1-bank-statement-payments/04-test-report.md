@@ -175,3 +175,95 @@ Changed, tests only: helpers of `LineMatcherSetTest` are visible in their packag
 > 4. Your task: repair BUG-1, BUG-2 and BUG-3 (Major), and BUG-4 and BUG-5 (Minor) with them → code, tests, `03-dev-notes.md`, committed and pushed.
 > 5. Watch out: in `tester-match-cases.json` remove only the field `defect` of a repaired case, never change an `answer`; no sure line of `match-cases.json` may be lost; cheque numbers keep their zeros; leave O-1 and O-2 alone.
 > 6. Afterwards the **tester** checks these defects again (re-check round). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+# Round 2 (re-check after T-22 to T-35): IN PROGRESS, no verdict yet
+
+**Author:** tester · **Date:** 2027-01-02 · **Commit tested:** `55d325b5` · **State:** the reading and the matching with unit tests are complete. **Everything that needs the real server, a browser or the long suites is not run yet** (R2.6). Until that is done the verdict of round 1 is not replaced.
+
+No Critical or Major defect was found in the part that is done.
+
+## R2.1 The older lines, read again
+
+- **The 15 lines that became sure** (600 to 612, 698, 699), answers written first: **15 of 15 agree.** In each of them only the own wing stands beside the wing word.
+- **Cases 328 to 621 and the two above, all of them, in mixed order without group and expected answer.** 294 compared (466 and 467 were left out, their flat was chosen by hand): **260 agree, 34 do not.** None of the 34 is a flat other than mine; they differ in "sure" or "ask":
+
+| Lines | The set | I | Judgement |
+|---|---|---|---|
+| 328, 336 to 338, 340, 348, 349, 351, 372, 378, 381, 393, 397, 402, 407 to 409, 520, 586, 593, 613, 614 (22) | Check | sure | The price of the rule (N-32, N-33, N-35): a person needs no second look. Safe |
+| 450, 451, 616 to 621 (8) | Matched | ask | The pinned limits L-1, L-3, L-6, L-7. As the design says |
+| 459 | Matched A-101 | not ticked | The other line with this reference was set aside, so it is no payment. The set is right |
+| 469, 470 | Matched B-101 | not ticked | A padded cheque number. 469 is a cheque and is never recorded. 470: O-13 |
+| 572 | Matched B-302 | ask | My mistake, `WING-B` is the own wing |
+
+- **Cases 622 to 707 were not read blind:** I had read section 18.2 of the design, which holds their answers. I read them against the requirements afterwards. What is matched there names the flat, or is a pinned limit (700 to 704).
+
+## R2.2 My own new lines
+
+`tester-match-cases-round-2.json`, 149 lines, answers written before they were run, held by `TesterLinesTest`. Three answers (108, 190, 191) were mine and wrong: a remembered **name** is never a sure sign (N-7). They were corrected from the requirement before the first commit.
+
+| Group | Lines | Result |
+|---|---|---|
+| Lines that try to get a wrong flat or a second record | 79 | 68 held. 10 did not: BUG-6 (1), BUG-7 (2), limit L-3 (7). One more, `FLAT 1/12` where wings are numbers, asks without need (O-11) |
+| The forms of point 62 and wing words that are misspelt | 14 | 13 are matched (BUG-8), 1 asks (`A & B 302`) |
+| Ordinary lines of a month in which a person is sure of the flat | 48 | 40 matched to the right flat, **8 ask without need** |
+| Ordinary lines without a clear flat | 8 | 8 ask, rightly |
+
+**How often HSP asks without need:** 8 of the 48 ordinary lines that name or remember a flat, about one in six. Five hold a number beside the label (`C-304 3 months`, `C-304 12/2026`, `C-304 maint 3500`, `Rs 3500 C-304`, `C-304 Q3 maintenance`), three write the wing apart (`B wing 203`, `203 B wing`, `203-B`). The flat stands first among the suggestions for the five; for the three see O-11. The mix of lines is mine, so the share on a real statement is unknown (T-19).
+
+## R2.3 Point 62, point 61, line 49
+
+**Point 62: every form is Minor, backlog.** What happens is the same each time: the line is ticked before anybody looks, the Treasurer sees the text beside the tick and presses "Record", the amount stands on the payer's own flat until it is reversed.
+
+| Form | How likely in real life | Severity |
+|---|---|---|
+| (a) `302 DEC 2026 B`, `302 SHARMA B`, `302 DUE B`, `302 TOWERS B` | Rare. The payer must be remembered for A-302, pay for B-302 and write the wing away from the number. In `302 SHARMA B` the letter is more likely an initial, and then the match is right | Minor |
+| (b) `302 A/B`, `302 A B`, `A-101 WING A/B` | Rare: one person with the same number in two wings who writes it in this short form. Money for two flats goes to one; "becomes advance" is shown | Minor, the first to repair |
+| (c) `302 \| B` | Very rare sign in a remark | Minor |
+| (d) `302KB`, `K302B`, `302बी` | Very rare | Minor |
+| (e) `0302 B`, `FLAT302 B` | Rare | Minor |
+| (f) a picture sign glued between | Rare; many banks drop such signs (an assumption) | Minor |
+| (g) `B@WING` | Very rare | Minor |
+| (h) `WINGS B A-101`, `AB WING A-101`, and my own `B WNG A-101`, `B BLG A-101` | Rare. Words that real statements show go into `wingWords` (T-19) | Minor |
+
+**Why not Major as in round 1:** BUG-1 and BUG-2 needed one ordinary text of any payer. These need a remembered payer, another flat with the same number in another wing, and an unusual way to write it, all at once; `A-101 WING A/B` and (h) need an unusual text that contradicts its own label. I found no form that is Critical or Major. **The rule for wings can stay as it is.**
+
+**Point 61 now has a test:** a wing called `SHOP`, payer remembered for A-5, `5 SHOP` and `5, SHOP DEC` ask, `5` and `5 ROOM A` stay sure. With the condition taken out of `SureSigns` for a moment both lines were matched to A-5 and the test was red; the file was put back.
+
+**Line 49, `MAINT A-101 + PARKING 12`: my answer stays "sure", and it is no defect.** I gave the same answer again when I read line 328 blind. Since N-32 the requirement says that a number HSP cannot place asks, and C-12 is a flat there. It is counted in the 93 % of AC-12.2, and the field in the file calls it an accepted price.
+
+## R2.4 Defects and observations of round 2
+
+| ID | Severity | What | Steps, expected, actual |
+|---|---|---|---|
+| **BUG-6** | Minor | A reference typed by hand with letters **behind** it is not recognised | Type a UPI payment for A-404 with the reference `633700000805UPI`. Upload a line of the same amount ten days later with `633700000805` and the text `A-404`. Expected: not ticked (AC-4.3, N-36). Actual: Matched, ticked. Within three days of the payment AC-4.5 asks. Line 136 |
+| **BUG-7** | Minor | Words that say "two flats" without naming the second one | `MAINT BOTH FLATS A-101`, `A-101 AND ADJOINING FLAT`. Expected: Check, the text says the money is for more than A-101. Actual: Matched, the whole amount on A-101. The only flat named is the right one, so AC-12.1 is not touched. Lines 76, 77 |
+| **BUG-8** | Minor | The forms of point 62 | R2.3. Lines 198 to 206, 208 to 211 |
+
+All three: backlog, Phase 2, next batch; best together with T-19.
+
+| No. | For | Observation |
+|---|---|---|
+| O-10 | Product owner, T-19 | Months, amounts and dates written as numbers beside a clear label ask. It is the largest part of the questions without need. Safe |
+| O-11 | Architect | `B wing 203`, `203 B wing` and `203-B` suggest A-203, B-203 and C-203 alike, although the text names the wing. Nothing wrong is recorded, but the right flat is not put first. These are common ways to write a flat. In societies with numbers as wings, `FLAT 1/12` asks as well (it can be a date) |
+| O-12 | T-19 | Limit L-3, seen from another side: a code that looks like a label of the society is matched (`INVOICE NO C-304`, `BRANCH B101`, `TENDER C-304 EMD`, `BATCH C304`, `ORDER ID B-203`, and a firm called `B 302 TRADERS`). BR-4 (b) asks for exactly this, so it is no defect. Money that is not from a resident should be looked at before the press |
+| O-13 | Architect | Case 470: a cheque typed by hand, then the same amount as `BY TRF` with the padded cheque number in the reference column, more than three days later, is Matched. Only a line that names itself a cheque is asked for padded numbers. Rare |
+| O-14 | T-19 | The payer's name is read only from texts divided by `/`. In texts divided by `-` no name is remembered, so a payer by NEFT whose text holds no flat is "No match" every month |
+
+## R2.5 Criteria so far
+
+- **AC-12.1:** ⚠️ none of the 707 and 74 older lines goes to a wrong flat; of my 149 new ones those of BUG-8 and O-12 can. Made-up lines only.
+- **AC-12.2: a finding.** 126 of 135 lines with a sure sign are Matched, **93 %, and the requirement expects at least 95 %.** As it says itself, this is no reason to loosen AC-12.1.
+- The table of all 77 criteria is updated when R2.6 is done.
+
+## R2.6 Not run yet
+
+| Point | State |
+|---|---|
+| BUG-1 to BUG-5 and O-1 to O-3 with my own steps through the real server | not run. As unit tests my lines of round 1 all get my answers (line 49 apart) |
+| BUG-3: a bank that pads every reference after ten payments typed by hand; the form of F-005; V45 on a database that already holds payments | not run by me. Tests of the developer exist and were read: `StatementReferenceIT`, `ReferenceKeyIT`, `MigrationStepIT` |
+| Packages statement, billing and people with their integration tests | not run locally; green on GitHub for `55d325b5`, run 53262653762 |
+| Statement screens with the three new texts at 390 and 1280 px in en, hi and mr | not run |
+| `StatementSpeedIT` alone | not run locally; part of the GitHub run |
+| Real statements (T-19), a real phone, a screen reader, a native reader of Hindi and Marathi | not possible here |
