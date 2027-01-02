@@ -149,6 +149,10 @@ Nothing is recorded by itself, and money out is not kept.
   no audit row and no message, and only who may record payments sees them.
 - **How long:** the job `StatementCleanupJob` (04:15 India time) deletes bank text, payer and UPI ID 12 months after the upload, or when the statement is deleted; date, amount, reference and
   receipt stay. A remembered payer is forgotten when he was not used for 24 months or his flat was deleted. **At least one server must run its jobs.** Deleted texts must also leave the backups.
+- **What "Check" means for the treasurer:** HSP ticks a line only when it can say of every part of the bank text what it is. "The bank text holds more that HSP cannot read for sure" means: the
+  flat beside it is a good guess, but something else stands there (a second number, a word, a cut part). Read the text and choose the flat. The same for "money came back": a return or a refund is no
+  payment of a flat. "The reference is almost the same" means: open the receipt first, the money may be in the books already. Zeros in front of a reference make no difference, in a statement and in
+  the payment form.
 - **The key:** HSP recognises a line and a payer by a keyed hash, made with `HSP_AUTH_HASH_KEY`. When that key is changed, lines of an overlapping period are added a second time and remembered
   payers are no longer found. Money that is recorded stays protected by its reference: such a line is "Already recorded" or "Check". Change the key only when you must, and tell the treasurer.
 - **Another reference column:** the same happens for the rows of an overlapping period when the treasurer chooses another column for the reference. "0 lines were already known" for a period
@@ -562,7 +566,7 @@ The approval of expenses by a second person is Off until the society switches it
 
 1. V34 deletes people without any membership, whom no screen could show. It stops and changes nothing when other rows still refer to such a person.
 2. V35 adds the counters of the request limits, see [Limits for heavy requests](#limits-for-heavy-requests-b-004).
-3. V41 (complaints) and V42 (flat labels in natural order, 2 before 10) write tables anew, so **the server is stopped while the step `migrate` runs**. V42 took 20 seconds for about 360,000 bills and payments on a laptop. From about one million bills and payments on plan a longer stop, and have free disk of at least the size of the database.
+3. V41 (complaints) and V42 (flat labels in natural order, 2 before 10) write tables anew, so **the server is stopped while the step `migrate` runs**. V42 took 20 seconds for about 360,000 bills and payments on a laptop. From about one million bills and payments on plan a longer stop, and have free disk of at least the size of the database. V45 (F-012.1, how references are compared) writes the table of the payments anew in the same way.
 
 ## First society and first login (F-002)
 

@@ -1,6 +1,6 @@
 # F-012.1 Bank statement upload and payment matching: Developer notes
 
-**Author:** developer · **Date:** 2027-01-01 · **Round:** 1, part 1 (B-143, B-146, T-0 to T-6); part 2a (T-6a to T-12) from section 11 on
+**Author:** developer · **Date:** 2027-01-01 · **Round:** 1, part 1 (B-143, B-146, T-0 to T-6); part 2a (T-6a to T-12) from section 11 on; rework after the test report (T-22 to T-27) from section 38 on
 
 The design was approved by the product owner on 2027-01-01, with four choices: a remembered UPI ID is a sure sign and a remembered name only a hint; "received from" is the main owner of the flat; the amount alone is a hint only when at most 3 flats owe it; every recorded payment sends the usual message. The defaults of Q1 to Q20 are used; they were not approved one by one.
 
@@ -469,6 +469,12 @@ Design: `02-design.md` section 15. Two commits (T-20 `5024bf65`, T-21 `02abf365`
 
 - [x] T-20 a reversal takes the lock of the statement lines before the billing lock (A-11)
 - [x] T-21 the cheque form is filled inside the tab, no address fills it (A-12); the sentence "keep this page open"
+- [x] T-22 tests first: eight changed answers, 124 new lines, references, kinds, two property tests (rework of 2027-01-02, from section 38 on)
+- [x] T-23 the turned-round rule for a sure sign (BUG-1, BUG-2, BUG-5, O-1 to O-3)
+- [x] T-24 the first kind word decides (BUG-4)
+- [x] T-25 references through a key, V45, the form of F-005 (BUG-3)
+- [x] T-26 three values of the contract, three texts in three languages
+- [x] T-27 notes, registry, README
 - [ ] T-19 waits for two anonymous statements (Q12)
 
 ## 30. What each task built
@@ -560,3 +566,118 @@ In Chrome, own server, made-up data, **1280 and 390 px, in en, hi and mr:** the 
 | The other criteria | unchanged | section 29 |
 
 **Self-check list:** (1) Every viewer: no address, no right and no field changed; the right is asked again after both locks. (2) Trap list: order of the locks (section 31), the second call stays, one read of the entry also when React runs an effect twice. (3) Deviations 45 to 50: none against the permission table. (4) Inputs: `1e2`, negative, too many decimals, empty, HTML, a number instead of a text, "all". (5) Screens: section 35. (6) Nothing weakened: section 33. (7) Clean push: see the report of this stage.
+
+# Rework of 2027-01-02: T-22 to T-27 (BUG-1 to BUG-5)
+
+## 38. What each task built
+
+| Task | What | Where |
+|---|---|---|
+| T-22 | Tests only, red first. `match-cases.json` has 451 lines: eight answers changed as 16.7 says, 124 new lines of 16.8 with their answers written by hand, two new made-up societies. `ReferenceKeyTest`, `OnlySaferTest` (two property tests), kinds and pieces of 16.3 in `LineTextsTest` | `f2c88c0f` |
+| T-23 | The whole rule for a sure sign in one class, `SureSigns`: is the label whole (16.4), is the rest of the text explained (16.5). `FlatWords` only finds now; `addedTo`, `inFrontOf`, `isInitial` and the lists they used are gone. Words are data in `statement-words.json`. A bill that is named only by its last part is looked up (`BillQueryService.flatsOfLiveBillsInAnyYear`) | `3431d708` |
+| T-24 | The first word on `cheque`, `cash` or `electronic` gives the kind | `5aba6d64` |
+| T-25 | `ReferenceKey` and `hsp_reference_key` (V45), used at every place of the table in 16.9; rows 1a, 1d, 1d′ and 1g; `REFERENCE_ALIKE`; the question of the payment form (F-005). 19 new lines in `match-cases.json` (470 now) | `e4af025d` |
+| T-26 | `TEXT_NOT_CLEAR`, `MONEY_BACK`, `REFERENCE_ALIKE` in contract, client and three languages | `ca2d92cc` |
+
+## 39. Counts, made with the product
+
+"Sure" means Matched by HSP's own answer. The old numbers come from the code of `c631f267`, the new ones from this code; both read every line of both sets.
+
+| Set | Sure before | Sure after | What changed |
+|---|---|---|---|
+| The 327 older lines of `match-cases.json` | 115 | 107 | The eight of 16.7: 22, 47, 156, 158, 305, 307, 324, 326 |
+| The 74 lines of the tester | 40 | 19 | 20 of his "M" lines were sure, 19 are (49 is the one of 16.7). The 20 others ask now: 20, 32 to 37, 39, 40, 41, 45, 46, 53, 63, 66, 67, 70 to 73. His lines 65 and 66 are "Already recorded", 67 is "Check" |
+| The 124 new lines | 110 | 34 | **76 of the 90 lines that must ask were wrongly sure in the old code.** All ask now |
+| Matched to a wrong flat, all 470 and 74 lines | | **0** | |
+| Lines that asked and are sure now | | **0** | |
+
+The counts of the design are right, except the split of the 124 lines: 90 must ask, 32 are sure and 2 are the pinned limits (the design says 88, 34 and 2). **AC-12.2 stays at 126 of 135, 93 %,** the finding of 16.7. No older line changed its state outside the table. Signs changed on two lines that stay "Check": 189 and 190.
+
+## 40. Tests, red before and green after
+
+| Test | Before the change | After |
+|---|---|---|
+| `LineMatcherSetTest` with the new lines | red | green |
+| `OnlySaferTest`: 32 pieces beside every sure line of both sets | red, many thousand texts stayed sure | green |
+| `OnlySaferTest`: a line that is sure now was sure before; hostile texts | green, as it must be | green |
+| `LineTextsTest`, kinds and pieces | 20 of 106 red | green |
+| `LineMatcherTest`, labels at their borders and at the cut | 2 red | green |
+| `ReferenceKeyTest` | 8 of 15 red | green |
+| `StatementSureSignIT` (BUG-1, BUG-2, BUG-5, O-2 through the server) | written with the change, not seen red; the same texts are red in the sets above | green |
+| `StatementReferenceIT` (BUG-3 through the server) | 6 of 7 red. The seventh, a bank that pads every reference, was green because the payments were near; it was made harder (typed two weeks earlier) and then only run with the new code | green |
+| `ReferenceKeyIT` (SQL and Java, the form of F-005) | 3 of 3 red | green |
+| `MigrationStepIT.referencesFromBeforeV45GetTheirKey` | written with V45 | green |
+| `StatementScreen.test.tsx`, two signs and the hint | 3 red without the texts | green |
+
+**Slow patterns:** `OnlySaferTest` and `LineTextsTest` read texts of the full length made of digits, labels, signs, joining words and half UPI IDs; each has to answer in a few milliseconds.
+
+## 41. Existing tests that changed, and why
+
+| Test | Change | Why |
+|---|---|---|
+| `LineMatcherTest.labelsAtTheBorder` | Three lists now: matched, asked, nothing | The rule of 13 and 14 that it held is withdrawn (16.4, 16.5) |
+| `StatementMoneyTesterIT`, `StatementSpeedIT`, `bank-statements-tester.spec.ts` | The made-up texts of their many sure lines hold no running number any more (`A-302 PART 7`, `OWNER 7/S-7`) | A number HSP cannot place asks (U-3). The tests are about recording, locks and time and need sure lines; their checks and limits are as before |
+| `OnlySaferTest` (new in T-22, changed in T-23) | Two of its expectations were mine and wrong: `12` behind a day and a month is a year, and a remembered payer who writes the number of his own flat names nobody else (16.5 O-2) | The rule was not bent: both are in the design |
+| `MigrationStepIT.labelsFromBeforeV42GetTheirOrder` | Leaves the new made column out when it compares the rows | V45 adds it |
+| `HealthAndFlywayIT` | V45 in the list | |
+| Three expected lists of signs of T-22 (47, 190, 369) | 47 also has `NAME`, 190 also names B-102, 369 has three flats with that number | I had written them wrongly; 16.6 gives the other weak signs. State and flat are as the design says |
+| `ComplaintScreen.resident.test.tsx` (phone, F-009) | Waits until the button is closed | Finding F-12 |
+
+Nothing was switched off or made weaker.
+
+## 42. Deviations and points for the next stages
+
+| # | What | For |
+|---|---|---|
+| **51** | **V45 has a stored generated column `reference_key` on `payment` and on `statement_line`; 16.9 says "no column".** An index over the function alone is not used: under row level security PostgreSQL uses an own function in an index only when it is marked leakproof, which needs a superuser. Every question would read all payments of the society. The column follows V42 (`flat_label_sort`); no stored value changes and no code fills it. The other way would be functions that go round row level security; that widens a protected list, so I did not take it. The three indexes on the whole reference are dropped, nothing uses them any more | **architect, to confirm** |
+| 52 | P-4 taken word for word would remove a short rest (`5` of `000005`) from other numbers and could make a line sure. The form without zeros is removed only when six or more characters are left | architect, to see |
+| 53 | A sign that is on no list (`"`, `*`, `&`, `)`) directly in front of a short label asks | architect, to see |
+| 54 | U-3 and U-5 also count pieces of the label of another flat, so `TEXT_NOT_CLEAR` may stand beside two suggested flats. No state depends on it | – |
+| 55 | **Possible gap, not built:** O-3 knows only blanks or one dot between a letter and the word "wing". `B-WING A-101`, and `302 B-WING` behind a remembered payer, stay Matched. Of two places the text may name, the money goes to the one written as a label, or to the remembered flat | **architect, to decide** |
+| 56 | T-26 is a commit of its own, as 16.14 orders it, so the contract follows T-23 and T-25 in the next commit. They were pushed together | – |
+
+**F-11:** see 51. **F-12 (Manager, Minor):** the GitHub run of the commit before this stage (53229408966, documents only) was red in one phone test of F-009, "closed meanwhile". The message comes with the refused send, the button closes with the complaint that is read again after it, and the test looked at the button without waiting. Repaired in the test (`90db4d96`); the red moment could not be produced again on purpose, the cause is read from the code. The product is right.
+
+**F-13 (Manager, Minor; not from this stage, not repaired):** `OperatorWarningsIT.aComplaintThatFailsInEveryRunIsToldOnceADayAndWhenItEnds` is red when all integration tests run one after the other on one database. It plays one day in steps of five minutes, and the clock of the tests goes on with the real time as well. With the more than 3,000 societies that the earlier classes leave behind, each step takes seconds, so the day is over a few steps too early and the second mail comes before the test expects it (after 297 runs, not 300). Alone, on an empty database, all 6 tests are green, and so they are on GitHub, which divides the classes. The product is right; the test needs a clock that stands still between two steps. This stage changes nothing in complaints or warnings.
+
+## 43. V45 and the real server
+
+- **V45 on a filled database** (`MigrationStepIT.referencesFromBeforeV45GetTheirKey`): a database of V44 with about 20,000 payments and 10,000 lines, among them the 34 made-up references of `ReferenceKeyTest`, is migrated by an owner without superuser rights. Every row gets the key that Java gives, and no other value changes. The application starts on it, and for its own role, with row level security on, the database uses both new indexes without any help.
+- **BUG-1, BUG-2, BUG-4, BUG-5, O-2 and BUG-3 once more on an own running server** with the built web app: 14 lines uploaded, three payments typed by hand before. Three sure lines were ticked, one press recorded exactly these three. Nothing of the others was recorded: a cut UPI ID gives "No match", a second number, a second bill and a return ask, the reference with zeros is "Already recorded" (typed the day before) or "Check" (typed earlier), the one with another prefix asks.
+- The same run showed deviation 55: `B-WING A-301` was matched and recorded for A-301.
+
+## 44. Screens looked at
+
+S-65, tab "Check", in Chrome at **1280 and 390 px, in en, hi and mr:** a line with one suggested flat shows "cannot read for sure" or "money came back" as its reason, a line with a receipt shows "almost the same". Nothing is cut and nothing is wider than the window. The Hindi and Marathi texts are drafts; for the reader of the texts (B-024): the Marathi ones say "मजकूर" for the bank text, the older texts of the same screen say "तपशील".
+
+## 45. Test results
+
+| Where | What | Result |
+|---|---|---|
+| Local | all backend unit tests, 2,249 | green |
+| Local | all integration tests without `StatementSpeedIT`, one after the other on one database: 2,685 | **2,682 green, 2 skipped as before (`ClamAvScannerIT`, one of `PeopleTesterIT`), 1 red: `OperatorWarningsIT`, see F-13** |
+| Local, with nothing beside it | `StatementSpeedIT`, twice, the second time to read its figures | green, inside every limit |
+| Local, front-end | shared 1,356, web 852, mobile 487; lint, types, format | green |
+| Local, browser | `bank-statements`, `bank-statements-tester`, `payments`: 13 of 13 | green |
+| GitHub | run 53239659436 of the last code commit (`ca2d92cc`), ten jobs | green |
+
+**Not run:** the other browser tests locally (GitHub runs them); a real statement (Q12, T-19); V45 on a database of a million payments; another browser, a screen reader, a real phone.
+
+## 46. Self-verification of T-22 to T-27
+
+| ID | Status | Evidence |
+|---|---|---|
+| T-22 | ✅ | `f2c88c0f`, section 40 |
+| T-23: BUG-1, BUG-2, BUG-5, O-1 to O-3 | ✅ | `LineMatcherSetTest`, `OnlySaferTest`, `TesterLinesTest`, `StatementSureSignIT`, section 43 |
+| T-24: BUG-4 | ✅ | `LineTextsTest`, `TesterLinesTest` line 60 |
+| T-25: BUG-3 | ⚠️ built and tested; deviation 51 waits for the architect | `StatementReferenceIT`, `ReferenceKeyIT`, `ReferenceKeyTest`, `MigrationStepIT` |
+| T-26 | ✅ | `StatementScreen.test.tsx`, section 44 |
+| T-27 | ✅ | this part, registry, README |
+| AC-4.3, AC-4.4, AC-4.6, AC-4.7 | ✅ | `StatementReferenceIT`, lines 452 to 470 |
+| AC-5.3, AC-5.6, AC-6.5 | ✅ | the sets, `StatementSureSignIT`, `StatementScreen.test.tsx` |
+| AC-12.1 | ⚠️ 0 of 544 made-up lines go to a wrong flat; deviation 55 and the limits of 16.13 stay | section 39 |
+| AC-12.2 | ⚠️ 93 %, the finding of 16.7 | section 39 |
+| AC-12.3 | ✅ | `MatchSetCoverageTest` |
+| The other criteria | unchanged | section 29 |
+
+**Self-check list:** (1) Every viewer: no address, right or field is new; only three more values. The question of the payment form shows what it showed before, to the same people. (2) Traps of the handoff note: the answers of the tester are untouched (compared by a script), nothing stored is rewritten, `LineKeys` is not touched, cheque numbers keep their zeros (`StatementReferenceIT.aPaddedChequeNumberAsks`), `billing` does not use `statement` (build rule). (3) Deviations 51 and 55 go to the architect. (4) Inputs: hostile and very long texts, zeros only, 35 characters, no digits. (5) Screens: section 44. (6) Nothing weakened: section 41. (7) Clean push: run 53239659436 green; the commit after it holds documents only.

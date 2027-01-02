@@ -780,3 +780,62 @@
 > 4. Your task: **T-22** (tests only: the eight changed answers, the 124 new lines, the tests of `ReferenceKey` and of the kind, the two property tests), **T-23** (the rule of 16.2 to 16.6), **T-24** (the kind of a line), **T-25** (references, V45, the form of F-005), **T-26** (three enum values and three texts), **T-27** (notes, registry, README). **Tests first and red, then the change;** T-22 and T-23 are pushed together.
 > 5. Watch out: in `tester-match-cases.json` never change an `answer`; remove only the field `defect` of a repaired case, and give line 49 the field of section 16.7. An expected answer of `match-cases.json` changes only as the table of 16.7 says; a line whose state would change and that is not in that table, or a case the rule cannot meet, goes back to the architect. Nothing that is stored is rewritten: references keep their zeros, `LineKeys` is not touched, cheque numbers are never compared through the key. "Alike" never says "Already recorded". `billing` must not depend on `statement`. No measured time, no local path and no real bank data in the repository; every line is made up and passes `NoRealDataTest`.
 > 6. Add sections to `03-dev-notes.md`, update `docs/FEATURE_REGISTRY.md`, finish with `plan-check`, `handoff` (→ tester, with the points "for the tester at the re-check" of section 16.14) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2027-01-02 10:11 — developer → tester
+
+**Feature:** F-012.1 Bank statement upload and payment matching **Stage result:** DONE WITH ISSUES (two points for the architect, none stops the re-check)
+**Plan status set to:** Dev done
+**Branch:** `feature/F-012.1-bank-statement-payments` **Last commit:** the commit with this note (`F-012.1: dev — T-27 …`) **Pushed:** yes
+
+### What I did
+
+- T-22 to T-27 as section 16 of the design says: BUG-1 to BUG-5 and O-1 to O-3 (`03-dev-notes.md` sections 38 to 46).
+- Counted with the product: 107 of 115 and 19 of your 20 sure lines stay sure, 0 lines to a wrong flat, 0 lines that asked are sure now. The old code matched 76 of the 90 new lines that must ask.
+- V45 tested on a filled database; the defects repeated on an own running server; the three new texts looked at in three languages at 1280 and 390 px.
+- Your answers in `tester-match-cases.json` are untouched. The field `defect` is gone from 18 lines, line 49 has the one of 16.7.
+- One phone test of F-009 that was red by chance waits correctly now (F-12).
+
+### Self-verification
+
+- T-22 to T-27: 6 of 6, table in section 46.
+- ⚠️ T-25: V45 has a stored column that the database makes; the design says "no column" (deviation 51, with the reason). The architect has to confirm it.
+- ⚠️ AC-12.1: `B-WING A-101` (a hyphen between the letter and the word) is still Matched (deviation 55). Not built, because no row of 16.5 says it.
+- ⚠️ AC-12.2: 93 %, the finding of 16.7.
+
+### Instructions for tester
+
+1. Read: `02-design.md` section 16 → `03-dev-notes.md` sections 38 to 46 → this note.
+2. Do, as 16.14 says: your 74 lines without `defect`; **line 49, you decide:** change your answer or report it; the 124 lines 328 to 451 read blind, as the first set; the steps of BUG-3, also through the payment form of F-005; a bank that pads every reference, recorded after ten payments were typed by hand.
+3. Then the lines 452 to 470 (references), the reasons on the tab "Check", and the regression of the payment form.
+4. Reuse: `StatementWorld`, `StatementSureSignIT`, `StatementReferenceIT`, `OnlySaferTest` (add a piece to its list and it stands beside every sure line).
+5. Least sure about: words next to a wing or a number that no list knows (deviation 55 is one), and real bank texts, which nobody has seen (Q12).
+
+### Open questions / blockers
+
+- Deviations 51 and 55 → architect. They can be answered while the re-check runs; if 51 is refused, V45 changes before it is released, and the re-check of BUG-3 has to be repeated.
+- F-13 (Minor, → manager): `OperatorWarningsIT` of the complaints is red when every integration test runs on one database, because its clock goes on with the real time. GitHub and the class alone are green. Nothing of this stage touches it.
+- Q34 to Q40: defaults applied → product owner, to review. Q12: two anonymous statements → product owner (T-19).
+
+## ▶ START NEXT AGENT
+
+|                     |     |
+| ------------------- | --- |
+| **Next agent**      | `tester` (re-check of BUG-1 to BUG-5); `architect` beside it, only for deviations 51 and 55 |
+| **Feature**         | F-012.1 Bank statement upload and payment matching, folder `docs/features/F-012.1-bank-statement-payments/` |
+| **Branch**          | `feature/F-012.1-bank-statement-payments` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, as soon as the GitHub run of the last commit is green: the code, its tests and the notes are there, status "Dev done" |
+| **Command**         | `/next-step F-012.1` (→ tester) |
+| **Waiting on you**  | Nothing blocks. Q12: two real statements, made anonymous, for T-19. To review when you like: Q34 to Q40 |
+
+**Copy-paste prompt:**
+
+> Use the **tester** agent for **F-012.1 Bank statement upload and payment matching**, re-check after the rework T-22 to T-27 (`docs/features/F-012.1-bank-statement-payments/`).
+>
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` → `02-design.md` section 16 → `03-dev-notes.md` sections 38 to 46 → the last note in `HANDOFF.md` (developer → tester, 2027-01-02).
+> 2. Work on branch `feature/F-012.1-bank-statement-payments`. Never commit to `housing_society_1`.
+> 3. Check before starting: the last GitHub run of the branch is green in all ten jobs, the working tree is clean, the status is "Dev done". If not, stop and report.
+> 4. Your task: re-check BUG-1 to BUG-5 and O-1 to O-3, and the regression of the payment form of F-005 → a new section in `04-test-report.md` with PASS or FAIL, committed and pushed on the feature branch.
+> 5. Focus on: your 74 lines and your decision on line 49; the 124 lines of 16.8 read blind; the steps of BUG-3; a bank that pads every reference after ten payments typed by hand. Watch out: deviation 55 is known and with the architect; no real bank data, no local path and no measured time in the repository; every made-up line passes `NoRealDataTest`.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
