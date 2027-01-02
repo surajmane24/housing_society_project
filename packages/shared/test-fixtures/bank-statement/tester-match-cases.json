@@ -656,7 +656,7 @@
       "referenceColumn": "633700000649",
       "text": "MAINT A-101 + PARKING 12",
       "answer": "M A-101",
-      "defect": "design 16.7, line 49"
+      "defect": "price of N-32, accepted in round 2 (design 16.7)"
     },
     {
       "id": 50,

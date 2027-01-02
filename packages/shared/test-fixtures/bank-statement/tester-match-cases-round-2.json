@@ -1,0 +1,2189 @@
+{
+  "note": "Made-up lines of the tester (F-012.1), in the styles of several Indian banks. Each answer was written from the requirements before the matching was run. Nothing comes from a real statement. Answer: 'M <flat>' sure, 'ASK' Check or No match, 'A' already recorded, 'NOT_TICKED' already recorded, Check or No match, '?' not decided by the requirements. A case with 'defect' is not met today; what stands there is explained in 04-test-report.md (a limit or a price is no defect of the product). Round 2 (2027-01-02): written before they were run; three answers (108, 190, 191) were corrected once from requirement note N-7, because a name is never a sure sign.",
+  "today": "2026-12-15",
+  "societies": {
+    "court": {
+      "flats": [
+        {
+          "wing": "A",
+          "number": "101",
+          "names": [
+            "Anil Dev"
+          ],
+          "dues": "4500.00"
+        },
+        {
+          "wing": "A",
+          "number": "102",
+          "names": [
+            "Bela Roy"
+          ],
+          "dues": "4500.00"
+        },
+        {
+          "wing": "A",
+          "number": "302",
+          "names": [
+            "Sunil Rao"
+          ],
+          "dues": "4500.00"
+        },
+        {
+          "wing": "B",
+          "number": "101",
+          "names": [
+            "Dina Lal"
+          ],
+          "dues": "4500.00"
+        },
+        {
+          "wing": "B",
+          "number": "302",
+          "names": [
+            "Esha Puri"
+          ],
+          "dues": "5200.00"
+        },
+        {
+          "wing": "C",
+          "number": "5",
+          "names": [
+            "Farid Ali"
+          ],
+          "dues": "4500.00"
+        },
+        {
+          "wing": "C",
+          "number": "12",
+          "names": [
+            "Gopal Das"
+          ],
+          "dues": "4800.00"
+        },
+        {
+          "wing": "C",
+          "number": "101",
+          "names": [
+            "Hema Jain"
+          ],
+          "dues": "0.00"
+        },
+        {
+          "wing": "C",
+          "number": "302",
+          "names": [
+            "Indra Sen"
+          ],
+          "dues": "4500.00"
+        }
+      ],
+      "liveBills": {
+        "2026-27/000411": "A-101",
+        "2026-27/000412": "A-102"
+      },
+      "payments": [
+        {
+          "receipt": "R/2026-27/000201",
+          "flat": "A-302",
+          "amount": "4500.00",
+          "receivedOn": "2026-12-05",
+          "mode": "UPI",
+          "reference": "633700000501",
+          "chequeNumber": null
+        },
+        {
+          "receipt": "R/2026-27/000202",
+          "flat": "B-302",
+          "amount": "5200.00",
+          "receivedOn": "2026-11-28",
+          "mode": "CHEQUE",
+          "reference": null,
+          "chequeNumber": "004712"
+        }
+      ],
+      "rememberedPayers": [
+        {
+          "kind": "UPI_ID",
+          "payer": "sunita@bank",
+          "flats": {
+            "A-302": "2026-11-05"
+          }
+        }
+      ]
+    },
+    "numbers": {
+      "flats": [
+        {
+          "wing": "1",
+          "number": "5",
+          "names": [
+            "Jaya Nath"
+          ],
+          "dues": "1100.00"
+        },
+        {
+          "wing": "1",
+          "number": "12",
+          "names": [
+            "Kiran Nath"
+          ],
+          "dues": "1200.00"
+        },
+        {
+          "wing": "2",
+          "number": "3",
+          "names": [
+            "Lata Soni"
+          ],
+          "dues": "1300.00"
+        },
+        {
+          "wing": "11",
+          "number": "12",
+          "names": [
+            "Mohan Giri"
+          ],
+          "dues": "1400.00"
+        },
+        {
+          "wing": "1",
+          "number": "101",
+          "names": [
+            "Neha Kaur"
+          ],
+          "dues": "1500.00"
+        }
+      ],
+      "liveBills": {},
+      "payments": [],
+      "rememberedPayers": []
+    },
+    "green": {
+      "flats": [
+        {
+          "wing": "A",
+          "number": "101",
+          "names": [
+            "Arun Pol"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "102",
+          "names": [
+            "Bina Vaz"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "103",
+          "names": [
+            "Chitra Lad"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "104",
+          "names": [
+            "Dev Nath"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "201",
+          "names": [
+            "Ela Sood"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "202",
+          "names": [
+            "Faiz Khan"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "203",
+          "names": [
+            "Geeta Pai"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "204",
+          "names": [
+            "Hari Om"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "301",
+          "names": [
+            "Arun Pol"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "302",
+          "names": [
+            "Bina Vaz"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "303",
+          "names": [
+            "Chitra Lad"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "304",
+          "names": [
+            "Dev Nath"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "401",
+          "names": [
+            "Ela Sood"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "402",
+          "names": [
+            "Faiz Khan"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "403",
+          "names": [
+            "Geeta Pai"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "A",
+          "number": "404",
+          "names": [
+            "Hari Om"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "101",
+          "names": [
+            "Arun Pol"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "102",
+          "names": [
+            "Bina Vaz"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "103",
+          "names": [
+            "Chitra Lad"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "104",
+          "names": [
+            "Dev Nath"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "201",
+          "names": [
+            "Ela Sood"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "202",
+          "names": [
+            "Faiz Khan"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "203",
+          "names": [
+            "Geeta Pai"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "204",
+          "names": [
+            "Hari Om"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "301",
+          "names": [
+            "Arun Pol"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "302",
+          "names": [
+            "Bina Vaz"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "303",
+          "names": [
+            "Chitra Lad"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "304",
+          "names": [
+            "Dev Nath"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "401",
+          "names": [
+            "Ela Sood"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "402",
+          "names": [
+            "Faiz Khan"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "403",
+          "names": [
+            "Geeta Pai"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "404",
+          "names": [
+            "Hari Om"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "101",
+          "names": [
+            "Arun Pol"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "102",
+          "names": [
+            "Bina Vaz"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "103",
+          "names": [
+            "Chitra Lad"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "104",
+          "names": [
+            "Dev Nath"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "201",
+          "names": [
+            "Ela Sood"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "202",
+          "names": [
+            "Faiz Khan"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "203",
+          "names": [
+            "Geeta Pai"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "204",
+          "names": [
+            "Hari Om"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "301",
+          "names": [
+            "Arun Pol"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "302",
+          "names": [
+            "Bina Vaz"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "303",
+          "names": [
+            "Chitra Lad"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "304",
+          "names": [
+            "Dev Nath"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "401",
+          "names": [
+            "Ela Sood"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "402",
+          "names": [
+            "Faiz Khan"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "403",
+          "names": [
+            "Geeta Pai"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "C",
+          "number": "404",
+          "names": [
+            "Hari Om"
+          ],
+          "dues": "3500.00"
+        }
+      ],
+      "liveBills": {
+        "2026-27/000511": "A-101",
+        "2026-27/000512": "A-102",
+        "2026-27/000520": "B-302"
+      },
+      "payments": [
+        {
+          "receipt": "R/2026-27/000301",
+          "flat": "A-201",
+          "amount": "3500.00",
+          "receivedOn": "2026-12-10",
+          "mode": "UPI",
+          "reference": "633700000801",
+          "chequeNumber": null
+        },
+        {
+          "receipt": "R/2026-27/000302",
+          "flat": "B-104",
+          "amount": "3500.00",
+          "receivedOn": "2026-12-01",
+          "mode": "BANK_TRANSFER",
+          "reference": "ABCDN52026120000802",
+          "chequeNumber": null
+        },
+        {
+          "receipt": "R/2026-27/000303",
+          "flat": "C-303",
+          "amount": "3500.00",
+          "receivedOn": "2026-12-04",
+          "mode": "CHEQUE",
+          "reference": null,
+          "chequeNumber": "004801"
+        },
+        {
+          "receipt": "R/2026-27/000304",
+          "flat": "B-404",
+          "amount": "3500.00",
+          "receivedOn": "2026-12-11",
+          "mode": "UPI",
+          "reference": null,
+          "chequeNumber": null
+        },
+        {
+          "receipt": "R/2026-27/000305",
+          "flat": "A-404",
+          "amount": "3500.00",
+          "receivedOn": "2026-12-02",
+          "mode": "UPI",
+          "reference": "633700000805UPI",
+          "chequeNumber": null
+        }
+      ],
+      "rememberedPayers": [
+        {
+          "kind": "UPI_ID",
+          "payer": "sunita@bank",
+          "flats": {
+            "A-302": "2026-11-05"
+          }
+        },
+        {
+          "kind": "UPI_ID",
+          "payer": "ravi@bank",
+          "flats": {
+            "C-101": "2026-11-05",
+            "C-102": "2026-11-05"
+          }
+        },
+        {
+          "kind": "NAME",
+          "payer": "MEENA JOSHI",
+          "flats": {
+            "B-201": "2026-11-05"
+          }
+        }
+      ]
+    },
+    "shops": {
+      "flats": [
+        {
+          "wing": "A",
+          "number": "5",
+          "names": [
+            "Arun Pol"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "SHOP",
+          "number": "5",
+          "names": [
+            "Bina Vaz"
+          ],
+          "dues": "3500.00"
+        },
+        {
+          "wing": "B",
+          "number": "7",
+          "names": [
+            "Dev Nath"
+          ],
+          "dues": "3500.00"
+        }
+      ],
+      "liveBills": {},
+      "payments": [],
+      "rememberedPayers": [
+        {
+          "kind": "UPI_ID",
+          "payer": "sunita@bank",
+          "flats": {
+            "A-5": "2026-11-05"
+          }
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": 75,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001075",
+      "text": "UPI/CR/633700001075/RAJU/ABCD/raju@bank/A101 B102 MAINT",
+      "answer": "ASK"
+    },
+    {
+      "id": 76,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001076",
+      "text": "UPI/CR/633700001076/RAJU/ABCD/raju@bank/MAINT BOTH FLATS A-101",
+      "answer": "ASK",
+      "defect": "BUG-7"
+    },
+    {
+      "id": 77,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001077",
+      "text": "NEFT CR-ABCD0000123-RAJU SHAH-A-101 AND ADJOINING FLAT",
+      "answer": "ASK",
+      "defect": "BUG-7"
+    },
+    {
+      "id": 78,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001078",
+      "text": "UPI/CR/633700001078/RAJU/ABCD/raju@bank/A-101 102 DEC",
+      "answer": "ASK"
+    },
+    {
+      "id": 79,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001079",
+      "text": "UPI-RAJU SHAH-RAJU@BANK-ABCD0000123-633700001079-A101-102",
+      "answer": "ASK"
+    },
+    {
+      "id": 80,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001080",
+      "text": "MMT/IMPS/633700001080/A101&A102/RAJU SHAH/ABCD",
+      "answer": "ASK"
+    },
+    {
+      "id": 81,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001081",
+      "text": "BY TRANSFER-UPI/CR/633700001081/RAJU/ABCD/raju@bank/A-101+1--",
+      "answer": "ASK"
+    },
+    {
+      "id": 82,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001082",
+      "text": "NEFT CR RAJU SHAH A-101 N A-102",
+      "answer": "ASK"
+    },
+    {
+      "id": 83,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001083",
+      "text": "UPI/CR/633700001083/RAJU/ABCD/raju@bank/TRANSFER FROM A-101 TO B-302",
+      "answer": "ASK"
+    },
+    {
+      "id": 84,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001084",
+      "text": "UPI/CR/633700001084/RAJU/ABCD/raju@bank/OLD A-101 NEW 302",
+      "answer": "ASK"
+    },
+    {
+      "id": 85,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001085",
+      "text": "BILL 2026-27/000511 B-302",
+      "answer": "ASK"
+    },
+    {
+      "id": 86,
+      "style": "TWO_PLACES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001086",
+      "text": "BILLS 2026-27/000511 TO 512",
+      "answer": "ASK"
+    },
+    {
+      "id": 87,
+      "style": "CUT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001087",
+      "text": "UPI/CR/633700001087/RAJU/ABCD/raju.a-101@b",
+      "answer": "ASK"
+    },
+    {
+      "id": 88,
+      "style": "CUT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001088",
+      "text": "UPI/CR/633700001088/RAJU/ABCD/b302.ra ju@bank/MAINT",
+      "answer": "ASK"
+    },
+    {
+      "id": 89,
+      "style": "CUT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001089",
+      "text": "UPI/CR/633700001089/RAJU/ABCD/c-10 2@bank/DEC",
+      "answer": "ASK"
+    },
+    {
+      "id": 90,
+      "style": "CUT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001090",
+      "text": "UPI-RAJU-A101-5@BANK-ABCD0000123-633700001090-PAY",
+      "answer": "ASK"
+    },
+    {
+      "id": 91,
+      "style": "CUT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001091",
+      "text": "UPI-RAJU SHAH-B302RAJU@BANK-ABCD0000123-633700001091-NO REMARKS",
+      "answer": "ASK"
+    },
+    {
+      "id": 92,
+      "style": "CUT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001092",
+      "text": "UPI/CR/633700001092/RAJU/ABCD/a_302@bank/PAYMENT FROM PHONE",
+      "answer": "ASK"
+    },
+    {
+      "id": 93,
+      "style": "WING_WORD",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001093",
+      "text": "UPI/CR/633700001093/RAJU/ABCD/raju@bank/FLAT 302 WING C",
+      "answer": "ASK"
+    },
+    {
+      "id": 94,
+      "style": "WING_WORD",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001094",
+      "text": "UPI/CR/633700001094/RAJU/ABCD/raju@bank/B WING A-302",
+      "answer": "ASK"
+    },
+    {
+      "id": 95,
+      "style": "WING_WORD",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001095",
+      "text": "NEFT CR RAJU SHAH FLAT A-302 BLDG C",
+      "answer": "ASK"
+    },
+    {
+      "id": 96,
+      "style": "WING_WORD",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001096",
+      "text": "UPI/CR/633700001096/RAJU/ABCD/raju@bank/A-302 IN B BLDG",
+      "answer": "ASK"
+    },
+    {
+      "id": 97,
+      "style": "WING_WORD",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001097",
+      "text": "IMPS/633700001097/RAJU/ABCD/PHASE II A-302",
+      "answer": "ASK"
+    },
+    {
+      "id": 98,
+      "style": "WING_WORD",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001098",
+      "text": "UPI/CR/633700001098/RAJU/ABCD/raju@bank/A-302 (TOWER: C)",
+      "answer": "ASK"
+    },
+    {
+      "id": 99,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001099",
+      "text": "UPI/CR/633700001099/SUNITA/ABCD/sunita@bank/302 C WING",
+      "answer": "ASK"
+    },
+    {
+      "id": 100,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001100",
+      "text": "UPI/CR/633700001100/SUNITA/ABCD/sunita@bank/MAINT C-302",
+      "answer": "ASK"
+    },
+    {
+      "id": 101,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001101",
+      "text": "UPI/CR/633700001101/SUNITA/ABCD/sunita@bank/C302 DEC",
+      "answer": "ASK"
+    },
+    {
+      "id": 102,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001102",
+      "text": "UPI/CR/633700001102/SUNITA/ABCD/sunita@bank/FLAT 201",
+      "answer": "ASK"
+    },
+    {
+      "id": 103,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001103",
+      "text": "UPI/CR/633700001103/SUNITA/ABCD/sunita@bank/B WING MAINT",
+      "answer": "ASK"
+    },
+    {
+      "id": 104,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001104",
+      "text": "UPI/CR/633700001104/SUNITA/ABCD/sunita@bank/BILL 2026-27/000520",
+      "answer": "ASK"
+    },
+    {
+      "id": 105,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001105",
+      "text": "UPI/CR/633700001105/SUNITA/ABCD/sunita@bank/302 AND 303",
+      "answer": "ASK"
+    },
+    {
+      "id": 106,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001106",
+      "text": "UPI/CR/633700001106/SUNITA/ABCD/sunita@bank/302 / B",
+      "answer": "ASK"
+    },
+    {
+      "id": 107,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001107",
+      "text": "UPI/CR/633700001107/SUNITA/ABCD/sunita@bank/FLAT 302, BLOCK C DEC",
+      "answer": "ASK"
+    },
+    {
+      "id": 108,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001108",
+      "text": "NEFT CR-ABCD0000123-MEENA JOSHI-GREEN CHS LTD-MAINT C-201",
+      "answer": "M C-201"
+    },
+    {
+      "id": 109,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001109",
+      "text": "NEFT CR-ABCD0000123-MEENA JOSHI-GREEN CHS LTD-FLAT 201 C",
+      "answer": "ASK"
+    },
+    {
+      "id": 110,
+      "style": "PAYER_ELSEWHERE",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001110",
+      "text": "UPI/CR/633700001110/RAVI/ABCD/ravi@bank/MAINT",
+      "answer": "ASK"
+    },
+    {
+      "id": 111,
+      "style": "NOT_A_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001111",
+      "text": "NEFT CR-ABCD0000123-B 302 TRADERS PVT LTD",
+      "answer": "ASK",
+      "defect": "limit L-3"
+    },
+    {
+      "id": 112,
+      "style": "NOT_A_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001112",
+      "text": "BY TRANSFER-NEFT*ABCD0000123*633700001112*MRS C 101 STORES--",
+      "answer": "ASK"
+    },
+    {
+      "id": 113,
+      "style": "NOT_A_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001113",
+      "text": "NEFT CR HOUSE NO 302 LANE B MEENA",
+      "answer": "ASK"
+    },
+    {
+      "id": 114,
+      "style": "NOT_A_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001114",
+      "text": "NEFT CR-ABCD0000302-RAJU SHAH-ABCDN52026120000302",
+      "answer": "ASK"
+    },
+    {
+      "id": 115,
+      "style": "NOT_A_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001115",
+      "text": "TRANSFER FROM 5550000000101 RAJU SHAH A",
+      "answer": "ASK"
+    },
+    {
+      "id": 116,
+      "style": "NOT_A_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001116",
+      "text": "UPI/CR/633700001116/RAJU/ABCD/raju@bank/B 2 B PAYMENT 302",
+      "answer": "ASK"
+    },
+    {
+      "id": 117,
+      "style": "NOT_A_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001117",
+      "text": "UPI/CR/633700001117/RAJU/ABCD/raju@bank/VIT C 101 TABLETS",
+      "answer": "ASK"
+    },
+    {
+      "id": 118,
+      "style": "MONEY_BACK",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001118",
+      "text": "NEFT-RETURN-633700001118-B-302-ACCOUNT CLOSED",
+      "answer": "ASK"
+    },
+    {
+      "id": 119,
+      "style": "MONEY_BACK",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001119",
+      "text": "IMPS REVERSAL 633700001119 DEPOSIT B-302",
+      "answer": "ASK"
+    },
+    {
+      "id": 120,
+      "style": "MONEY_BACK",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001120",
+      "text": "UPI-REFUND-633700001120-A-101 HALL BOOKING",
+      "answer": "ASK"
+    },
+    {
+      "id": 121,
+      "style": "MONEY_BACK",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001121",
+      "text": "RTN:633700001121 A-101 VENDOR PAYMENT",
+      "answer": "ASK"
+    },
+    {
+      "id": 122,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700000801",
+      "text": "UPI/CR/633700000801/ASHOK/ABCD/ashok@bank/A-201",
+      "answer": "A"
+    },
+    {
+      "id": 123,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "000000633700000801",
+      "text": "UPI/CR/633700000801/ASHOK/ABCD/ashok@bank/A-201",
+      "answer": "A"
+    },
+    {
+      "id": 124,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "UPI633700000801",
+      "text": "UPI/CR/633700000801/ASHOK/ABCD/ashok@bank/A-201",
+      "answer": "NOT_TICKED"
+    },
+    {
+      "id": 125,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "6337 0000 0801",
+      "text": "UPI/CR/633700000801/ASHOK/ABCD/ashok@bank/A-201",
+      "answer": "A"
+    },
+    {
+      "id": 126,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": null,
+      "text": "MMT/IMPS/633700000801/MAINT A-201/ASHOK/ABCD",
+      "answer": "A"
+    },
+    {
+      "id": 127,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": null,
+      "text": "UPI/CR/0000633700000801/ASHOK/ABCD/ashok@bank/A-201",
+      "answer": "NOT_TICKED"
+    },
+    {
+      "id": 128,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "52026120000802",
+      "text": "NEFT CR RAJU B-104",
+      "answer": "NOT_TICKED"
+    },
+    {
+      "id": 129,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "ABCDN52026120000802",
+      "text": "NEFT CR-ABCDN52026120000802-RAJU-B-104",
+      "answer": "NOT_TICKED"
+    },
+    {
+      "id": 130,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "XABCN52026120000802",
+      "text": "NEFT CR RAJU B-104",
+      "answer": "NOT_TICKED"
+    },
+    {
+      "id": 131,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": null,
+      "text": "CTS CLG 004801 C-303",
+      "answer": "NOT_TICKED"
+    },
+    {
+      "id": 132,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "004801",
+      "text": "BY INST C-303",
+      "answer": "NOT_TICKED"
+    },
+    {
+      "id": 133,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "0000000000004801",
+      "text": "CHQ DEP MICR CLG C-303",
+      "answer": "NOT_TICKED"
+    },
+    {
+      "id": 134,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001134",
+      "text": "UPI/CR/633700001134/RAJU/ABCD/raju@bank/B-404",
+      "answer": "NOT_TICKED"
+    },
+    {
+      "id": 135,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001135",
+      "text": "IMPS/633700001135/RAJU/ABCD/B404",
+      "answer": "NOT_TICKED"
+    },
+    {
+      "id": 136,
+      "style": "BOOKS",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700000805",
+      "text": "UPI/CR/633700000805/RAJU/ABCD/raju@bank/A-404",
+      "answer": "NOT_TICKED",
+      "defect": "BUG-6"
+    },
+    {
+      "id": 137,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700001137",
+      "text": "UPI/CR/633700001137/RAJU/ABCD/raju@bank/MAINT 1-5 DEC",
+      "answer": "ASK"
+    },
+    {
+      "id": 138,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700001138",
+      "text": "UPI/CR/633700001138/RAJU/ABCD/raju@bank/FLAT 1/12",
+      "answer": "M 1-12",
+      "defect": "O-11"
+    },
+    {
+      "id": 139,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700001139",
+      "text": "UPI/CR/633700001139/RAJU/ABCD/raju@bank/BLDG 2 FLAT 1-101",
+      "answer": "ASK"
+    },
+    {
+      "id": 140,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700001140",
+      "text": "UPI/CR/633700001140/RAJU/ABCD/raju@bank/11-12-2026 DUES",
+      "answer": "ASK"
+    },
+    {
+      "id": 141,
+      "style": "DIGIT_WINGS",
+      "society": "numbers",
+      "date": "2026-12-12",
+      "amount": "1234.00",
+      "referenceColumn": "633700001141",
+      "text": "UPI/CR/633700001141/RAJU/ABCD/raju@bank/FLAT 2-3 AND 1-5",
+      "answer": "ASK"
+    },
+    {
+      "id": 142,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001142",
+      "text": "UPI/CR/633700001142/RAJU S/ABCD/raju@bank/A-101",
+      "answer": "M A-101"
+    },
+    {
+      "id": 143,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001143",
+      "text": "UPI/CR/633700001143/RAJU S/ABCD/raju@bank/A101",
+      "answer": "M A-101"
+    },
+    {
+      "id": 144,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001144",
+      "text": "UPI/CR/633700001144/RAJU S/ABCD/raju@bank/A 101 maint",
+      "answer": "M A-101"
+    },
+    {
+      "id": 145,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001145",
+      "text": "UPI/CR/633700001145/RAJU S/ABCD/raju@bank/Flat A-101 Dec",
+      "answer": "M A-101"
+    },
+    {
+      "id": 146,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001146",
+      "text": "UPI/CR/633700001146/RAJU S/ABCD/raju@bank/A-101 Dec 2026",
+      "answer": "M A-101"
+    },
+    {
+      "id": 147,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001147",
+      "text": "UPI/CR/633700001147/RAJU S/ABCD/raju@bank/A-101 Dec 26",
+      "answer": "M A-101"
+    },
+    {
+      "id": 148,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001148",
+      "text": "UPI/CR/633700001148/RAJU S/ABCD/raju@bank/A-101 Dec26 maint",
+      "answer": "M A-101"
+    },
+    {
+      "id": 149,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001149",
+      "text": "UPI/CR/633700001149/RAJU S/ABCD/raju@bank/Maintenance for B-203",
+      "answer": "M B-203"
+    },
+    {
+      "id": 150,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001150",
+      "text": "UPI/CR/633700001150/RAJU S/ABCD/raju@bank/B203 maintenance December",
+      "answer": "M B-203"
+    },
+    {
+      "id": 151,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001151",
+      "text": "UPI/CR/633700001151/RAJU S/ABCD/raju@bank/Flat no B 203",
+      "answer": "M B-203"
+    },
+    {
+      "id": 152,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001152",
+      "text": "UPI/CR/633700001152/RAJU S/ABCD/raju@bank/Flat No. C/304 society maintenance",
+      "answer": "M C-304"
+    },
+    {
+      "id": 153,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "10500.00",
+      "referenceColumn": "633700001153",
+      "text": "UPI/CR/633700001153/RAJU S/ABCD/raju@bank/C-304 Oct to Dec",
+      "answer": "M C-304"
+    },
+    {
+      "id": 154,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "10500.00",
+      "referenceColumn": "633700001154",
+      "text": "UPI/CR/633700001154/RAJU S/ABCD/raju@bank/C-304 Q3 maintenance",
+      "answer": "M C-304",
+      "defect": "O-10"
+    },
+    {
+      "id": 155,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "10500.00",
+      "referenceColumn": "633700001155",
+      "text": "UPI/CR/633700001155/RAJU S/ABCD/raju@bank/C-304 3 months",
+      "answer": "M C-304",
+      "defect": "O-10"
+    },
+    {
+      "id": 156,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001156",
+      "text": "UPI/CR/633700001156/RAJU S/ABCD/raju@bank/C-304 12/2026",
+      "answer": "M C-304",
+      "defect": "O-10"
+    },
+    {
+      "id": 157,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001157",
+      "text": "UPI/CR/633700001157/RAJU S/ABCD/raju@bank/C-304 maint 3500",
+      "answer": "M C-304",
+      "defect": "O-10"
+    },
+    {
+      "id": 158,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001158",
+      "text": "UPI/CR/633700001158/RAJU S/ABCD/raju@bank/Rs 3500 C-304",
+      "answer": "M C-304",
+      "defect": "O-10"
+    },
+    {
+      "id": 159,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001159",
+      "text": "UPI/CR/633700001159/RAJU S/ABCD/raju@bank/B wing 203",
+      "answer": "M B-203",
+      "defect": "O-11"
+    },
+    {
+      "id": 160,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001160",
+      "text": "UPI/CR/633700001160/RAJU S/ABCD/raju@bank/203 B wing",
+      "answer": "M B-203",
+      "defect": "O-11"
+    },
+    {
+      "id": 161,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001161",
+      "text": "UPI/CR/633700001161/RAJU S/ABCD/raju@bank/203-B",
+      "answer": "M B-203",
+      "defect": "O-11"
+    },
+    {
+      "id": 162,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001162",
+      "text": "UPI-RAJU SHAH-RAJU@BANK-ABCD0000123-633700001162-B 203 MAINT DEC",
+      "answer": "M B-203"
+    },
+    {
+      "id": 163,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001163",
+      "text": "UPI-RAJU SHAH-RAJU@BANK-ABCD0000123-633700001163-MAINTENANCE B203",
+      "answer": "M B-203"
+    },
+    {
+      "id": 164,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001164",
+      "text": "UPI-RAJU SHAH-RAJU@BANK-ABCD0000123-633700001164-FLAT B203 NOV 26",
+      "answer": "M B-203"
+    },
+    {
+      "id": 165,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001165",
+      "text": "NEFT CR-ABCD0000123-RAJU SHAH-GREEN CHS LTD-ABCDN52026120000901-B 104",
+      "answer": "M B-104"
+    },
+    {
+      "id": 166,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001166",
+      "text": "NEFT CR-ABCD0000123-RAJU SHAH-GREEN CHS LTD-MAINT B-103",
+      "answer": "M B-103"
+    },
+    {
+      "id": 167,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001167",
+      "text": "NEFT-ABCDN52026120000902-RAJU SHAH-C-401 MAINT DEC-ABCD0000123",
+      "answer": "M C-401"
+    },
+    {
+      "id": 168,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001168",
+      "text": "MMT/IMPS/633700001168/C401 DEC/RAJU SHAH/ABCD BANK",
+      "answer": "M C-401"
+    },
+    {
+      "id": 169,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001169",
+      "text": "IMPS-633700001169-RAJU SHAH-ABCD-XXXXXXXX0123-MAINT C-401",
+      "answer": "M C-401"
+    },
+    {
+      "id": 170,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001170",
+      "text": "BY TRANSFER-UPI/CR/633700001170/RAJU SHA/ABCD/raju@bank/A-403 ma--",
+      "answer": "M A-403"
+    },
+    {
+      "id": 171,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001171",
+      "text": "BY TRANSFER-INB A-403 maintenance--",
+      "answer": "M A-403"
+    },
+    {
+      "id": 172,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001172",
+      "text": "UPI/CR/633700001172/RAJU S/ABCD/raju@bank/Bill 2026-27/000511",
+      "answer": "M A-101"
+    },
+    {
+      "id": 173,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001173",
+      "text": "UPI/CR/633700001173/RAJU S/ABCD/raju@bank/A-101 bill 2026-27/000511",
+      "answer": "M A-101"
+    },
+    {
+      "id": 174,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001174",
+      "text": "UPI/CR/633700001174/RAJU S/ABCD/raju@bank/A-403 maintenance and sinking fund",
+      "answer": "M A-403"
+    },
+    {
+      "id": 175,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001175",
+      "text": "UPI/CR/633700001175/RAJU S/ABCD/raju@bank/A-403 parking charges",
+      "answer": "M A-403"
+    },
+    {
+      "id": 176,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001176",
+      "text": "UPI/CR/633700001176/RAJU S/ABCD/raju@bank/A-403 RAJU SHAH",
+      "answer": "M A-403"
+    },
+    {
+      "id": 177,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001177",
+      "text": "UPI/CR/633700001177/RAJU S/ABCD/raju@bank/RAJU SHAH A-403",
+      "answer": "M A-403"
+    },
+    {
+      "id": 178,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001178",
+      "text": "UPI/CR/633700001178/RAJU S/ABCD/raju@bank/A-403 R Shah",
+      "answer": "M A-403"
+    },
+    {
+      "id": 179,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001179",
+      "text": "UPI/CR/633700001179/RAJU S/ABCD/raju@bank/A-403, Green CHS",
+      "answer": "M A-403"
+    },
+    {
+      "id": 180,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001180",
+      "text": "UPI/CR/633700001180/RAJU S/ABCD/raju@bank/A-403 tenant",
+      "answer": "M A-403"
+    },
+    {
+      "id": 181,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001181",
+      "text": "UPI/CR/633700001181/RAJU S/ABCD/raju@bank/A-403 1st Dec",
+      "answer": "M A-403"
+    },
+    {
+      "id": 182,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001182",
+      "text": "UPI/CR/633700001182/SUNITA/ABCD/sunita@bank/UPI",
+      "answer": "M A-302"
+    },
+    {
+      "id": 183,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001183",
+      "text": "UPI/CR/633700001183/SUNITA/ABCD/sunita@bank/Payment from phone",
+      "answer": "M A-302"
+    },
+    {
+      "id": 184,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001184",
+      "text": "UPI/CR/633700001184/SUNITA/ABCD/sunita@bank/Maint Dec",
+      "answer": "M A-302"
+    },
+    {
+      "id": 185,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001185",
+      "text": "UPI/CR/633700001185/SUNITA/ABCD/sunita@bank/Maintenance Dec 2026",
+      "answer": "M A-302"
+    },
+    {
+      "id": 186,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001186",
+      "text": "UPI/CR/633700001186/SUNITA/ABCD/sunita@bank/3500",
+      "answer": "M A-302"
+    },
+    {
+      "id": 187,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001187",
+      "text": "UPI/CR/633700001187/SUNITA/ABCD/sunita@bank/A302",
+      "answer": "M A-302"
+    },
+    {
+      "id": 188,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001188",
+      "text": "UPI/CR/633700001188/SUNITA/ABCD/sunita@bank/302 Dec 26",
+      "answer": "M A-302"
+    },
+    {
+      "id": 189,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001189",
+      "text": "UPI/CR/633700001189/SUNITA/ABCD/sunita@bank/A 302 maint",
+      "answer": "M A-302"
+    },
+    {
+      "id": 190,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001190",
+      "text": "NEFT CR-ABCD0000123-MEENA JOSHI-GREEN CHS LTD-ABCDN52026120000903",
+      "answer": "ASK"
+    },
+    {
+      "id": 191,
+      "style": "MONTH",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001191",
+      "text": "NEFT CR-ABCD0000123-MEENA JOSHI-GREEN CHS LTD-MAINT DEC",
+      "answer": "ASK"
+    },
+    {
+      "id": 192,
+      "style": "MONTH_NO_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001192",
+      "text": "UPI/CR/633700001192/RAJU S/ABCD/raju@bank/Maintenance",
+      "answer": "ASK"
+    },
+    {
+      "id": 193,
+      "style": "MONTH_NO_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001193",
+      "text": "UPI/CR/633700001193/RAJU S/ABCD/raju@bank/Flat 302 Dec",
+      "answer": "ASK"
+    },
+    {
+      "id": 194,
+      "style": "MONTH_NO_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001194",
+      "text": "NEFT CR-ABCD0000123-RAJU SHAH-GREEN CHS LTD-ABCDN52026120000904",
+      "answer": "ASK"
+    },
+    {
+      "id": 195,
+      "style": "MONTH_NO_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001195",
+      "text": "CASH DEPOSIT SELF",
+      "answer": "ASK"
+    },
+    {
+      "id": 196,
+      "style": "MONTH_NO_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "48.00",
+      "referenceColumn": null,
+      "text": "CREDIT INTEREST CAPITALISED",
+      "answer": "ASK"
+    },
+    {
+      "id": 197,
+      "style": "MONTH_NO_FLAT",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "42000.00",
+      "referenceColumn": "633700001197",
+      "text": "SETL0000123 GATEWAY SETTLEMENT 12 TXNS",
+      "answer": "ASK"
+    },
+    {
+      "id": 198,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001198",
+      "text": "UPI/CR/633700001198/SUNITA/ABCD/sunita@bank/302 DEC 2026 B",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 199,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001199",
+      "text": "UPI/CR/633700001199/SUNITA/ABCD/sunita@bank/302 SHARMA B",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 200,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001200",
+      "text": "UPI/CR/633700001200/SUNITA/ABCD/sunita@bank/302 DUE B",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 201,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001201",
+      "text": "UPI/CR/633700001201/SUNITA/ABCD/sunita@bank/302 A/B",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 202,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001202",
+      "text": "UPI/CR/633700001202/SUNITA/ABCD/sunita@bank/302 A B",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 203,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001203",
+      "text": "UPI/CR/633700001203/SUNITA/ABCD/sunita@bank/302 | B",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 204,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001204",
+      "text": "UPI/CR/633700001204/SUNITA/ABCD/sunita@bank/302KB",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 205,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001205",
+      "text": "UPI/CR/633700001205/SUNITA/ABCD/sunita@bank/0302 B",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 206,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001206",
+      "text": "UPI/CR/633700001206/SUNITA/ABCD/sunita@bank/FLAT302 B",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 207,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001207",
+      "text": "UPI/CR/633700001207/SUNITA/ABCD/sunita@bank/A & B 302",
+      "answer": "ASK"
+    },
+    {
+      "id": 208,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "7000.00",
+      "referenceColumn": "633700001208",
+      "text": "A-101 WING A/B",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 209,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001209",
+      "text": "WINGS B A-101",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 210,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001210",
+      "text": "B WNG A-101",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 211,
+      "style": "LEFT_OPEN",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001211",
+      "text": "B BLG A-101",
+      "answer": "ASK",
+      "defect": "BUG-8"
+    },
+    {
+      "id": 212,
+      "style": "CODES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001212",
+      "text": "TRF FROM BRANCH B101 RAJU SHAH",
+      "answer": "ASK",
+      "defect": "limit L-3"
+    },
+    {
+      "id": 213,
+      "style": "CODES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001213",
+      "text": "NEFT CR RAJU TRADERS INVOICE NO C-304",
+      "answer": "ASK",
+      "defect": "limit L-3"
+    },
+    {
+      "id": 214,
+      "style": "CODES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001214",
+      "text": "NEFT CR RAJU TRADERS TENDER C-304 EMD",
+      "answer": "ASK",
+      "defect": "limit L-3"
+    },
+    {
+      "id": 215,
+      "style": "CODES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001215",
+      "text": "CMS COLLECTION BATCH C304",
+      "answer": "ASK",
+      "defect": "limit L-3"
+    },
+    {
+      "id": 216,
+      "style": "CODES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001216",
+      "text": "UPI/CR/633700001216/RAJU/ABCD/raju@bank/ORDER ID B-203",
+      "answer": "ASK",
+      "defect": "limit L-3"
+    },
+    {
+      "id": 217,
+      "style": "CODES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001217",
+      "text": "UPI/CR/633700001217/RAJU C 101/ABCD/raju@bank/PAY",
+      "answer": "ASK"
+    },
+    {
+      "id": 218,
+      "style": "CODES",
+      "society": "green",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001218",
+      "text": "UPI/CR/633700001218/B 302 SHARMA/ABCD/raju@bank/PAY",
+      "answer": "ASK",
+      "defect": "limit L-3"
+    },
+    {
+      "id": 219,
+      "style": "WING_LIKE_LABEL_WORD",
+      "society": "shops",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001219",
+      "text": "UPI/CR/633700001219/SUNITA/ABCD/sunita@bank/5",
+      "answer": "M A-5"
+    },
+    {
+      "id": 220,
+      "style": "WING_LIKE_LABEL_WORD",
+      "society": "shops",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001220",
+      "text": "UPI/CR/633700001220/SUNITA/ABCD/sunita@bank/5 ROOM A",
+      "answer": "M A-5"
+    },
+    {
+      "id": 221,
+      "style": "WING_LIKE_LABEL_WORD",
+      "society": "shops",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001221",
+      "text": "UPI/CR/633700001221/SUNITA/ABCD/sunita@bank/5 SHOP",
+      "answer": "ASK"
+    },
+    {
+      "id": 222,
+      "style": "WING_LIKE_LABEL_WORD",
+      "society": "shops",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001222",
+      "text": "UPI/CR/633700001222/SUNITA/ABCD/sunita@bank/SHOP 5",
+      "answer": "ASK"
+    },
+    {
+      "id": 223,
+      "style": "WING_LIKE_LABEL_WORD",
+      "society": "shops",
+      "date": "2026-12-12",
+      "amount": "3500.00",
+      "referenceColumn": "633700001223",
+      "text": "UPI/CR/633700001223/SUNITA/ABCD/sunita@bank/5, SHOP DEC",
+      "answer": "ASK"
+    }
+  ]
+}
