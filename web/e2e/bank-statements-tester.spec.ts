@@ -1,7 +1,7 @@
 import type { Browser, Locator, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { problems, watchPage } from './complaint-world';
+import { act, problems, watchPage } from './complaint-world';
 import { sql } from './db';
 import { cleanUpStatements, flatId, sampleDay, seedStatementBills, seedStatementFlats } from './statement-world';
 import { ADMIN, checkScreen, expect, logIn, logInAsAdmin, setLanguage, tablesCutOff, test, text } from './support';
@@ -315,4 +315,63 @@ test('the remembered payers, and the lists that were repaired in T-0, in three l
     await page.unroute('**/api/v1/bills?**');
   }
   await owner.context().close();
+});
+
+test('round 2: what asks says why in three languages, one press records only the sure lines, and the form asks for a reference without zeros', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await act(page, 'POST', '/payments', {
+    flatId: flatId('B-302'),
+    amount: '640.00',
+    mode: 'UPI',
+    receivedOn: sampleDay(4),
+    reference: 'UTR635000000104',
+    receivedFrom: 'Somebody',
+  });
+  const url = await upload(page, [
+    `${day(2)},MAINT A-301 DEC,0000635000000101,,610.00`,
+    `${day(3)},MAINT A-301 AND FLAT NO 302,0000635000000102,,620.00`,
+    `${day(3)},A-302 TOWER TWO,0000635000000103,,630.00`,
+    `${day(4)},UPI/CR/635000000104/SOMEBODY/ABCD/x@bank/B-302,635000000104,,640.00`,
+    `${day(5)},NEFT RETURN B-302 ACCOUNT CLOSED,0000635000000105,,650.00`,
+  ]);
+  const signs = ['TEXT_NOT_CLEAR', 'MONEY_BACK'].map((s) => `statements.sign.${s}`);
+  for (const code of ['hi', 'mr', 'en']) {
+    await setLanguage(page, ten(ADMIN.digits), code);
+    await page.goto(url);
+    await page.getByTestId('tab-CHECK').click();
+    await expect(page.getByTestId('tab-CHECK')).toContainText('4');
+    for (const key of signs)
+      await expect(page.locator('main').getByText(text(code, key)).filter({ visible: true }).first()).toBeVisible();
+    const alike = text(code, 'statements.known.REFERENCE_ALIKE').split('}}').at(-1)!.trim();
+    await expect(page.locator('main').getByText(alike).filter({ visible: true }).first()).toBeVisible();
+    await checkScreen(page, `t-f0121-r2-check-${code}`, RAW);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect(await tablesCutOff(page), `${code} ${width}`).toEqual([]);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
+  await button(page, 'Record').click();
+  await expect(page.getByRole('alertdialog')).toContainText('Record 1 payment');
+  await button(page.getByRole('alertdialog'), 'Record payments')
+    .or(button(page.getByRole('alertdialog'), 'Record payment'))
+    .click();
+  await expect(page.getByText('The recording is finished')).toBeVisible({ timeout: 60_000 });
+  expect(live()).toBe('2 1250.00');
+
+  // F-005: the same transfer typed by hand as the phone of the payer shows it
+  await page.goto(`/dues/${flatId('A-301')}/pay`);
+  await page.getByLabel('Amount').fill('610.00');
+  await page.getByLabel(/^Reference/).fill('635000000101');
+  await button(page, 'Record payment').click();
+  await expect(
+    page
+      .getByText(/This reference is already on receipt .* of flat A-301/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
+  await checkScreen(page, 't-f0121-r2-form-asks', RAW);
+  expect(live()).toBe('2 1250.00');
 });
