@@ -17,7 +17,9 @@ public record MatchResult(LineState state, UUID flatId, List<Sign> reasons, List
 
     public record Suggestion(UUID flatId, List<Sign> reasons) {}
 
-    public enum Why { SAME_REFERENCE, REFERENCE_ON_OTHER_LINE, REFERENCE_OTHER_DATE, REFERENCE_OTHER_AMOUNT, CHEQUE_NUMBER, SAME_FLAT_AMOUNT_NEAR,
+    public enum Why { SAME_REFERENCE, REFERENCE_ON_OTHER_LINE, REFERENCE_OTHER_DATE, REFERENCE_OTHER_AMOUNT,
+        /** The digits at the end are the same, the letters before them are not: maybe the same payment, maybe one of another bank (16.9). */
+        REFERENCE_ALIKE, CHEQUE_NUMBER, SAME_FLAT_AMOUNT_NEAR,
         /** A payment of this money was reversed as a mistake; a person says what it is now (AC-9.1). */
         RECEIPT_REVERSED }
 

@@ -1,5 +1,6 @@
 package com.hsp.statement.service;
 
+import com.hsp.billing.service.ReferenceKey;
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
 import com.hsp.common.db.AdvisoryLock;
@@ -178,10 +179,10 @@ public class StatementUploadService {
         return new PreviewRows(out);
     }
 
-    /** 13.2: lines that share their reference with another line of the file; HSP will ask about each. */
+    /** 13.2, 16.9: lines that share their reference, whatever zeros or letters stand in front of it, with another line of the file; HSP will ask about each. */
     private static int repeats(List<Keyed> in) {
         Map<String, Integer> uses = new HashMap<>();
-        in.stream().map(k -> LineTexts.of(k.row().text(), k.row().reference()).reference()).filter(Objects::nonNull).forEach(r -> uses.merge(r, 1, Integer::sum));
+        in.stream().map(k -> LineTexts.of(k.row().text(), k.row().reference()).reference()).filter(Objects::nonNull).map(ReferenceKey::key).forEach(r -> uses.merge(r, 1, Integer::sum));
         return uses.values().stream().filter(n -> n > 1).mapToInt(Integer::intValue).sum();
     }
 

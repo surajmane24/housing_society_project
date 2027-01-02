@@ -167,10 +167,13 @@ public class PaymentQueryService {
         };
     }
 
-    /** The live payments with one of these references, whatever their mode (F-012.1 AC-4.3). At most {@link ValuesPerCall#MOST} references. */
+    /**
+     * The live payments whose reference is the same as one of these or alike, whatever their mode (F-012.1 AC-4.3, design 16.9); {@link ReferenceKey#same} tells which. At most
+     * {@link ValuesPerCall#MOST} references.
+     */
     @Transactional(readOnly = true)
     public List<LivePayment> liveByReferences(Collection<String> references) {
-        return references.isEmpty() ? List.of() : live(payments.findByModeInAndReferenceInAndStatus(PaymentMode.WITH_REFERENCE, ValuesPerCall.check(references), PaymentStatus.RECORDED));
+        return references.isEmpty() ? List.of() : live(payments.findByReferenceKeyInAndStatus(ValuesPerCall.check(references).stream().map(ReferenceKey::key).collect(Collectors.toSet()), PaymentStatus.RECORDED));
     }
 
     /** The live cheque payments with one of these cheque numbers, of any bank (F-012.1 AC-4.6). */

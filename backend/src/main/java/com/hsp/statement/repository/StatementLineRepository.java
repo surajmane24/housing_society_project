@@ -12,7 +12,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Stream;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -49,32 +48,14 @@ public interface StatementLineRepository extends HspRepository<StatementLine, UU
     /** A line of a bank account with its reference, the typed one first. */
     record WithReference(UUID id, UUID statementId, LocalDate date, int rowNumber, String reference, LineState state) {}
 
-    /**
-     * At most {@link com.hsp.common.entity.ValuesPerCall#MOST} references. Two questions, one for each index: with both in one "or" the database compares every line of the account with
-     * every reference (T-18).
-     */
-    default List<WithReference> findWithReference(UUID account, Collection<String> references) {
-        return Stream.concat(findWithTypedReference(account, references).stream(), findWithReadReference(account, references).stream()).toList();
-    }
+    /** Every line with one of these keys of {@link com.hsp.billing.service.ReferenceKey}. At most {@link com.hsp.common.entity.ValuesPerCall#MOST} keys. */
+    @Query("select new com.hsp.statement.repository.StatementLineRepository$WithReference(l.id, l.statementId, l.txnDate, l.rowNo, coalesce(l.referenceTyped, l.reference), l.state) from StatementLine l"
+            + " where l.bankAccountId = :account and l.referenceKey in :keys")
+    List<WithReference> findWithReferenceKey(UUID account, Collection<String> keys);
 
-    @Query("select new com.hsp.statement.repository.StatementLineRepository$WithReference(l.id, l.statementId, l.txnDate, l.rowNo, l.referenceTyped, l.state) from StatementLine l"
-            + " where l.bankAccountId = :account and l.referenceTyped in :references")
-    List<WithReference> findWithTypedReference(UUID account, Collection<String> references);
-
-    @Query("select new com.hsp.statement.repository.StatementLineRepository$WithReference(l.id, l.statementId, l.txnDate, l.rowNo, l.reference, l.state) from StatementLine l"
-            + " where l.bankAccountId = :account and l.referenceTyped is null and l.reference in :references")
-    List<WithReference> findWithReadReference(UUID account, Collection<String> references);
-
-    /** The same as {@link #findWithReference}, the lines themselves, only in these states. */
-    default List<StatementLine> findOpenWithReference(UUID account, Collection<String> references, Collection<LineState> states) {
-        return Stream.concat(findOpenWithTypedReference(account, references, states).stream(), findOpenWithReadReference(account, references, states).stream()).toList();
-    }
-
-    @Query("select l from StatementLine l where l.bankAccountId = :account and l.state in :states and l.referenceTyped in :references")
-    List<StatementLine> findOpenWithTypedReference(UUID account, Collection<String> references, Collection<LineState> states);
-
-    @Query("select l from StatementLine l where l.bankAccountId = :account and l.state in :states and l.referenceTyped is null and l.reference in :references")
-    List<StatementLine> findOpenWithReadReference(UUID account, Collection<String> references, Collection<LineState> states);
+    /** The same as {@link #findWithReferenceKey}, the lines themselves, only in these states. */
+    @Query("select l from StatementLine l where l.bankAccountId = :account and l.state in :states and l.referenceKey in :keys")
+    List<StatementLine> findOpenWithReferenceKey(UUID account, Collection<String> keys, Collection<LineState> states);
 
     /** The row, held to the end of the transaction. Under the billing lock (design 5.5). */
     @Transactional
@@ -103,10 +84,10 @@ public interface StatementLineRepository extends HspRepository<StatementLine, UU
     @Query("select l from StatementLine l where l.state = com.hsp.statement.entity.LineState.ALREADY_RECORDED and l.knownPaymentId = :payment")
     List<StatementLine> findHiddenBy(UUID payment);
 
-    /** Also those with its reference, where it was one of several payments. */
+    /** Also those with its reference, where it was one of several payments. @param key of {@link com.hsp.billing.service.ReferenceKey} */
     @Query("select l from StatementLine l where l.state = com.hsp.statement.entity.LineState.ALREADY_RECORDED"
-            + " and (l.knownPaymentId = :payment or l.referenceTyped = :reference or (l.referenceTyped is null and l.reference = :reference))")
-    List<StatementLine> findHiddenBy(UUID payment, String reference);
+            + " and (l.knownPaymentId = :payment or l.referenceKey = :key)")
+    List<StatementLine> findHiddenBy(UUID payment, String key);
 
     long countByStateIn(Collection<LineState> states);
 }

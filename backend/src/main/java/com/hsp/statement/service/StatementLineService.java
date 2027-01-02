@@ -1,5 +1,6 @@
 package com.hsp.statement.service;
 
+import com.hsp.billing.service.ReferenceKey;
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
 import com.hsp.common.error.ErrorCode;
@@ -103,7 +104,7 @@ public class StatementLineService {
         return change(caller, id, request.version(), OPEN, line -> {
             if (request.reference() != null) {
                 String typed = request.reference().isEmpty() || request.reference().equals(line.getReference()) ? null : request.reference();
-                if (typed != null && lines.findWithReference(line.getBankAccountId(), List.of(typed)).stream().anyMatch(o -> !o.id().equals(id) && o.state() != LineState.SET_ASIDE)) {
+                if (typed != null && lines.findWithReferenceKey(line.getBankAccountId(), List.of(ReferenceKey.key(typed))).stream().anyMatch(o -> !o.id().equals(id) && o.state() != LineState.SET_ASIDE)) {
                     throw new HspException(ErrorCode.LINE_REFERENCE_ON_OTHER_LINE, "The reference stands on another line of the bank account");
                 }
                 line.referenceTyped(typed);

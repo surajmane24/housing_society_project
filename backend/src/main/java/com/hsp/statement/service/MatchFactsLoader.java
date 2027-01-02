@@ -4,6 +4,7 @@ import com.hsp.billing.dto.LivePayment;
 import com.hsp.billing.service.BillQueryService;
 import com.hsp.billing.service.DuesListService;
 import com.hsp.billing.service.PaymentQueryService;
+import com.hsp.billing.service.ReferenceKey;
 import com.hsp.common.entity.ValuesPerCall;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.flat.service.FlatBillingFacts;
@@ -11,6 +12,7 @@ import com.hsp.flat.service.FlatBillingFacts.FlatRef;
 import com.hsp.statement.entity.LineState;
 import com.hsp.statement.entity.PayerKind;
 import com.hsp.statement.entity.RememberedPayer;
+import com.hsp.statement.matching.LineTexts;
 import com.hsp.statement.matching.MatchFacts;
 import com.hsp.statement.matching.MatchFacts.FlatFacts;
 import com.hsp.statement.matching.MatchFacts.KnownPayment;
@@ -36,6 +38,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -86,7 +89,7 @@ class MatchFactsLoader {
         Map<String, List<Remembered>> upiIds = remembered(PayerKind.UPI_ID, of, l -> l.texts().upiId(), t -> t);
         Map<String, List<Remembered>> names = remembered(PayerKind.NAME, of, l -> l.texts().payerName(), MatchFacts::nameKey);
         Map<UUID, LocalDate> changed = new HashMap<>();
-        inSteps(java.util.stream.Stream.of(upiIds, names).flatMap(m -> m.values().stream()).flatMap(List::stream).map(Remembered::flatId).collect(Collectors.toSet()),
+        inSteps(Stream.of(upiIds, names).flatMap(m -> m.values().stream()).flatMap(List::stream).map(Remembered::flatId).collect(Collectors.toSet()),
                 some -> changed.putAll(flats.lastOccupancyChange(some)));
         Map<UUID, BigDecimal> owed = dues.outstandingByFlat();
         Map<UUID, List<String>> people = flats.payerNames();
@@ -107,7 +110,7 @@ class MatchFactsLoader {
         Consumer<List<LivePayment>> add = some -> some.forEach(p -> found.put(p.id(), p));
         Set<String> references = of.stream().map(MatchLine::reference).filter(Objects::nonNull).collect(Collectors.toSet());
         inSteps(references, some -> add.accept(payments.liveByReferences(some)));
-        inSteps(of.stream().flatMap(l -> l.texts().chequeNumbers().stream()).collect(Collectors.toSet()), some -> add.accept(payments.liveChequesByNumbers(some)));
+        inSteps(of.stream().flatMap(l -> chequeNumbers(l.texts())).collect(Collectors.toSet()), some -> add.accept(payments.liveChequesByNumbers(some)));
         if (!of.isEmpty()) {
             LocalDate from = of.stream().map(MatchLine::date).min(LocalDate::compareTo).orElseThrow().minusDays(NEAR_DAYS);
             LocalDate to = of.stream().map(MatchLine::date).max(LocalDate::compareTo).orElseThrow().plusDays(NEAR_DAYS);
@@ -122,10 +125,14 @@ class MatchFactsLoader {
         }).toList();
         Map<UUID, UUID> paid = origins.values().stream().collect(Collectors.toMap(Origin::lineId, Origin::paymentId, (a, b) -> a.compareTo(b) <= 0 ? a : b));
         List<WithReference> same = new ArrayList<>();
-        inSteps(references, some -> same.addAll(lines.findWithReference(bankAccountId, some)));
-        Map<String, List<Twin>> twins = same.stream().collect(Collectors.groupingBy(WithReference::reference,
+        inSteps(references.stream().map(ReferenceKey::key).collect(Collectors.toSet()), some -> same.addAll(lines.findWithReferenceKey(bankAccountId, some)));
+        Map<String, List<Twin>> twins = same.stream().collect(Collectors.groupingBy(l -> ReferenceKey.key(l.reference()),
                 Collectors.mapping(l -> new Twin(l.id(), l.statementId(), l.date(), l.rowNumber(), paid.get(l.id()), l.state() == LineState.SET_ASIDE), Collectors.toList())));
         return society.with(known, twins);
+    }
+
+    private static Stream<String> chequeNumbers(LineTexts t) {
+        return t.paddedChequeNumber() == null ? t.chequeNumbers().stream() : Stream.concat(t.chequeNumbers().stream(), Stream.of(t.paddedChequeNumber()));
     }
 
     private Map<String, List<Remembered>> remembered(PayerKind kind, Collection<MatchLine> of, Function<MatchLine, String> text, Function<String, String> key) {

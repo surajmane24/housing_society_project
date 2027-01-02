@@ -33,14 +33,14 @@ final class MatchSet {
         return list(ROOT.path("cases"));
     }
 
-    /** Another line of the bank account with the same reference. @param receipt of its payment, or null */
-    record TwinCase(boolean sameStatement, boolean setAside, String receipt) {}
+    /** Another line of the bank account. @param receipt of its payment, or null @param reference null for the one of the line */
+    record TwinCase(boolean sameStatement, boolean setAside, String receipt, String reference) {}
 
     /** @param flat the label of a flat that a person chose */
     record ChosenCase(String flat, BigDecimal amount) {}
 
     static List<TwinCase> twins(JsonNode c) {
-        return list(c.path("twins")).stream().map(t -> new TwinCase(sameStatement(t.path("statement")), t.path("setAside").asBoolean(), text(t.path("receipt")))).toList();
+        return list(c.path("twins")).stream().map(t -> new TwinCase(sameStatement(t.path("statement")), t.path("setAside").asBoolean(), text(t.path("receipt")), text(t.path("reference")))).toList();
     }
 
     static List<ChosenCase> chosen(JsonNode c) {

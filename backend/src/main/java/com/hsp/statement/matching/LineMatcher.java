@@ -1,5 +1,6 @@
 package com.hsp.statement.matching;
 
+import com.hsp.billing.service.ReferenceKey;
 import com.hsp.statement.entity.LineKind;
 import com.hsp.statement.entity.LineState;
 import com.hsp.statement.matching.MatchFacts.FlatFacts;
@@ -64,7 +65,8 @@ public final class LineMatcher {
 
     /**
      * Step 1 (design 13.2, 13.5): is this money in the books already? One payment stands for one line. Only a payment that a person typed hides a line, and only when its day
-     * fits too; a second line with the reference of the first may be new money, so it asks.
+     * fits too; a second line with the reference of the first may be new money, so it asks. Zeros in front of a reference make no difference; one that is only alike may be the
+     * payment of another bank, so it asks too and never hides (16.9).
      *
      * @param certain the line is "Already recorded", or null
      * @param question a person has to look, or null
@@ -73,35 +75,45 @@ public final class LineMatcher {
     private record InTheBooks(Known certain, Known question, Map<KnownPayment, Why> reasons) {
 
         static InTheBooks of(MatchLine line, MatchFacts facts) {
-            List<KnownPayment> same = facts.withReference(line.reference()).stream().filter(p -> isOther(p, line)).sorted(closest(line)).toList();
-            List<KnownPayment> byHand = same.stream().filter(p -> p.lineId() == null).toList();
+            List<KnownPayment> found = facts.withReference(line.reference()).stream().filter(p -> isOther(p, line)).sorted(closest(line)).toList();
+            List<KnownPayment> byHand = found.stream().filter(p -> p.lineId() == null && ReferenceKey.same(p.reference(), line.reference())).toList();
+            List<KnownPayment> alike = found.stream().filter(p -> p.lineId() == null && !byHand.contains(p)).toList();
             List<KnownPayment> near = byHand.stream().filter(p -> days(line, p) <= NEAR_DAYS).toList();
             List<Twin> twins = facts.twins(line.reference()).stream().filter(t -> !t.setAside() && !t.lineId().equals(line.id()))
                     .sorted(Comparator.comparingLong((Twin t) -> days(line, t.date())).thenComparing(Twin::date).thenComparing(Twin::rowNumber).thenComparing(Twin::lineId)).toList();
-            boolean otherLine = !twins.isEmpty() || byHand.size() < same.size();
-            List<KnownPayment> cheques = line.texts().chequeNumbers().stream().flatMap(n -> facts.withCheque(n).stream()).filter(p -> isOther(p, line) && p.amount().compareTo(line.amount()) == 0)
-                    .distinct().sorted(closest(line)).toList();
+            boolean otherLine = !twins.isEmpty() || found.stream().anyMatch(p -> p.lineId() != null);
+            List<KnownPayment> cheques = cheques(line.texts().chequeNumbers().stream(), line, facts);
+            // digits with zeros in front are no cheque number (004512 keeps its zeros), so they only ask
+            List<KnownPayment> padded = line.texts().kind() == LineKind.CHEQUE ? cheques(Stream.ofNullable(line.texts().paddedChequeNumber()), line, facts) : List.of();
 
             Map<KnownPayment, Why> reasons = new LinkedHashMap<>();
             Why byHandWhy = addUpTo(byHand, line) ? Why.REFERENCE_OTHER_DATE : Why.REFERENCE_OTHER_AMOUNT;
-            same.forEach(p -> reasons.put(p, p.lineId() == null ? byHandWhy : Why.REFERENCE_ON_OTHER_LINE));
-            cheques.forEach(p -> reasons.putIfAbsent(p, Why.CHEQUE_NUMBER));
+            found.forEach(p -> reasons.put(p, p.lineId() != null ? Why.REFERENCE_ON_OTHER_LINE : alike.contains(p) ? Why.REFERENCE_ALIKE : byHandWhy));
+            Stream.concat(cheques.stream(), padded.stream()).forEach(p -> reasons.putIfAbsent(p, Why.CHEQUE_NUMBER));
 
             Known certain = null;
-            if (!otherLine && addUpTo(near, line)) {
+            if (!otherLine && alike.isEmpty() && addUpTo(near, line)) {
                 certain = new Known(near.getFirst(), Why.SAME_REFERENCE);
             } else if (line.texts().kind() == LineKind.CHEQUE) {
                 certain = cheques.stream().filter(p -> isClearedBy(p, line)).findFirst().map(p -> new Known(p, Why.CHEQUE_NUMBER)).orElse(null);
             }
             Known question = null;
             if (otherLine) {
-                question = onOtherLine(same.isEmpty() ? null : same.getFirst(), twins);
+                question = onOtherLine(found.isEmpty() ? null : found.getFirst(), twins);
+            } else if (!alike.isEmpty()) {
+                question = new Known(alike.getFirst(), Why.REFERENCE_ALIKE);
             } else if (!byHand.isEmpty()) {
                 question = new Known(byHand.getFirst(), byHandWhy);
             } else if (!cheques.isEmpty()) {
                 question = new Known(cheques.getFirst(), Why.CHEQUE_NUMBER);
+            } else if (!padded.isEmpty()) {
+                question = new Known(padded.getFirst(), Why.CHEQUE_NUMBER);
             }
             return new InTheBooks(certain, question, reasons);
+        }
+
+        private static List<KnownPayment> cheques(Stream<String> numbers, MatchLine line, MatchFacts facts) {
+            return numbers.flatMap(n -> facts.withCheque(n).stream()).filter(p -> isOther(p, line) && p.amount().compareTo(line.amount()) == 0).distinct().sorted(closest(line)).toList();
         }
 
         /** The line the payment came from, when it is one of them; else the closest one. */

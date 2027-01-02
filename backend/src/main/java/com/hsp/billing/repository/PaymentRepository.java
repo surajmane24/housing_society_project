@@ -13,9 +13,8 @@ public interface PaymentRepository extends HspRepository<Payment, UUID>, org.spr
 
     boolean existsByFlatId(UUID flatId);
 
-    /** The modes are asked for by name, so that the index on them is used. */
-    java.util.List<Payment> findByModeInAndReferenceInAndStatus(java.util.Collection<com.hsp.billing.entity.PaymentMode> modes, java.util.Collection<String> references,
-            com.hsp.billing.entity.PaymentStatus status);
+    /** UPI and bank transfer only: no other mode has a reference. @param keys of {@link com.hsp.billing.service.ReferenceKey} */
+    java.util.List<Payment> findByReferenceKeyInAndStatus(java.util.Collection<String> keys, com.hsp.billing.entity.PaymentStatus status);
 
     java.util.List<Payment> findByChequeNumberInAndStatus(java.util.Collection<String> chequeNumbers, com.hsp.billing.entity.PaymentStatus status);
 

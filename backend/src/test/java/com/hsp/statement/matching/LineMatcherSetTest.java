@@ -3,6 +3,7 @@ package com.hsp.statement.matching;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hsp.billing.entity.PaymentMode;
+import com.hsp.billing.service.ReferenceKey;
 import com.hsp.common.spreadsheet.Grid;
 import com.hsp.common.spreadsheet.GridLimits;
 import com.hsp.statement.entity.LineState;
@@ -66,13 +67,13 @@ class LineMatcherSetTest {
             if (cases.isEmpty()) {
                 return this;
             }
-            List<Twin> twins = new ArrayList<>();
+            Map<String, List<Twin>> twins = new HashMap<>(); // as the loader gives them
             for (int i = 0; i < cases.size(); i++) {
                 TwinCase t = cases.get(i);
-                twins.add(new Twin(id(t.receipt() == null ? "twin " + i : "line of " + t.receipt()), statement(t.sameStatement()), LocalDate.parse(c.path("date").asString()), 2 + i,
+                twins.computeIfAbsent(ReferenceKey.key(t.reference() == null ? line(c).reference() : t.reference()), k -> new ArrayList<>()).add(new Twin(id(t.receipt() == null ? "twin " + i : "line of " + t.receipt()), statement(t.sameStatement()), LocalDate.parse(c.path("date").asString()), 2 + i,
                         t.receipt() == null ? null : id(t.receipt()), t.setAside()));
             }
-            return new Society(raw.apply(Map.of(line(c).reference(), twins)), names, raw);
+            return new Society(raw.apply(twins), names, raw);
         }
     }
 

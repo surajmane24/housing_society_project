@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.hsp.HspApplication;
+import com.hsp.billing.dto.LivePayment;
+import com.hsp.billing.service.PaymentQueryService;
+import com.hsp.billing.service.ReferenceKey;
+import com.hsp.billing.service.ReferenceKeyTest;
 import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.common.tenancy.DatabaseSocietyBinder;
 import com.hsp.common.tenancy.SocietyContext;
@@ -336,6 +340,73 @@ class MigrationStepIT {
         assertThat(jdbc.queryForList("select request_hash from complaint_entry union select request_hash from complaint", String.class)).hasSize(4).allMatch(h -> h.matches("[0-9a-f]{64}"));
     }
 
+    /** F-012.1 (design 16.9): V45 on a database that is in use, as an owner without superuser rights. Every stored reference gets its key, none changes, and the index is used. */
+    @Test
+    void referencesFromBeforeV45GetTheirKey() {
+        String db = database();
+        owner(db, "44").migrate();
+        UUID society = societyWithAMember(db);
+        JdbcTemplate jdbc = admin(db);
+        UUID member = jdbc.queryForObject("select id from society_member", UUID.class);
+        String audited = "gen_random_uuid(), '" + society + "', now(), 't', now(), 't', ";
+        String common = "id, society_id, created_at, created_by, updated_at, updated_by, ";
+        jdbc.update("insert into wing (" + common + "code) values (" + audited + "'A')");
+        UUID wing = jdbc.queryForObject("select id from wing", UUID.class);
+        jdbc.update("insert into flat (" + common + "wing_id, number, floor, type, use, area) values (" + audited + "?, '1', 1, 'TWO_BHK', 'RESIDENTIAL', 850)", wing);
+        UUID flat = jdbc.queryForObject("select id from flat", UUID.class);
+        List<String> references = List.copyOf(ReferenceKeyTest.KEYS.keySet());
+        // the made-up references first, then as many others as a society of some years has, every second as bank transfer, and cash without a reference
+        String payment = "insert into payment (" + common + "flat_id, wing_id, flat_label, amount, mode, reference, received_on, receipt_date, financial_year, number_in_year, receipt_number, received_from,"
+                + " recorded_by_member_id, recorded_by_name, society_name, request_key, request_hash) select " + audited + "?, ?, 'A-1', 100, r.mode, r.reference, '2026-12-02', '2026-12-02', '2026-27', r.n,"
+                + " 'R/2026-27/' || lpad(r.n::text, 6, '0'), 'Asha Rao', ?, 'Asha Rao', 'Old Society', gen_random_uuid(), repeat('a', 64) from ";
+        for (int i = 0; i < references.size(); i++) {
+            jdbc.update(payment + "(select ?::int as n, 'UPI' as mode, ?::text as reference) r", flat, wing, member, i + 1, references.get(i));
+        }
+        jdbc.update(payment + "(select g as n, case g % 10 when 0 then 'CASH' when 1 then 'BANK_TRANSFER' else 'UPI' end as mode, case g % 10 when 0 then null else '00007' || lpad(g::text, 11, '0') end as reference"
+                + " from generate_series(1000, 21000) g) r", flat, wing, member);
+        jdbc.update("insert into bank_account (" + common + "name, last4) values (" + audited + "'Current account', '4321')");
+        jdbc.update("insert into bank_statement (" + common + "bank_account_id, file_name, rows_read, rows_skipped, known_lines, uploaded_by_member_id, uploaded_at, request_key)"
+                + " select " + audited + "id, 'statement.csv', 1, 0, 0, ?, now(), gen_random_uuid() from bank_account", member);
+        String line = "insert into statement_line (" + common + "statement_id, bank_account_id, row_no, txn_date, amount, line_key, occurrence, reference, reference_typed, bank_text, kind, mode, state) select " + audited
+                + "s.id, s.bank_account_id, 1, '2026-12-02', 100, md5(random()::text) || md5(random()::text), 1, ?, ?, 'MADE UP', 'TRANSFER', 'UPI', 'NO_MATCH' from bank_statement s";
+        references.forEach(r -> {
+            jdbc.update(line, r, null);
+            jdbc.update(line, null, r);
+            jdbc.update(line, "READ000000001", r);
+        });
+        jdbc.update(line, (Object) null, (Object) null);
+        jdbc.update(line.replace("1, ?, ?, 'MADE UP'", "1, '00007' || lpad(g::text, 11, '0'), ?, 'MADE UP'") + " cross join generate_series(1000, 11000) g", (Object) null);
+        List<String> tables = List.of("payment", "statement_line");
+        Map<String, List<Map<String, Object>>> before = new java.util.LinkedHashMap<>();
+        tables.forEach(t -> before.put(t, jdbc.queryForList("select * from " + t + " order by id")));
+
+        assertThat(migrate(db).output()).contains("The database was at V44 and is at " + NOW + " now.");
+
+        tables.forEach(table -> {
+            List<Map<String, Object>> after = jdbc.queryForList("select * from " + table + " order by id");
+            assertThat(after).hasSameSizeAs(before.get(table)).allSatisfy(r -> {
+                String used = r.get("reference_typed") != null ? (String) r.get("reference_typed") : (String) r.get("reference");
+                assertThat(r.remove("reference_key")).as(table + " " + used).isEqualTo(ReferenceKey.key(used));
+            });
+            assertThat(after.stream().map(Map::toString).toList()).as(table + ": the rest is as it was").isEqualTo(before.get(table).stream().map(Map::toString).toList());
+        });
+        jdbc.execute("analyze payment, statement_line");
+        try (ConfigurableApplicationContext app = application(db)) {
+            works(app, society, 1);
+            List<String> found = SocietyContext.runAs(society, () -> app.getBean(PaymentQueryService.class).liveByReferences(List.of("633700000501"))).stream()
+                    .map(LivePayment::reference).toList();
+            assertThat(found).containsExactlyInAnyOrder("633700000501", "0000633700000501", "0633700000501", "ABCDEFGHIJKLMNOPQRSTUVW633700000501");
+            TransactionTemplate tx = new TransactionTemplate(app.getBean(org.springframework.transaction.PlatformTransactionManager.class));
+            UUID account = jdbc.queryForObject("select id from bank_account", UUID.class);
+            for (String table : tables) {
+                List<String> plan = SocietyContext.runAs(society, () -> tx.<List<String>>execute(x -> app.getBean(JdbcTemplate.class).queryForList("explain select id from " + table
+                        + " where society_id = ? and reference_key in ('633700000501', '700000001500') and " + (table.equals("payment") ? "status = 'RECORDED'" : "bank_account_id = '" + account + "'"),
+                        String.class, society)));
+                assertThat(String.join("\n", plan)).as("for the role of the application, without any help").contains("ix_" + table + "_reference_key").containsPattern("Index Cond: [^\\n]*reference_key");
+            }
+        }
+    }
+
     /** B-043: V42 on a database that is in use, as an owner without superuser rights: every stored label gets its key, none is refused or cut, and nothing else changes. */
     @Test
     void labelsFromBeforeV42GetTheirOrder() {
@@ -381,6 +452,7 @@ class MigrationStepIT {
         sortOf.forEach((table, label) -> {
             List<Map<String, Object>> after = jdbc.queryForList("select * from " + table + " order by id");
             assertThat(after).hasSameSizeAs(before.get(table)).allSatisfy(r -> assertThat(r.remove(label + "_sort")).as(table + " " + r.get(label)).isEqualTo(FlatLabelOrder.key((String) r.get(label))));
+            after.forEach(r -> r.remove("reference_key")); // V45 puts one more made column beside these rows
             assertThat(after.stream().map(Map::toString).toList()).as(table + ": the rest is as it was").isEqualTo(before.get(table).stream().map(Map::toString).toList());
         });
         assertThat(jdbc.queryForList("select flat_label from bill order by flat_label_sort, flat_label collate \"C\"", String.class)).isEqualTo(labels.stream().sorted(FlatLabelOrder.NATURAL).toList())

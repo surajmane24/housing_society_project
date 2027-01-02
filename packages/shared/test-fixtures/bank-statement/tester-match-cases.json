@@ -828,8 +828,7 @@
       "amount": "4500.00",
       "referenceColumn": "0000633700000501",
       "text": "UPI-MEENA-M@BANK-ABCD0001234-633700000501-MAINT B-302",
-      "answer": "NOT_TICKED",
-      "defect": "BUG-3"
+      "answer": "NOT_TICKED"
     },
     {
       "id": 67,
@@ -839,8 +838,7 @@
       "amount": "4500.00",
       "referenceColumn": "0000633700000501",
       "text": "UPI-MEENA-M@BANK-ABCD0001234-633700000501-A-302",
-      "answer": "NOT_TICKED",
-      "defect": "BUG-3"
+      "answer": "NOT_TICKED"
     },
     {
       "id": 68,

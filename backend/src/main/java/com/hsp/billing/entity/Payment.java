@@ -61,6 +61,10 @@ public class Payment extends BaseEntity {
     @Column(name = "reference", length = 35, updatable = false)
     private String reference;
 
+    /** Made by the database from the reference: how it is compared (V45, {@link com.hsp.billing.service.ReferenceKey}). */
+    @Column(name = "reference_key", insertable = false, updatable = false)
+    private String referenceKey;
+
     @Column(name = "cheque_number", length = 6, updatable = false)
     private String chequeNumber;
 

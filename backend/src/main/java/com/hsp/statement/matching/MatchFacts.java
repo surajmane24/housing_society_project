@@ -1,6 +1,7 @@
 package com.hsp.statement.matching;
 
 import com.hsp.billing.entity.PaymentMode;
+import com.hsp.billing.service.ReferenceKey;
 import com.hsp.common.paging.FlatLabelOrder;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -44,7 +45,7 @@ public final class MatchFacts {
             UUID statementId) {}
 
     /**
-     * A live line of the same bank account with this reference (the typed one first).
+     * A live line of the same bank account whose reference (the typed one first) is the same as this one or alike.
      *
      * @param rowNumber of its statement
      * @param paymentId null when nothing was recorded from it
@@ -80,7 +81,7 @@ public final class MatchFacts {
      * @param payments live payments: with a reference or cheque number of the lines, and those of the flats near the dates of the lines
      * @param upiIds by the UPI ID in small letters, as {@link LineTexts#upiId}
      * @param payerNames by {@link #nameKey}
-     * @param twins by reference: every line of the bank account with the reference of a line, also that line itself
+     * @param twins by {@link ReferenceKey#key}: every line of the bank account whose reference has the key of the reference of a line, also that line itself
      */
     public MatchFacts(LocalDate today, Collection<FlatFacts> flats, Map<String, UUID> liveBills, Collection<KnownPayment> payments, Map<String, List<Remembered>> upiIds, Map<String, List<Remembered>> payerNames,
             Map<String, List<Twin>> twins) {
@@ -141,7 +142,7 @@ public final class MatchFacts {
     }
 
     private static Map<String, List<KnownPayment>> byReference(Collection<KnownPayment> payments) {
-        return payments.stream().filter(p -> p.reference() != null).collect(Collectors.groupingBy(KnownPayment::reference));
+        return payments.stream().filter(p -> p.reference() != null).collect(Collectors.groupingBy(p -> ReferenceKey.key(p.reference())));
     }
 
     private static Map<String, List<KnownPayment>> byCheque(Collection<KnownPayment> payments) {
@@ -217,12 +218,13 @@ public final class MatchFacts {
         return wings.contains(code);
     }
 
+    /** With the same reference or one that is alike (16.9). */
     List<KnownPayment> withReference(String reference) {
-        return reference == null ? List.of() : byReference.getOrDefault(reference, List.of());
+        return reference == null ? List.of() : byReference.getOrDefault(ReferenceKey.key(reference), List.of());
     }
 
     List<Twin> twins(String reference) {
-        return reference == null ? List.of() : twins.getOrDefault(reference, List.of());
+        return reference == null ? List.of() : twins.getOrDefault(ReferenceKey.key(reference), List.of());
     }
 
     List<KnownPayment> withCheque(String number) {

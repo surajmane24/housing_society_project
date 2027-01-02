@@ -1,5 +1,6 @@
 package com.hsp.statement.service;
 
+import com.hsp.billing.service.ReferenceKey;
 import com.hsp.common.error.NotFoundException;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
@@ -82,8 +83,8 @@ public class StatementMatchService {
     public void rematchWithTwins(UUID bankAccountId, Collection<StatementLine> of, Collection<String> references) {
         Map<UUID, StatementLine> all = new HashMap<>();
         of.stream().filter(l -> WORKED_OUT.contains(l.getState())).forEach(l -> all.put(l.getId(), l));
-        MatchFactsLoader.inSteps(references.stream().filter(Objects::nonNull).distinct().toList(),
-                some -> lines.findOpenWithReference(bankAccountId, some, WORKED_OUT).forEach(l -> all.putIfAbsent(l.getId(), l)));
+        MatchFactsLoader.inSteps(references.stream().filter(Objects::nonNull).map(ReferenceKey::key).distinct().toList(),
+                some -> lines.findOpenWithReferenceKey(bankAccountId, some, WORKED_OUT).forEach(l -> all.putIfAbsent(l.getId(), l)));
         rematch(bankAccountId, all.values());
     }
 

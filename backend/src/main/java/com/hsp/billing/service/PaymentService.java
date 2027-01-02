@@ -195,7 +195,7 @@ public class PaymentService {
         return views.committee(p);
     }
 
-    /** A live payment with the same reference, UPI or bank transfer (F-012.1 C-14); for a cheque the same number and bank, ignoring case; or null (AC-3.6). */
+    /** A live payment with the same reference or one that is alike, UPI or bank transfer (F-012.1 C-14, A-14): the same first, then the lowest receipt number; for a cheque the same number and bank, ignoring case; or null (AC-3.6). */
     private Payment sameReference(PaymentCreate c) {
         if (c.mode() == PaymentMode.CHEQUE) {
             return payments.findByModeAndChequeNumberAndStatus(PaymentMode.CHEQUE, c.chequeNumber(), PaymentStatus.RECORDED).stream()
@@ -204,7 +204,8 @@ public class PaymentService {
         if (c.mode() == PaymentMode.CASH) {
             return null;
         }
-        return payments.findByModeInAndReferenceInAndStatus(PaymentMode.WITH_REFERENCE, List.of(c.reference()), PaymentStatus.RECORDED).stream().min(java.util.Comparator.comparing(Payment::getReceiptNumber)).orElse(null);
+        return payments.findByReferenceKeyInAndStatus(List.of(ReferenceKey.key(c.reference())), PaymentStatus.RECORDED).stream()
+                .min(java.util.Comparator.comparing((Payment p) -> !ReferenceKey.same(p.getReference(), c.reference())).thenComparing(Payment::getReceiptNumber)).orElse(null);
     }
 
     /** SHA-256 of the cleaned fields and the person who sends them; not of {@code confirmDuplicateReference}. */

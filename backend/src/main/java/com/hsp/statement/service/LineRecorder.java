@@ -247,7 +247,7 @@ class LineRecorder {
             return LineFailure.CHANGED_MEANWHILE;
         }
         return switch (now.known().why()) {
-            case REFERENCE_ON_OTHER_LINE, REFERENCE_OTHER_DATE, REFERENCE_OTHER_AMOUNT -> LineFailure.REFERENCE_USED;
+            case REFERENCE_ON_OTHER_LINE, REFERENCE_OTHER_DATE, REFERENCE_OTHER_AMOUNT, REFERENCE_ALIKE -> LineFailure.REFERENCE_USED;
             case CHEQUE_NUMBER, SAME_FLAT_AMOUNT_NEAR -> LineFailure.MAYBE_RECORDED;
             case SAME_REFERENCE -> LineFailure.ALREADY_RECORDED;
             case RECEIPT_REVERSED -> LineFailure.CHANGED_MEANWHILE;

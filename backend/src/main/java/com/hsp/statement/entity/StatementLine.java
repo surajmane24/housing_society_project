@@ -51,6 +51,10 @@ public class StatementLine extends BaseEntity {
     @Column(name = "reference_typed", length = 35)
     private String referenceTyped;
 
+    /** Made by the database from the reference, the typed one first: how it is compared (V45, {@link com.hsp.billing.service.ReferenceKey}). */
+    @Column(name = "reference_key", insertable = false, updatable = false)
+    private String referenceKey;
+
     @Column(name = "bank_text", length = 500)
     private String bankText;
 

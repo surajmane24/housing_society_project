@@ -5,6 +5,7 @@ import com.hsp.billing.entity.ReversalKind;
 import com.hsp.billing.event.PaymentReversalStarts;
 import com.hsp.billing.event.PaymentReversed;
 import com.hsp.billing.service.PaymentQueryService;
+import com.hsp.billing.service.ReferenceKey;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.statement.entity.StatementLine;
 import com.hsp.statement.entity.StatementLinePart;
@@ -75,6 +76,6 @@ class PaymentReversedListener {
     /** "Already recorded" because of this payment: it is the one the line shows, or one of several with its reference that together were the amount. */
     private List<StatementLine> hidden(UUID paymentId) {
         String reference = payments.byIds(List.of(paymentId)).stream().findFirst().map(LivePayment::reference).orElse(null);
-        return reference == null ? lines.findHiddenBy(paymentId) : lines.findHiddenBy(paymentId, reference);
+        return reference == null ? lines.findHiddenBy(paymentId) : lines.findHiddenBy(paymentId, ReferenceKey.key(reference));
     }
 }
