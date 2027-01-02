@@ -320,6 +320,25 @@ describe('one statement (S-65): what a person decides', () => {
     await screen.findByText(/is now under "Set aside"/);
     expect(sent(s, `POST ${LINES}/${line(1).id}/set-aside`)).toEqual([{ version: 7, reason: 'ALREADY_RECORDED' }]);
   });
+  it.each([
+    ['TEXT_NOT_CLEAR', 'The bank text holds more that HSP cannot read for sure'],
+    ['MONEY_BACK', 'The bank text says that money came back (return, refund or reversal)'],
+  ])('%s: a line with one suggested flat says why it is not ticked (design 16.12)', async (sign, text) => {
+    const flat = { flatId: 'f3', label: 'B-302' };
+    const reasons = [{ sign: 'FLAT_LABEL', detail: 'B-302' }, { sign }];
+    open({ CHECK: [checkLine(1, { suggestions: [{ flat, reasons }] })] });
+    await openTab('CHECK');
+    const row = (await last(/^Choose B-302/)).closest('tr');
+    expect(row).toHaveTextContent(text);
+  });
+  it('a reference that is almost the same: the receipt, its day and the question (design 16.9)', async () => {
+    open({ CHECK: [checkLine(1, { known: { ...KNOWN, why: 'REFERENCE_ALIKE' } })] });
+    await openTab('CHECK');
+    expect((await last(/^Choose B-302/)).closest('tr')).toHaveTextContent(
+      'The reference of receipt R/2026-27/000031 of 02-Dec-2026 is almost the same as this one. Maybe already recorded. (A-302)',
+    );
+    expect(screen.getAllByRole('button', { name: /^It is this receipt/ })).not.toHaveLength(0);
+  });
   it.each(['RECEIPT_REVERSED', 'REFERENCE_OTHER_AMOUNT'])('%s: the receipt is not this money', async (why) => {
     open({ CHECK: [checkLine(1, { known: { ...KNOWN, why, amount: '500.00' } })] });
     await openTab('CHECK');

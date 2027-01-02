@@ -53,10 +53,7 @@ async function upload(page: Page, rows: string[]) {
 }
 
 const many = (n: number) =>
-  Array.from(
-    { length: n },
-    (_, i) => `${day(1 + (i % 9))},UPI/CR/PART ${i}/A-302 DEC,BROWSER${1000 + i},,${10 + i}.00`,
-  );
+  Array.from({ length: n }, (_, i) => `${day(1 + (i % 9))},UPI/CR/PART/A-302 DEC,BROWSER${1000 + i},,${10 + i}.00`);
 
 async function treasurer(browser: Browser, request: Parameters<typeof logIn>[1]) {
   const page = await logIn(browser, request, TREASURER);

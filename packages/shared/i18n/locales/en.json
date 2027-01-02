@@ -2792,6 +2792,8 @@
       "REMEMBERED_NAME": "Name of a remembered payer",
       "REMEMBERED_SEVERAL": "Remembered payer of more than one flat",
       "REMEMBERED_OLD": "Remembered payer, but the owner or tenant has changed since",
+      "TEXT_NOT_CLEAR": "The bank text holds more that HSP cannot read for sure",
+      "MONEY_BACK": "The bank text says that money came back (return, refund or reversal)",
       "BILL_NUMBERS": "Bill numbers in the bank text"
     },
     "effect": {
@@ -2804,6 +2806,7 @@
       "REFERENCE_ON_OTHER_LINE": "The same reference stands on another line ({{date}}, row {{row}}). Two payments, or the same row twice?",
       "REFERENCE_OTHER_DATE": "Same reference and amount as receipt {{receipt}} of {{date}}. Maybe already recorded.",
       "REFERENCE_OTHER_AMOUNT": "Same reference as receipt {{receipt}} of {{date}}, but that one is for {{amount}}.",
+      "REFERENCE_ALIKE": "The reference of receipt {{receipt}} of {{date}} is almost the same as this one. Maybe already recorded.",
       "CHEQUE_NUMBER": "Cheque number and amount as receipt {{receipt}} of {{date}}. Maybe already recorded.",
       "SAME_FLAT_AMOUNT_NEAR": "Maybe already recorded: receipt {{receipt}}",
       "RECEIPT_REVERSED": "Receipt {{receipt}} was reversed",

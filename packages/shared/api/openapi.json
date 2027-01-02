@@ -3984,7 +3984,7 @@
             "type" : "string"
           },
           "why" : {
-            "enum" : [ "SAME_REFERENCE", "REFERENCE_ON_OTHER_LINE", "REFERENCE_OTHER_DATE", "REFERENCE_OTHER_AMOUNT", "CHEQUE_NUMBER", "SAME_FLAT_AMOUNT_NEAR", "RECEIPT_REVERSED" ],
+            "enum" : [ "SAME_REFERENCE", "REFERENCE_ON_OTHER_LINE", "REFERENCE_OTHER_DATE", "REFERENCE_OTHER_AMOUNT", "REFERENCE_ALIKE", "CHEQUE_NUMBER", "SAME_FLAT_AMOUNT_NEAR", "RECEIPT_REVERSED" ],
             "type" : "string"
           }
         },
@@ -4023,7 +4023,7 @@
             "type" : "string"
           },
           "sign" : {
-            "enum" : [ "BILL_NUMBER", "FLAT_LABEL", "REMEMBERED_UPI", "FLAT_NUMBER", "NAME", "AMOUNT", "REMEMBERED_NAME", "REMEMBERED_SEVERAL", "REMEMBERED_OLD" ],
+            "enum" : [ "BILL_NUMBER", "FLAT_LABEL", "REMEMBERED_UPI", "FLAT_NUMBER", "NAME", "AMOUNT", "REMEMBERED_NAME", "REMEMBERED_SEVERAL", "REMEMBERED_OLD", "TEXT_NOT_CLEAR", "MONEY_BACK" ],
             "type" : "string"
           }
         },

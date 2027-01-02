@@ -4729,7 +4729,7 @@ export interface components {
             /** Format: date */
             receivedOn?: string;
             /** @enum {string} */
-            why: "SAME_REFERENCE" | "REFERENCE_ON_OTHER_LINE" | "REFERENCE_OTHER_DATE" | "REFERENCE_OTHER_AMOUNT" | "CHEQUE_NUMBER" | "SAME_FLAT_AMOUNT_NEAR" | "RECEIPT_REVERSED";
+            why: "SAME_REFERENCE" | "REFERENCE_ON_OTHER_LINE" | "REFERENCE_OTHER_DATE" | "REFERENCE_OTHER_AMOUNT" | "REFERENCE_ALIKE" | "CHEQUE_NUMBER" | "SAME_FLAT_AMOUNT_NEAR" | "RECEIPT_REVERSED";
         };
         LinePart: {
             /**
@@ -4748,7 +4748,7 @@ export interface components {
         LineReason: {
             detail?: string;
             /** @enum {string} */
-            sign: "BILL_NUMBER" | "FLAT_LABEL" | "REMEMBERED_UPI" | "FLAT_NUMBER" | "NAME" | "AMOUNT" | "REMEMBERED_NAME" | "REMEMBERED_SEVERAL" | "REMEMBERED_OLD";
+            sign: "BILL_NUMBER" | "FLAT_LABEL" | "REMEMBERED_UPI" | "FLAT_NUMBER" | "NAME" | "AMOUNT" | "REMEMBERED_NAME" | "REMEMBERED_SEVERAL" | "REMEMBERED_OLD" | "TEXT_NOT_CLEAR" | "MONEY_BACK";
         };
         LineResult: {
             /** @enum {string} */
