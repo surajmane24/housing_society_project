@@ -84,4 +84,28 @@ class StatementSureSignIT extends AbstractIntegrationTest {
         assertThat(w.openLines()).isEqualTo(asked.size());
         w.booksAreRight();
     }
+
+    /** Design 18.1: a wing word that the text does not explain, and the own number of a remembered payer with the wing of another flat, with signs and words nobody had listed. */
+    @Test
+    void aWingWordThatIsNotExplainedIsNotTicked() throws Exception {
+        String payer = "UPI/CR/634300000%d/SUNITA/ABCD/sunita@bank/";
+        String first = w.upload(csv("02/12/2026|" + payer.formatted(401) + "A-302|WORD000001|90.00"));
+        assertThat(w.record(first).get("recordedPayments").asInt()).as("sunita@bank pays for A-302 from now on").isEqualTo(1);
+
+        String ownNumber = payer.formatted(402) + "302,B";
+        List<String> all = List.of("WING A-301", "WING, B A-301", payer.formatted(403) + "302, A", "A-301 TOWER TWO", "MAINT B-302 DEC", ownNumber, payer.formatted(404) + "302 MAINT");
+        List<String> asked = List.of("WING, B A-301", "A-301 TOWER TWO", ownNumber);
+        List<String> sure = all.stream().filter(text -> !asked.contains(text)).toList();
+        String st = w.upload(csv(IntStream.range(0, all.size()).mapToObj(i -> "03/12/2026|" + all.get(i) + "|WORD0000" + (10 + i) + "|" + (100 + i) + ".00").toArray(String[]::new)));
+        assertThat(w.match(st).get("counts").get("matched").asInt()).isEqualTo(sure.size());
+        Map<Integer, JsonNode> lines = w.lines(st);
+        assertThat(lines.values().stream().filter(l -> l.get("state").asString().equals("MATCHED")).map(l -> l.get("bankText").asString())).containsExactlyInAnyOrderElementsOf(sure);
+        assertThat(w.summary(st).get("payments").asInt()).isEqualTo(sure.size());
+
+        assertThat(w.record(st).get("recordedPayments").asInt()).isEqualTo(sure.size());
+        assertThat(w.owner.queryForList("select flat_label || ' ' || amount from payment where society_id = ? order by amount", String.class, w.society()))
+                .containsExactly("A-302 90.00", "A-301 100.00", "A-302 102.00", "B-302 104.00", "A-302 106.00");
+        assertThat(w.openLines()).isEqualTo(asked.size());
+        w.booksAreRight();
+    }
 }
